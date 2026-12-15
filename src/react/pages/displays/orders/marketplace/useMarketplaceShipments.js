@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import {
+  fetchPendingShipments,
+  LABEL_LAYOUT_A4,
+  LABEL_SELECTION_UNPRINTED,
+  markShipmentPacked,
+  requestShipmentLabels,
+  scanShipmentCode,
+} from './marketplaceShipmentsApi'
+import { canPrintLabels, printLabelDocuments } from './labelPrint'
+import useKeyboardScanner from '../useKeyboardScanner'
+
+const EMPTY_SUMMARY = { total: 0, unprinted: 0, shipments: [] }
+
+const normalizeSummary = response => ({
+  total: Number(response?.total || 0),
+  unprinted: Number(response?.unprinted || 0),
+  shipments: Array.isArray(response?.shipments) ? response.shipments : [],
+})
+
+const countPacked = (summary, packingOrderId) =>
+  summary.shipments.filter(
+    shipment => shipment?.packed || Number(shipment?.order_id) === Number(packingOrderId),
+  ).length
+
+/**
+ * Marketplace label flow of the conference display: the day's pending labels, printing them and
+ * packing each shipment when its printed label is scanned. The next scan closes the previous one.
+ * Codes that are not marketplace labels only show a warning, so the delivery flow is untouched.
+ */
+const useMarketplaceShipments = ({ companyId, enabled }) => {
+  const [summary, setSummary] = useState(EMPTY_SUMMARY)
+  const [printOptions, setPrintOptions] = useState({
+    selection: LABEL_SELECTION_UNPRINTED,
+    layout: LABEL_LAYOUT_A4,
+  })
+  const [printPanelOpen, setPrintPanelOpen] = useState(false)
+  const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
+  const [packing, setPacking] = useState(null)
+  const [unknownCode, setUnknownCode] = useState('')
+  const packingRef = useRef(null)
+  const scanQueueRef = useRef(Promise.resolve())
+
+  const active = Boolean(enabled && companyId)
+
+  const reloadSummary = useCallback(async (refresh = false) => {
+    if (!companyId) return
+    try {
+      setSummary(normalizeSummary(await fetchPendingShipments(companyId, { refresh })))
+    } catch {
+      setSummary(EMPTY_SUMMARY)
+    }
+  }, [companyId])
+
+  useEffect(() => {
+    if (!active) return
+    void reloadSummary(true)
+  }, [active, reloadSummary])
+
+  const updatePacking = useCallback(next => {
+    packingRef.current = next
+    setPacking(next)
+  }, [])
+
+  const finishPacking = useCallback(async () => {
+    const current = packingRef.current
+    if (!current?.order_id) return
+    updatePacking(null)
+    try {
+      await markShipmentPacked(companyId, current.order_id)
+    } catch {
+      // The shipment stays unpacked and shows up again on the next scan of its label.
+    }
+  }, [companyId, updatePacking])
+
+  const processScan = useCallback(async code => {
+    setUnknownCode('')
+    let result = null
+    try {
+      result = await scanShipmentCode(companyId, code)
+    } catch {
+      result = null
+    }
+
+    if (!result?.found) {
+      setUnknownCode(code)
+      return
+    }
+
+    if (Number(packingRef.current?.order_id) !== Number(result.order_id)) {
+      await finishPacking()
+    }
+    updatePacking(result)
+    void reloadSummary(false)
+  }, [companyId, finishPacking, reloadSummary, updatePacking])
+
+  // Scans are chained so a fast second scan never packs the wrong shipment.
+  const handleScan = useCallback(code => {
+    if (!active || !code) return
+    scanQueueRef.current = scanQueueRef.current
+      .then(() => processScan(code))
+      .catch(() => {})
+  }, [active, processScan])
+
+  useKeyboardScanner(handleScan, { enabled: active, ignoreEditableTargets: true })
+
+  const closePacking = useCallback(async () => {
+    await finishPacking()
+    void reloadSummary(false)
+  }, [finishPacking, reloadSummary])
+
+  const printLabels = useCallback(async () => {
+    if (!companyId || printState.loading) return
+    setPrintState({ loading: true, printed: 0, failed: 0, error: false })
+    try {
+      const response = await requestShipmentLabels(companyId, printOptions)
+      const pages = await printLabelDocuments(response?.documents, printOptions.layout)
+      setPrintState({
+        loading: false,
+        printed: Array.isArray(response?.printed) ? response.printed.length : 0,
+        failed: Array.isArray(response?.failed) ? response.failed.length : 0,
+        error: pages === 0,
+      })
+    } catch {
+      setPrintState({ loading: false, printed: 0, failed: 0, error: true })
+    }
+    void reloadSummary(false)
+  }, [companyId, printOptions, printState.loading, reloadSummary])
+
+  return {
+    canPrint: active && summary.total > 0 && canPrintLabels(),
+    summary,
+    packedCount: countPacked(summary, packing?.order_id),
+    printPanelOpen,
+    openPrintPanel: () => {
+      setPrintState({ loading: false, printed: 0, failed: 0, error: false })
+      setPrintPanelOpen(true)
+    },
+    closePrintPanel: () => setPrintPanelOpen(false),
+    printOptions,
+    setPrintOptions,
+    printState,
+    printLabels,
+    packing,
+    closePacking,
+    unknownCode,
+    dismissUnknownCode: () => setUnknownCode(''),
+  }
+}
+
+export default useMarketplaceShipments
