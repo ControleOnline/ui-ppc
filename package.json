@@ -21,6 +21,8 @@
     "@controleonline/ui-default": "*",
     "@controleonline/ui-layout": "*",
     "@controleonline/ui-orders": "*",
-    "@controleonline/ui-report": "*"
+    "@controleonline/ui-products": "*",
+    "@controleonline/ui-report": "*",
+    "pdf-lib": "^1.17.1"
   }
 }
