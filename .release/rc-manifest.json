@@ -1,0 +1,15 @@
+{
+  "version": "1.0.59",
+  "rc": 1,
+  "branch": "rc/1.0.59-rc.1",
+  "baseMaster": "c92b6e311789d844ddad381879616dc5de1bcb81",
+  "baseTag": "v1.0.58",
+  "tasks": [
+    19
+  ],
+  "taskRepository": "ControleOnline/ui-ppc",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/ui-ppc": "ee0f03224e074d7c11c40610f1eb07530adb19c2"
+  }
+}
