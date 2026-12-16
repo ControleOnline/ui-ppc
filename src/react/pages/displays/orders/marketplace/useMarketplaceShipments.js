@@ -33,6 +33,9 @@ const countPacked = (summary, packingOrderId) =>
  * packing each shipment when its printed label is scanned. The next scan closes the previous one.
  * Codes that are not marketplace labels only show a warning, so the delivery flow is untouched.
  */
+export const SCAN_ALERT_AUTO_DISMISS_MS = 15000
+export const PACKING_AUTO_CLOSE_MS = 120000
+
 const useMarketplaceShipments = ({ companyId, enabled }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [printOptions, setPrintOptions] = useState({
@@ -99,6 +102,23 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
     updatePacking(result)
     void reloadSummary(false)
   }, [companyId, finishPacking, reloadSummary, updatePacking])
+
+  // The conference display runs on a TV with a Bluetooth scanner and nobody touches the screen
+  // (ui-ppc#35): warnings go away by themselves and an open check is closed (packed, as the next
+  // scan would do) after a while without scans.
+  useEffect(() => {
+    if (!scanAlert) return undefined
+    const timeout = setTimeout(() => setScanAlert(null), SCAN_ALERT_AUTO_DISMISS_MS)
+    return () => clearTimeout(timeout)
+  }, [scanAlert])
+
+  useEffect(() => {
+    if (!packing?.order_id) return undefined
+    const timeout = setTimeout(() => {
+      void finishPacking().then(() => reloadSummary(false))
+    }, PACKING_AUTO_CLOSE_MS)
+    return () => clearTimeout(timeout)
+  }, [finishPacking, packing, reloadSummary])
 
   // Scans are chained so a fast second scan never packs the wrong shipment.
   const handleScan = useCallback(code => {
