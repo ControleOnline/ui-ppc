@@ -10,6 +10,7 @@ const DEFAULTS = {
     units: 'unidades',
     productOf: 'Produto',
     ofShipment: 'do envio',
+    labelsCached: 'etiquetas já guardadas',
   },
   message: {
     scanTheLabel: 'Bipe a etiqueta',
