@@ -1,0 +1,215 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import useKeyboardScanner from '../orders/useKeyboardScanner'
+import { normalizeScanCode } from '../orders/orderConference'
+import {
+  fetchPickingBoard,
+  learnPickingBarcode,
+  newIdempotencyKey,
+  recordPicked,
+  scanPickingCode,
+} from './pickingApi'
+import { looksLikeCode, normalizeBoard, parseQuantity } from './pickingRules'
+import { pt } from './pickingTexts'
+
+export const BOARD_REFRESH_MS = 30000
+export const ALERT_AUTO_CLOSE_MS = 15000
+export const ALREADY_PICKED_AUTO_CLOSE_MS = 6000
+export const TOAST_MS = 3000
+
+const EMPTY_BOARD = { groups: [], totals: { pendingGroups: 0, pendingUnits: 0, pickedGroups: 0, shipments: 0 } }
+
+/**
+ * State of the picking display, ui-ppc#41: the list, the scanned product, the quantity typed and the
+ * warnings. Screens: 'list' | 'product' | 'choose' | 'notFound'. The scanner works without focus (the
+ * window listener); inside the quantity field a typed burst of 8+ digits counts as a scan as well.
+ */
+const usePicking = ({ companyId, deviceId }) => {
+  const [board, setBoard] = useState(EMPTY_BOARD)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [screen, setScreen] = useState('list')
+  const [current, setCurrent] = useState(null)
+  const [choices, setChoices] = useState([])
+  const [notFound, setNotFound] = useState(null)
+  const [quantity, setQuantity] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState(null)
+  const timerRef = useRef(null)
+  const toastRef = useRef(null)
+  const queueRef = useRef(Promise.resolve())
+
+  const reload = useCallback(async () => {
+    if (!companyId) return
+    try {
+      setBoard(normalizeBoard(await fetchPickingBoard(companyId)))
+      setLoadError(false)
+    } catch {
+      setLoadError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId])
+
+  useEffect(() => {
+    reload()
+    const interval = setInterval(reload, BOARD_REFRESH_MS)
+    return () => clearInterval(interval)
+  }, [reload])
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = null
+  }, [])
+
+  const backToList = useCallback(() => {
+    clearTimer()
+    setScreen('list')
+    setCurrent(null)
+    setChoices([])
+    setNotFound(null)
+    setQuantity('')
+  }, [clearTimer])
+
+  const autoClose = useCallback(delay => {
+    clearTimer()
+    timerRef.current = setTimeout(backToList, delay)
+  }, [backToList, clearTimer])
+
+  useEffect(() => () => {
+    clearTimer()
+    if (toastRef.current) clearTimeout(toastRef.current)
+  }, [clearTimer])
+
+  const toast = useCallback((text, tone = 'success') => {
+    setMessage({ text, tone })
+    if (toastRef.current) clearTimeout(toastRef.current)
+    toastRef.current = setTimeout(() => setMessage(null), TOAST_MS)
+  }, [])
+
+  const openGroup = useCallback(group => {
+    clearTimer()
+    setCurrent(group)
+    setChoices([])
+    setNotFound(null)
+    setQuantity('')
+    setScreen('product')
+    // A finished product only shows "already picked" and goes back by itself.
+    if (group?.complete) autoClose(ALREADY_PICKED_AUTO_CLOSE_MS)
+  }, [autoClose, clearTimer])
+
+  const handleScan = useCallback(rawCode => {
+    const code = normalizeScanCode(rawCode)
+    if (!code || !companyId) return
+    queueRef.current = queueRef.current.then(async () => {
+      try {
+        const result = await scanPickingCode(companyId, code)
+        if (result?.found && result.group) {
+          openGroup(result.group)
+        } else if (result?.found && Array.isArray(result.choices) && result.choices.length) {
+          clearTimer()
+          setChoices(result.choices)
+          setScreen('choose')
+        } else {
+          clearTimer()
+          setNotFound({ code, reason: result?.reason || 'unknown_code', product: result?.product || null })
+          setScreen('notFound')
+          autoClose(ALERT_AUTO_CLOSE_MS)
+        }
+      } catch {
+        toast(pt('saveError'), 'danger')
+      }
+    })
+  }, [autoClose, clearTimer, companyId, openGroup, toast])
+
+  // The window listener ignores keys typed in a field: the quantity and search fields handle Enter.
+  useKeyboardScanner(handleScan, { enabled: Boolean(companyId), ignoreEditableTargets: true })
+
+  const savePicked = useCallback(async amount => {
+    if (!current || saving) return
+    setSaving(true)
+    try {
+      const result = await recordPicked(companyId, {
+        key: current.key,
+        quantity: amount,
+        idempotencyKey: newIdempotencyKey(),
+        device: deviceId ? String(deviceId) : undefined,
+      })
+      const group = result?.group || current
+      toast(group.complete
+        ? `${group.name} — ${pt('completeToast')}`
+        : `${group.name}: ${group.picked} ${pt('of')} ${group.total} ${pt('pickedToast')}`)
+      backToList()
+      reload()
+    } catch {
+      toast(pt('saveError'), 'danger')
+    } finally {
+      setSaving(false)
+    }
+  }, [backToList, companyId, current, deviceId, reload, saving, toast])
+
+  /** Enter in the quantity field: a scanned code opens another product, a number is saved. */
+  const submitQuantity = useCallback(value => {
+    const text = String(value ?? quantity)
+    if (looksLikeCode(text)) {
+      setQuantity('')
+      handleScan(text)
+      return
+    }
+    const amount = parseQuantity(text, Number(current?.remaining || 0))
+    if (amount === null) {
+      toast(pt('invalidQuantity'), 'danger')
+      return
+    }
+    savePicked(amount)
+  }, [current?.remaining, handleScan, quantity, savePicked, toast])
+
+  const pickAll = useCallback(() => {
+    const remaining = Number(current?.remaining || 0)
+    if (remaining > 0) savePicked(remaining)
+  }, [current?.remaining, savePicked])
+
+  const undoOne = useCallback(() => {
+    if (Number(current?.picked || 0) > 0) savePicked(-1)
+  }, [current?.picked, savePicked])
+
+  /** From "code not found": opens a product found by search and, for a barcode, remembers the code. */
+  const linkAndOpen = useCallback(async group => {
+    const code = notFound?.code
+    if (code && notFound?.reason === 'unknown_code' && /^\d{8,14}$/.test(code)) {
+      try {
+        const result = await learnPickingBarcode(companyId, { key: group.key, code })
+        openGroup(result?.group || group)
+        reload()
+        return
+      } catch {
+        // Opening the product still helps; the code can be linked on the next scan.
+      }
+    }
+    openGroup(group)
+  }, [companyId, notFound, openGroup, reload])
+
+  return {
+    board,
+    loading,
+    loadError,
+    screen,
+    current,
+    choices,
+    notFound,
+    quantity,
+    setQuantity,
+    saving,
+    message,
+    openGroup,
+    backToList,
+    handleScan,
+    submitQuantity,
+    pickAll,
+    undoOne,
+    linkAndOpen,
+    holdAutoClose: clearTimer,
+  }
+}
+
+export default usePicking

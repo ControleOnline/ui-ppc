@@ -1,11 +1,14 @@
 export const DISPLAY_TYPE_PRODUCTION = 'production';
 export const DISPLAY_TYPE_CONFERENCE = 'conference';
 export const DISPLAY_TYPE_TRACKING = 'tracking';
+// Picking (separação) of the pending marketplace shipments, before the packing conference (ui-ppc#41).
+export const DISPLAY_TYPE_PICKING = 'picking';
 
 export const DISPLAY_TYPE_OPTIONS = [
-  { value: DISPLAY_TYPE_PRODUCTION, label: 'Production' },
-  { value: DISPLAY_TYPE_CONFERENCE, label: 'Conference' },
-  { value: DISPLAY_TYPE_TRACKING, label: 'Tracking' },
+  { value: DISPLAY_TYPE_PRODUCTION, label: 'Produção' },
+  { value: DISPLAY_TYPE_CONFERENCE, label: 'Conferência' },
+  { value: DISPLAY_TYPE_TRACKING, label: 'Acompanhamento' },
+  { value: DISPLAY_TYPE_PICKING, label: 'Separação' },
 ];
 
 const LEGACY_DISPLAY_TYPES = {
@@ -27,6 +30,9 @@ export const isConferenceDisplayType = value =>
 
 export const isTrackingDisplayType = value =>
   normalizeDisplayType(value) === DISPLAY_TYPE_TRACKING;
+
+export const isPickingDisplayType = value =>
+  normalizeDisplayType(value) === DISPLAY_TYPE_PICKING;
 
 export const resolveDisplayTypeLabel = value => {
   const type = normalizeDisplayType(value);
