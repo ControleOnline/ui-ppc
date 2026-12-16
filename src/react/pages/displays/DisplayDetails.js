@@ -15,6 +15,7 @@ import {
     resolveForcedDisplayId,
 } from '@controleonline/ui-ppc/src/react/utils/forcedDisplay';
 import {
+    DISPLAY_TYPE_PRODUCTION,
     isConferenceDisplayType,
     isProductionDisplayType,
     isTrackingDisplayType,
@@ -24,6 +25,9 @@ import TvDisplay from './tv';
 import useBrowserVisibilityRefresh from '@controleonline/ui-ppc/src/react/utils/useBrowserVisibilityRefresh';
 
 export const DISPLAY_CONFIGURATION_REFRESH_INTERVAL_MS = 30000;
+// Until the display itself is loaded (the first read can be dropped while the session context settles),
+// it is read again at this pace instead of waiting for the 30 s configuration refresh.
+export const DISPLAY_LOAD_RETRY_INTERVAL_MS = 3000;
 
 const DisplayDetails = () => {
     const navigation = useNavigation();
@@ -52,7 +56,13 @@ const DisplayDetails = () => {
         [currentCompany?.id, currentDevice?.device, currentDevice?.id, deviceConfig],
     );
     const isForcedDisplay = forcedDisplayId !== null && displayId === forcedDisplayId;
-    const effectiveDisplayType = normalizeDisplayType(display?.displayType || routeDisplayType);
+    const displayLoaded = Boolean(displayId) && normalizeEntityId(display?.id) === displayId;
+    // A display left in the store by another screen must not pick the layout (e.g. production while
+    // this one is a conference display): only the loaded display or the route decide it.
+    const knownDisplayType = displayLoaded
+        ? display?.displayType || routeDisplayType || DISPLAY_TYPE_PRODUCTION
+        : route.params?.displayType || '';
+    const effectiveDisplayType = normalizeDisplayType(knownDisplayType);
     const isTvDisplay = isTrackingDisplayType(effectiveDisplayType);
     const shouldHideNavigation = isTvDisplay || isForcedDisplay;
     const displayDetailsTitle =
@@ -115,6 +125,16 @@ const DisplayDetails = () => {
 
         return () => clearInterval(interval);
     }, [displayId, refreshDisplay]);
+
+    useEffect(() => {
+        if (!displayId || displayLoaded) {
+            return undefined;
+        }
+
+        const retry = setInterval(refreshDisplay, DISPLAY_LOAD_RETRY_INTERVAL_MS);
+
+        return () => clearInterval(retry);
+    }, [currentCompany?.id, displayId, displayLoaded, refreshDisplay]);
 
     useEffect(() => {
         if (
@@ -180,6 +200,19 @@ const DisplayDetails = () => {
             };
         }, [isForcedDisplay]),
     );
+
+    if (!knownDisplayType) {
+        return (
+            <View style={styles.loadingWrap}>
+                <View style={styles.loadingCard}>
+                    <View style={[styles.skeletonLine, styles.skeletonTitle]} />
+                    <View style={[styles.skeletonLine, styles.skeletonRow]} />
+                    <View style={[styles.skeletonLine, styles.skeletonRow]} />
+                    <View style={[styles.skeletonLine, styles.skeletonButton]} />
+                </View>
+            </View>
+        );
+    }
 
     if (isTrackingDisplayType(effectiveDisplayType)) {
         return <TvDisplay display={display} />;
