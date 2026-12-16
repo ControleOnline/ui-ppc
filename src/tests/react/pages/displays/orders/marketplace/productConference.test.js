@@ -1,0 +1,33 @@
+const { describe, expect, it } = global
+
+const base = '../../../../../../react/pages/displays/orders/marketplace/'
+const { parseVariations, resolveColorSwatch } = require(`${base}productVariations`)
+const { findProductByCode, pendingProducts, resolveStageScale } = require(`${base}productConference`)
+
+describe('product conference (ui-ppc#43)', () => {
+  it('splits the Mercado Livre variation into blocks with a colour swatch', () => {
+    expect(parseVariations('Cor: Preto · Voltagem: 220V')).toEqual([
+      { label: 'Cor', value: 'Preto', swatch: '#111111' },
+      { label: 'Voltagem', value: '220V' },
+    ])
+    expect(parseVariations('')).toEqual([])
+    expect(resolveColorSwatch('Azul royal')).toBe('#2563EB')
+    expect(resolveColorSwatch('Furta-cor')).toBeNull()
+  })
+
+  it('removes checked products and finds a product by GTIN or SKU', () => {
+    const packing = { products: [
+      { order_product_id: 1, name: 'A', sku: 'sku-a' },
+      { order_product_id: 2, name: 'B', gtin: '7891234567895' },
+    ] }
+    expect(pendingProducts(packing, ['1']).map(product => product.name)).toEqual(['B'])
+    expect(findProductByCode(pendingProducts(packing), ' SKU-A ').name).toBe('A')
+    expect(findProductByCode(pendingProducts(packing), '7891234567895').name).toBe('B')
+    expect(findProductByCode(pendingProducts(packing), '999')).toBeNull()
+  })
+
+  it('scales the stage from the 1080p TV', () => {
+    expect(resolveStageScale(1920)).toBe(1)
+    expect(resolveStageScale(390)).toBe(0.42)
+  })
+})

@@ -1,16 +1,18 @@
 {
-  "version": "1.0.67",
+  "version": "1.0.69",
   "rc": 1,
-  "branch": "rc/1.0.67-rc.1",
-  "baseMaster": "1e55e77620e66dc71f5d5c41746e3bd154bdd13b",
-  "baseTag": "v1.0.65",
+  "branch": "rc/1.0.69-rc.1",
+  "baseMaster": "d9bc90a4788c7958ac6143408e2ad67f5401fa2d",
+  "baseTag": "v1.0.68",
   "tasks": [
-    35
+    39,
+    41,
+    43
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "a59f417c1ccbc53f1f2e12cbc86f8b7cf9829d98"
+    "ControleOnline/ui-ppc": "863843fa4fcd5cabf2129698cf5f9d5a28cbe26c"
   },
-  "validation": "Display de conferência sem interação (TV + leitor Bluetooth): aviso do bip some em 15 s, conferência fecha sozinha em 2 min, guarda de foco ao voltar do descanso. v1.0.66 foi publicada pelo workflow sem commit na master; esta RC vai para 1.0.67."
+  "validation": "#39 opção do dispositivo para a impressão de etiquetas no display (padrão desligado; a migração integration#284 liga nos dispositivos que já usam a conferência do ML), #41 display de Separação (agente de separação), #43 conferência da expedição por produtos na TV (protótipo aceito pelo Design). A v1.0.68 foi publicada pelo workflow sem commit na master, por isso esta RC vai para 1.0.69."
 }
