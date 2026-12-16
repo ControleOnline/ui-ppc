@@ -12,12 +12,13 @@ import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { toScanAlert } from './scanAlert'
 
-const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, shipments: [] }
+const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
 
 const normalizeSummary = response => ({
   total: Number(response?.total || 0),
   unprinted: Number(response?.unprinted || 0),
   waiting: response?.waiting && typeof response.waiting === 'object' ? response.waiting : {},
+  printDanfe: typeof response?.print_danfe === 'boolean' ? response.print_danfe : null,
   shipments: Array.isArray(response?.shipments) ? response.shipments : [],
 })
 

@@ -1,5 +1,6 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
 
 import {
   LABEL_LAYOUT_A4,
@@ -8,7 +9,7 @@ import {
   LABEL_SELECTION_UNPRINTED,
 } from './marketplaceShipmentsApi'
 import { useMarketplaceStyles } from './marketplaceShipments.styles'
-import { resolveWaitingCaption } from './scanAlert'
+import { resolveDanfeCaption, resolveWaitingCaption } from './scanAlert'
 
 const t = (type, key) => global.t?.t('display', type, key)
 
@@ -63,6 +64,26 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles }) => (
   </View>
 )
 
+// Read-only here: the option lives in the company's Mercado Livre settings, one tap away.
+const DanfeOption = ({ printDanfe, styles }) => {
+  const navigation = useNavigation()
+  const caption = resolveDanfeCaption(printDanfe)
+  if (!caption) return null
+
+  return (
+    <View style={styles.optionGroup}>
+      <Text style={styles.caption}>{t('label', 'danfe')}</Text>
+      <Text style={styles.optionText}>{caption}</Text>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => navigation.navigate('MarketplaceIntegrationPage', { providerKey: 'mercadolivre' })}
+      >
+        <Text style={styles.linkText}>{t('button', 'changeInMercadoLivreSettings')}</Text>
+      </Pressable>
+    </View>
+  )
+}
+
 const resolveStatusMessage = printState => {
   if (printState.error) return t('message', 'unableGenerateLabels')
   if (!printState.printed) return ''
@@ -108,6 +129,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
           onSelect={layout => setPrintOptions(current => ({ ...current, layout }))}
           styles={styles}
         />
+        <DanfeOption printDanfe={summary.printDanfe} styles={styles} />
 
         <View style={styles.actionsRow}>
           <Pressable
