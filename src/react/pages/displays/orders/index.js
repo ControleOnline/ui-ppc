@@ -83,6 +83,7 @@ import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrint
 import MarketplaceShipmentsPanels from './marketplace/MarketplaceShipmentsPanels'
 import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
+import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
 const { isDisplayVisibleOrder } = require('./orderVisibility')
 
@@ -268,9 +269,11 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     [display],
   )
   const tvMode = Boolean(isTvDisplay) || isTrackingDisplayType(currentDisplayType)
+  const { item: currentDeviceConfig } = useStore('device_config').getters
   const marketplaceShipments = useMarketplaceShipments({
     companyId: currentCompany?.id,
     enabled: !tvMode && isFocused,
+    labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
   })
 
   const effectiveWidth = useMemo(() => {
