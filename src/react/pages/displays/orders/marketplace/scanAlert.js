@@ -49,3 +49,9 @@ export const formatPackedAt = value => {
     ? date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     : ''
 }
+
+/** State of the company option (edited on the Mercado Livre settings page). Null when the API does not say. */
+export const resolveDanfeCaption = printDanfe => {
+  if (printDanfe === null || printDanfe === undefined) return ''
+  return t('message', printDanfe ? 'danfePrintedWithLabel' : 'danfeNotPrinted')
+}
