@@ -10,6 +10,7 @@ import {
 } from './marketplaceShipmentsApi'
 import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import useKeyboardScanner from '../useKeyboardScanner'
+import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
 
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
@@ -151,6 +152,9 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
     closePacking,
     scanAlert,
     dismissScanAlert: () => setScanAlert(null),
+    // Camera reading in the app goes through the same flow as the USB scanner.
+    canScan: active,
+    scanCode: code => handleScan(normalizeScanCode(code)),
   }
 }
 

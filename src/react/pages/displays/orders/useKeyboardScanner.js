@@ -8,6 +8,7 @@ const SCAN_IDLE_TIMEOUT_MS = 90
 const SCAN_MIN_LENGTH = 3
 const SCAN_MAX_TOTAL_MS = 700
 const SCAN_MAX_AVERAGE_INTERVAL_MS = 70
+const SCAN_FOCUS_GUARD_MS = 1000
 
 const isEditableTarget = target => {
   const tagName = String(target?.tagName || '').toUpperCase()
@@ -113,8 +114,23 @@ const useKeyboardScanner = (onScan, { enabled = true, ignoreEditableTargets = fa
 
     window.addEventListener('keydown', handleKeyDown, true)
 
+    // Keyboard focus inside an iframe (the label print frame, an embedded page) or on a window
+    // left in the background never reaches this listener: the scanner would look dead (ui-ppc#31).
+    const keepScannerFocus = () => {
+      const activeElement = typeof document !== 'undefined' ? document.activeElement : null
+      if (String(activeElement?.tagName || '').toUpperCase() === 'IFRAME') {
+        activeElement.blur?.()
+        window.focus?.()
+      }
+    }
+    const focusGuard = setInterval(keepScannerFocus, SCAN_FOCUS_GUARD_MS)
+    window.addEventListener('focus', keepScannerFocus)
+    keepScannerFocus()
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true)
+      window.removeEventListener('focus', keepScannerFocus)
+      clearInterval(focusGuard)
       clearScanBuffer()
     }
   }, [clearScanBuffer, enabled, finalizeBufferedScan, ignoreEditableTargets])

@@ -93,6 +93,18 @@ export const mergeLabels = async sources => {
 
 let printFrame = null
 
+export const returnFocusToDisplay = frame => {
+  try {
+    frame?.blur?.()
+    if (typeof document !== 'undefined' && document.activeElement?.tagName === 'IFRAME') {
+      document.activeElement.blur()
+    }
+    window.focus()
+  } catch {
+    // Nothing to do: the scanner guard tries again.
+  }
+}
+
 const openBrowserPrint = bytes => {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
 
@@ -118,6 +130,9 @@ const openBrowserPrint = bytes => {
     } catch {
       window.open(url, '_blank')
     }
+    // The PDF frame keeps the keyboard focus after the print dialog: the USB scanner (a keyboard)
+    // would type into it and the display would never see the scans (ui-ppc#31).
+    returnFocusToDisplay(frame)
   }
   frame.src = url
   document.body.appendChild(frame)
