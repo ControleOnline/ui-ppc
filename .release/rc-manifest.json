@@ -1,18 +1,16 @@
 {
-  "version": "1.0.69",
+  "version": "1.0.71",
   "rc": 1,
-  "branch": "rc/1.0.69-rc.1",
-  "baseMaster": "d9bc90a4788c7958ac6143408e2ad67f5401fa2d",
-  "baseTag": "v1.0.68",
+  "branch": "rc/1.0.71-rc.1",
+  "baseMaster": "d6d7d07643d3b6d398909706810bf128cd1da433",
+  "baseTag": "v1.0.70",
   "tasks": [
-    39,
-    41,
-    43
+    46
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "863843fa4fcd5cabf2129698cf5f9d5a28cbe26c"
+    "ControleOnline/ui-ppc": "c270c5a0ce98ddbfc5837133c173fadcf2c9335c"
   },
-  "validation": "#39 opção do dispositivo para a impressão de etiquetas no display (padrão desligado; a migração integration#284 liga nos dispositivos que já usam a conferência do ML), #41 display de Separação (agente de separação), #43 conferência da expedição por produtos na TV (protótipo aceito pelo Design). A v1.0.68 foi publicada pelo workflow sem commit na master, por isso esta RC vai para 1.0.69."
+  "validation": "#46: ✓ das etiquetas já guardadas no painel de impressão (label_cached, api-platform-integration#294) e selo 'Separado ✓' no produto da conferência (picked_quantity). A v1.0.70 foi publicada pelo workflow sem commit na master."
 }
