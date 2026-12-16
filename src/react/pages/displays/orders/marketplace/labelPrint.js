@@ -12,17 +12,32 @@ const A4_SLOTS = A4_COLUMNS * A4_ROWS
 // 10x15 cm labels are a little taller than half an A4 sheet, so they print at ~98%.
 const A4_MAX_SCALE = 0.98
 
+/**
+ * Without the DANFE option the API asks each agency shipment alone and sends `label_pages: 1`: the
+ * label is the first page and the simplified DANFE follows it, so only the label pages are kept.
+ */
+export const keepLabelPages = async (source, labelPages) => {
+  const count = Number(labelPages || 0)
+  if (!count || source.getPageCount() <= count) return source
+
+  const trimmed = await PDFDocument.create()
+  const pages = await trimmed.copyPages(source, source.getPageIndices().slice(0, count))
+  pages.forEach(page => trimmed.addPage(page))
+  return trimmed
+}
+
 const loadDocuments = documents =>
   Promise.all(
     (Array.isArray(documents) ? documents : [])
-      .map(document => String(document?.content_base64 || ''))
-      .filter(Boolean)
-      .map(content => PDFDocument.load(content)),
+      .filter(document => document?.content_base64)
+      .map(async document =>
+        keepLabelPages(await PDFDocument.load(String(document.content_base64)), document.label_pages),
+      ),
   )
 
 /**
- * Places every label page in a 2x2 grid on A4 portrait sheets, in order. Agência shipments come
- * with two pages (label + simplified DANFE), so they simply take two slots.
+ * Places every label page in a 2x2 grid on A4 portrait sheets, in order. Agency shipments printed
+ * with the DANFE come with two pages (label + simplified DANFE), so they simply take two slots.
  */
 export const composeA4Labels = async sources => {
   const output = await PDFDocument.create()
