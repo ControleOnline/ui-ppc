@@ -2,6 +2,7 @@ const {
   describeScanAlert,
   formatOrderIds,
   isBlockingScanAlert,
+  resolveDanfeCaption,
   resolveWaitingCaption,
   toScanAlert,
 } = require('../../../../../../react/pages/displays/orders/marketplace/scanAlert')
@@ -17,6 +18,8 @@ const TEXTS = {
   'message.orderCancelledDoNotShip': 'venda CANCELADA. Não envie.',
   'message.orderAlreadyShipped': 'este envio já saiu.',
   'message.fullNoLabel': 'envio Full, não usa etiqueta daqui.',
+  'message.danfeNotPrinted': 'Só a etiqueta (sem DANFE)',
+  'message.danfePrintedWithLabel': 'Etiqueta + DANFE simplificada',
 }
 
 describe('marketplace scan alerts (ui-ppc#23)', () => {
@@ -51,5 +54,11 @@ describe('marketplace scan alerts (ui-ppc#23)', () => {
     expect(resolveWaitingCaption({ invoice_pending: 1, buffered: 8 })).toBe('1 aguardando NF-e · 8 aguardando liberação do ML')
     expect(resolveWaitingCaption({})).toBe('')
     expect(resolveWaitingCaption(undefined)).toBe('')
+  })
+
+  it('shows the DANFE option of the company', () => {
+    expect(resolveDanfeCaption(false)).toBe('Só a etiqueta (sem DANFE)')
+    expect(resolveDanfeCaption(true)).toBe('Etiqueta + DANFE simplificada')
+    expect(resolveDanfeCaption(null)).toBe('')
   })
 })

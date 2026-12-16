@@ -140,6 +140,12 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
+    linkText: {
+      color: ppcColors.accent,
+      fontSize: 13,
+      fontWeight: '600',
+      textDecorationLine: 'underline',
+    },
     alertBoxDanger: {
       borderWidth: 2,
       borderColor: brandColors.error || '#DC2626',
