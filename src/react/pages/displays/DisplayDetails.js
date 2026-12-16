@@ -17,11 +17,13 @@ import {
 import {
     DISPLAY_TYPE_PRODUCTION,
     isConferenceDisplayType,
+    isPickingDisplayType,
     isProductionDisplayType,
     isTrackingDisplayType,
     normalizeDisplayType,
 } from '@controleonline/ui-ppc/src/react/utils/displayTypes';
 import TvDisplay from './tv';
+import PickingDisplay from './picking';
 import useBrowserVisibilityRefresh from '@controleonline/ui-ppc/src/react/utils/useBrowserVisibilityRefresh';
 
 export const DISPLAY_CONFIGURATION_REFRESH_INTERVAL_MS = 30000;
@@ -220,6 +222,10 @@ const DisplayDetails = () => {
 
     if (isProductionDisplayType(effectiveDisplayType)) {
         return <ProductsDisplay display={display} />;
+    }
+
+    if (isPickingDisplayType(effectiveDisplayType)) {
+        return <PickingDisplay display={display} />;
     }
 
     if (isConferenceDisplayType(effectiveDisplayType)) {
