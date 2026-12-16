@@ -17,7 +17,7 @@ const TEXTS = {
   'message.codeNotPendingLabel': 'não corresponde a nenhuma etiqueta pendente.',
   'message.orderCancelledDoNotShip': 'venda CANCELADA. Não envie.',
   'message.orderAlreadyShipped': 'este envio já saiu.',
-  'message.fullNoLabel': 'envio Full, não usa etiqueta daqui.',
+  'message.fullOrderLogistics': 'Pedido Full: a logística é do Mercado Livre',
   'message.danfeNotPrinted': 'Só a etiqueta (sem DANFE)',
   'message.danfePrintedWithLabel': 'Etiqueta + DANFE simplificada',
 }
@@ -46,7 +46,7 @@ describe('marketplace scan alerts (ui-ppc#23)', () => {
 
   it('explains Full shipments and unknown codes without blocking', () => {
     expect(isBlockingScanAlert(toScanAlert('1', { reason: 'not_a_label_shipment', order_id: 3 }))).toBe(false)
-    expect(describeScanAlert(toScanAlert('1', { reason: 'not_a_label_shipment', order_id: 3 }))).toBe('Pedido #3: envio Full, não usa etiqueta daqui.')
+    expect(describeScanAlert(toScanAlert('1', { reason: 'not_a_label_shipment', order_id: 3 }))).toBe('Pedido Full: a logística é do Mercado Livre (#3)')
     expect(describeScanAlert(toScanAlert('ABC', null))).toBe('Código ABC não corresponde a nenhuma etiqueta pendente.')
   })
 

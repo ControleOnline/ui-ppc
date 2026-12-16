@@ -1,16 +1,16 @@
 {
-  "version": "1.0.63",
+  "version": "1.0.65",
   "rc": 1,
-  "branch": "rc/1.0.63-rc.1",
-  "baseMaster": "2ec19054c20ce47b02290bf7fc2e1c6916ca41d4",
-  "baseTag": "v1.0.61",
+  "branch": "rc/1.0.65-rc.1",
+  "baseMaster": "4420853b09d96c5b393ad3a49544b160c3f74065",
+  "baseTag": "v1.0.63",
   "tasks": [
-    27
+    31
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "4136a312806fefc8f428f66763eb2728a6653f49"
+    "ControleOnline/ui-ppc": "d7607b8a9bb87780e9201bd768702a32ab1233a3"
   },
-  "validation": "v1.0.62 foi publicada pelo workflow sem commit na master (tag fora de branch); esta RC vai para 1.0.63."
+  "validation": "Hotfix do display de expedição: bip USB morto depois de imprimir (foco preso no iframe), Full fora da lista, câmera no app. v1.0.64 foi publicada pelo workflow sem commit na master; esta RC vai para 1.0.65."
 }

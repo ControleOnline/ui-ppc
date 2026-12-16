@@ -81,6 +81,8 @@ import OperationalInsightsDock from './OperationalInsightsDock'
 import useMarketplaceShipments from './marketplace/useMarketplaceShipments'
 import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrintPanel'
 import MarketplaceShipmentsPanels from './marketplace/MarketplaceShipmentsPanels'
+import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
+import { isFulfillmentOrder } from './marketplace/fulfillment'
 
 const { isDisplayVisibleOrder } = require('./orderVisibility')
 
@@ -504,12 +506,21 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     loadOrdersPage(nextPage, 'scroll', 'load-more')
   }, [loadOrdersPage])
 
-  const sortedOrders = useMemo(() => {
+  // The shipping conference leaves Mercado Livre Full out: its logistics belong to the marketplace (ui-ppc#31).
+  const hideFulfillmentOrders = isConferenceDisplayType(currentDisplayType)
+  const { sortedOrders, hiddenFulfillmentCount } = useMemo(() => {
     const loadedOrders = flattenOrdersPages(ordersPages)
-    if (!Array.isArray(loadedOrders)) return []
+    if (!Array.isArray(loadedOrders)) return { sortedOrders: [], hiddenFulfillmentCount: 0 }
 
-    return loadedOrders.filter(order => isDisplayVisibleOrder(order, statusFilter))
-  }, [ordersPages, statusFilter])
+    const visible = loadedOrders.filter(order => isDisplayVisibleOrder(order, statusFilter))
+    if (!hideFulfillmentOrders) return { sortedOrders: visible, hiddenFulfillmentCount: 0 }
+
+    const withoutFull = visible.filter(order => !isFulfillmentOrder(order))
+    return {
+      sortedOrders: withoutFull,
+      hiddenFulfillmentCount: loadedOrders.filter(order => isFulfillmentOrder(order)).length,
+    }
+  }, [hideFulfillmentOrders, ordersPages, statusFilter])
   const tvTicketSlots = useMemo(
     () => buildTvTicketGridSlots(sortedOrders),
     [sortedOrders],
@@ -568,7 +579,9 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
   ])
 
   const listCount = sortedOrders.length
-  const topCounterValue = resolveOrdersTopCounterValue(ordersTotalItemsRef.current)
+  const topCounterValue = resolveOrdersTopCounterValue(
+    Math.max(0, Number(ordersTotalItemsRef.current || 0) - hiddenFulfillmentCount),
+  )
   const headerDisplayTitle =
     String(
       display?.display ||
@@ -975,6 +988,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
               </View>
 
               <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+              <MarketplaceCameraScanButton shipments={marketplaceShipments} />
             </View>
           </View>
 

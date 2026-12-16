@@ -140,6 +140,12 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
+    cameraContainer: { flex: 1, backgroundColor: '#0F172A', padding: 16, gap: 12 },
+    cameraTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '700', textAlign: 'center' },
+    cameraFrame: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000000', justifyContent: 'center' },
+    cameraMessage: { color: '#F8FAFC', fontSize: 15, textAlign: 'center', padding: 16 },
+    cameraCloseButton: { minHeight: 48, borderRadius: 10, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
+    cameraCloseText: { color: '#0F172A', fontSize: 16, fontWeight: '700' },
     linkText: {
       color: ppcColors.accent,
       fontSize: 13,
