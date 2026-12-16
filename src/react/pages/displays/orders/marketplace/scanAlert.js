@@ -16,7 +16,7 @@ const BLOCKING_REASONS = new Set(['cancelled', 'already_shipped'])
 const SCAN_ALERT_MESSAGES = {
   cancelled: 'orderCancelledDoNotShip',
   already_shipped: 'orderAlreadyShipped',
-  not_a_label_shipment: 'fullNoLabel',
+  not_a_label_shipment: 'fullOrderLogistics',
 }
 
 export const isBlockingScanAlert = alert => BLOCKING_REASONS.has(alert?.reason)
@@ -27,6 +27,12 @@ export const describeScanAlert = alert => {
   const messageKey = SCAN_ALERT_MESSAGES[alert.reason]
   if (!messageKey) {
     return `${t('label', 'code')} ${alert.code} ${t('message', 'codeNotPendingLabel')}`
+  }
+
+  if (alert.reason === 'not_a_label_shipment') {
+    // "Pedido Full: a logística é do Mercado Livre (#123)" — nothing to check or pack here.
+    const orders = alert.orderIds.length ? ` (${formatOrderIds(alert.orderIds)})` : ''
+    return `${t('message', messageKey)}${orders}`
   }
 
   const orders = alert.orderIds.length ? `${t('label', 'order')} ${formatOrderIds(alert.orderIds)}: ` : ''
