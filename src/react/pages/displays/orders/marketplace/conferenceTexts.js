@@ -11,6 +11,7 @@ const DEFAULTS = {
     productOf: 'Produto',
     ofShipment: 'do envio',
     labelsCached: 'etiquetas já guardadas',
+    picked: 'Separado',
   },
   message: {
     scanTheLabel: 'Bipe a etiqueta',
