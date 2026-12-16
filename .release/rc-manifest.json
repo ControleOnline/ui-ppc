@@ -1,0 +1,16 @@
+{
+  "version": "1.0.71",
+  "rc": 1,
+  "branch": "rc/1.0.71-rc.1",
+  "baseMaster": "d6d7d07643d3b6d398909706810bf128cd1da433",
+  "baseTag": "v1.0.70",
+  "tasks": [
+    46
+  ],
+  "taskRepository": "ControleOnline/ui-ppc",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/ui-ppc": "c270c5a0ce98ddbfc5837133c173fadcf2c9335c"
+  },
+  "validation": "#46: ✓ das etiquetas já guardadas no painel de impressão (label_cached, api-platform-integration#294) e selo 'Separado ✓' no produto da conferência (picked_quantity). A v1.0.70 foi publicada pelo workflow sem commit na master."
+}
