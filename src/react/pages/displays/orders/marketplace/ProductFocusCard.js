@@ -28,6 +28,8 @@ const ProductFocusCard = ({ product, coverUrl = null, tone = 'normal', scale = 1
   const styles = createStyles(scale, stacked, tone === 'repeat')
   const quantity = Number(product.quantity || 0)
   const variations = parseVariations(product.variations || product.variation)
+  // Picking done before packing (api-platform-integration#274): picked_quantity >= quantity.
+  const picked = quantity > 0 && Number(product.picked_quantity || 0) >= quantity
 
   return (
     <View style={styles.card}>
@@ -40,6 +42,7 @@ const ProductFocusCard = ({ product, coverUrl = null, tone = 'normal', scale = 1
         <View style={styles.quantityRow}>
           <Text style={styles.quantity}>{`${formatQuantity(quantity)}×`}</Text>
           <Text style={styles.unit}>{conferenceText('label', quantity === 1 ? 'unit' : 'units')}</Text>
+          {picked ? <Text style={styles.picked}>{`${conferenceText('label', 'picked')} ✓`}</Text> : null}
         </View>
         <Text style={styles.name} numberOfLines={3}>{product.name}</Text>
         {variations.length ? (
@@ -93,6 +96,16 @@ const createStyles = (scale, stacked, repeat) => {
       color: repeat ? COLORS.repeatQuantity : COLORS.text,
     },
     unit: { fontSize: s(40), color: COLORS.muted },
+    picked: {
+      fontSize: s(34),
+      fontWeight: '700',
+      color: '#052E16',
+      backgroundColor: '#86EFAC',
+      borderRadius: s(12),
+      paddingHorizontal: s(16),
+      paddingVertical: s(6),
+      overflow: 'hidden',
+    },
     name: { fontSize: s(72), lineHeight: s(80), fontWeight: '700', color: COLORS.text },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: s(20) },
     chip: {
