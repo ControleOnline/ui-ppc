@@ -1,0 +1,16 @@
+{
+  "version": "1.0.61",
+  "rc": 1,
+  "branch": "rc/1.0.61-rc.1",
+  "baseMaster": "e91cded535cc1ff420d3d495780e0bbe902c2b23",
+  "baseTag": "v1.0.60",
+  "tasks": [
+    23
+  ],
+  "taskRepository": "ControleOnline/ui-ppc",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/ui-ppc": "ae8fedc202b322a58d50d07aabb6833dbb479f8d"
+  },
+  "validation": "v1.0.60 foi publicada pelo workflow sem commit na master (master segue com package.json 1.0.59); esta RC vai para 1.0.61."
+}

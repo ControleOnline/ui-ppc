@@ -1,0 +1,151 @@
+import React from 'react'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+
+import {
+  LABEL_LAYOUT_A4,
+  LABEL_LAYOUT_THERMAL,
+  LABEL_SELECTION_ALL,
+  LABEL_SELECTION_UNPRINTED,
+} from './marketplaceShipmentsApi'
+import { useMarketplaceStyles } from './marketplaceShipments.styles'
+import { resolveWaitingCaption } from './scanAlert'
+
+const t = (type, key) => global.t?.t('display', type, key)
+
+const SELECTION_OPTIONS = [
+  { key: LABEL_SELECTION_UNPRINTED, labelKey: 'unprintedLabels' },
+  { key: LABEL_SELECTION_ALL, labelKey: 'allLabels' },
+]
+
+const LAYOUT_OPTIONS = [
+  { key: LABEL_LAYOUT_A4, labelKey: 'a4FourPerSheet' },
+  { key: LABEL_LAYOUT_THERMAL, labelKey: 'thermalRoll' },
+]
+
+export const MarketplaceLabelPrintButton = ({ shipments }) => {
+  const { styles } = useMarketplaceStyles()
+  if (!shipments.canPrint) return null
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={shipments.printPanelOpen ? shipments.closePrintPanel : shipments.openPrintPanel}
+      style={styles.printButton}
+    >
+      <Text style={styles.printButtonText}>
+        {`${t('button', 'printLabels')} (${shipments.summary.unprinted})`}
+      </Text>
+    </Pressable>
+  )
+}
+
+const OptionGroup = ({ caption, options, selectedKey, onSelect, styles }) => (
+  <View style={styles.optionGroup}>
+    <Text style={styles.caption}>{caption}</Text>
+    <View style={styles.optionRow}>
+      {options.map(option => {
+        const active = option.key === selectedKey
+        return (
+          <Pressable
+            key={option.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onSelect(option.key)}
+            style={[styles.option, active && styles.optionActive]}
+          >
+            <Text style={[styles.optionText, active && styles.optionTextActive]}>
+              {t('label', option.labelKey)}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  </View>
+)
+
+const resolveStatusMessage = printState => {
+  if (printState.error) return t('message', 'unableGenerateLabels')
+  if (!printState.printed) return ''
+
+  const failed = printState.failed
+    ? ` ${printState.failed} ${t('message', 'labelsFailed')}`
+    : ''
+  return `${printState.printed} ${t('message', 'labelsSentToPrinter')}${failed}`
+}
+
+const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
+  if (!shipments.canPrint || !shipments.printPanelOpen) return null
+
+  const { summary, printOptions, setPrintOptions, printState } = shipments
+  const count = printOptions.selection === LABEL_SELECTION_ALL ? summary.total : summary.unprinted
+  const disabled = count === 0 || printState.loading
+  const statusMessage = resolveStatusMessage(printState)
+  const waitingCaption = resolveWaitingCaption(summary.waiting)
+
+  return (
+    <View style={styles.panelWrap}>
+      <View accessibilityLabel={t('title', 'shippingLabelsToday')} style={styles.printPanel}>
+        <View style={styles.printSummary}>
+          <Text style={styles.title}>{t('title', 'shippingLabelsToday')}</Text>
+          <Text style={styles.caption}>
+            {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
+          </Text>
+          {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
+          <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text>
+        </View>
+
+        <OptionGroup
+          caption={t('label', 'whatToPrint')}
+          options={SELECTION_OPTIONS}
+          selectedKey={printOptions.selection}
+          onSelect={selection => setPrintOptions(current => ({ ...current, selection }))}
+          styles={styles}
+        />
+        <OptionGroup
+          caption={t('label', 'labelFormat')}
+          options={LAYOUT_OPTIONS}
+          selectedKey={printOptions.layout}
+          onSelect={layout => setPrintOptions(current => ({ ...current, layout }))}
+          styles={styles}
+        />
+
+        <View style={styles.actionsRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={shipments.closePrintPanel}
+            style={styles.secondaryButton}
+          >
+            <Text style={styles.secondaryButtonText}>{t('button', 'cancel')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={disabled}
+            onPress={shipments.printLabels}
+            style={[styles.primaryButton, disabled && styles.primaryButtonDisabled]}
+          >
+            {printState.loading ? (
+              <ActivityIndicator size="small" color={brandColors.white} />
+            ) : (
+              <Text style={styles.primaryButtonText}>
+                {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+
+        {statusMessage ? (
+          <View
+            accessibilityRole="alert"
+            style={[styles.statusBox, printState.error && styles.statusBoxError]}
+          >
+            <Text style={[styles.statusText, printState.error && styles.statusTextError]}>
+              {statusMessage}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  )
+}
+
+export default MarketplaceLabelPrintPanel

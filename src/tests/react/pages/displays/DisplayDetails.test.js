@@ -89,6 +89,7 @@ jest.mock('../../../../react/utils/displayTypes', () => {
     return legacy[type] || type || 'production'
   }
   return {
+    DISPLAY_TYPE_PRODUCTION: 'production',
     isConferenceDisplayType: value => normalizeDisplayType(value) === 'conference',
     isProductionDisplayType: value => normalizeDisplayType(value) === 'production',
     isTrackingDisplayType: value => normalizeDisplayType(value) === 'tracking',
@@ -183,5 +184,40 @@ describe('DisplayDetails routing', () => {
     ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
 
     expect(global.__renderedDisplay).toBe('tv')
+  })
+
+  it('waits for the display instead of opening the production layout (ui-ppc#23)', () => {
+    mockRouteParams = { id: 22 }
+
+    ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
+
+    expect(global.__renderedDisplay).toBe(null)
+  })
+
+  it('ignores a display of another screen left in the store', () => {
+    mockRouteParams = { id: 22 }
+    mockStores.displays.getters.item = { id: 7, displayType: 'production' }
+
+    ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
+
+    expect(global.__renderedDisplay).toBe(null)
+  })
+
+  it('opens the conference screen once its display is loaded', () => {
+    mockRouteParams = { id: 22 }
+    mockStores.displays.getters.item = { id: 22, displayType: 'conference' }
+
+    ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
+
+    expect(global.__renderedDisplay).toBe('orders')
+  })
+
+  it('keeps a loaded display without type on the production monitor', () => {
+    mockRouteParams = { id: 22 }
+    mockStores.displays.getters.item = { id: 22 }
+
+    ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
+
+    expect(global.__renderedDisplay).toBe('products')
   })
 })

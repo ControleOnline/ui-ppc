@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import {
   ActivityIndicator,
   Alert,
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -36,11 +35,7 @@ import {
   resolveConferencePresentationProgress,
   resolveConferencePresentationTargets,
 } from './orderConference'
-
-const SCAN_IDLE_TIMEOUT_MS = 90
-const SCAN_MIN_LENGTH = 3
-const SCAN_MAX_TOTAL_MS = 700
-const SCAN_MAX_AVERAGE_INTERVAL_MS = 70
+import useKeyboardScanner from './useKeyboardScanner'
 
 const getFirstResponseMember = response => {
   const items = getHydraItems(response)
@@ -63,7 +58,7 @@ const DisplayOrderConference = () => {
   const navigation = useNavigation()
   const ordersStore = useStore('orders')
   const ordersActions = ordersStore.actions
-  const { ppcColors } = useDisplayTheme()
+  const { ppcColors, brandColors } = useDisplayTheme()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
 
   const orderId = parseConferenceEntityId(route.params?.orderId || route.params?.id)
@@ -85,10 +80,6 @@ const DisplayOrderConference = () => {
   const [readyLoading, setReadyLoading] = useState(false)
   const [persistingIds, setPersistingIds] = useState({})
 
-  const bufferRef = useRef('')
-  const startedAtRef = useRef(0)
-  const lastInputAtRef = useRef(0)
-  const finalizeTimeoutRef = useRef(null)
   const persistedCheckedIdsRef = useRef({})
 
   const orderProducts = useMemo(() => getOrderProductsFromOrder(order), [order])
@@ -236,89 +227,7 @@ const DisplayOrderConference = () => {
     })
   }, [markOrderProductChecked, targets])
 
-  const clearScanBuffer = useCallback(() => {
-    bufferRef.current = ''
-    startedAtRef.current = 0
-    lastInputAtRef.current = 0
-    if (finalizeTimeoutRef.current) {
-      clearTimeout(finalizeTimeoutRef.current)
-      finalizeTimeoutRef.current = null
-    }
-  }, [])
-
-  const finalizeBufferedScan = useCallback(() => {
-    const scannedCode = normalizeScanCode(bufferRef.current)
-    const startedAt = Number(startedAtRef.current || 0)
-    const lastInputAt = Number(lastInputAtRef.current || 0)
-    clearScanBuffer()
-
-    if (!scannedCode || scannedCode.length < SCAN_MIN_LENGTH) return
-
-    const totalDuration = Math.max(lastInputAt - startedAt, 0)
-    const averageInterval =
-      scannedCode.length > 1 ? totalDuration / (scannedCode.length - 1) : totalDuration
-    const looksLikeScannerInput =
-      totalDuration <= SCAN_MAX_TOTAL_MS ||
-      averageInterval <= SCAN_MAX_AVERAGE_INTERVAL_MS
-
-    if (looksLikeScannerInput) {
-      handleScan(scannedCode)
-    }
-  }, [clearScanBuffer, handleScan])
-
-  useEffect(() => {
-    if (
-      Platform.OS !== 'web' ||
-      typeof window === 'undefined' ||
-      !window.addEventListener
-    ) {
-      clearScanBuffer()
-      return undefined
-    }
-
-    const scheduleFinalize = () => {
-      if (finalizeTimeoutRef.current) clearTimeout(finalizeTimeoutRef.current)
-      finalizeTimeoutRef.current = setTimeout(finalizeBufferedScan, SCAN_IDLE_TIMEOUT_MS)
-    }
-
-    const handleKeyDown = event => {
-      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
-        return
-      }
-
-      const key = String(event.key || '')
-      const now = Date.now()
-
-      if (key === 'Enter') {
-        if (bufferRef.current) {
-          event.preventDefault()
-          finalizeBufferedScan()
-        }
-        return
-      }
-
-      if (key.length !== 1) return
-
-      if (lastInputAtRef.current && now - lastInputAtRef.current > SCAN_IDLE_TIMEOUT_MS) {
-        clearScanBuffer()
-      }
-
-      if (!startedAtRef.current) {
-        startedAtRef.current = now
-      }
-
-      bufferRef.current += key
-      lastInputAtRef.current = now
-      scheduleFinalize()
-    }
-
-    window.addEventListener('keydown', handleKeyDown, true)
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown, true)
-      clearScanBuffer()
-    }
-  }, [clearScanBuffer, finalizeBufferedScan])
+  useKeyboardScanner(handleScan)
 
   const handleManualSubmit = useCallback(() => {
     const code = normalizeScanCode(manualCode)
@@ -361,7 +270,7 @@ const DisplayOrderConference = () => {
     return (
       <View style={[styles.progressPill, itemProgress.complete && styles.progressPillComplete]}>
         {persisting ? (
-          <ActivityIndicator size="small" color={itemProgress.complete ? '#16A34A' : ppcColors.accentInfo} />
+          <ActivityIndicator size="small" color={itemProgress.complete ? brandColors.success : ppcColors.accentInfo} />
         ) : (
           <Text
             style={[
@@ -374,7 +283,7 @@ const DisplayOrderConference = () => {
         )}
       </View>
     )
-  }, [conferenceState, persistingIds, ppcColors.accentInfo, styles, targets])
+  }, [brandColors.success, conferenceState, persistingIds, ppcColors.accentInfo, styles, targets])
 
   if (loading && !order) {
     return (
@@ -410,6 +319,7 @@ const DisplayOrderConference = () => {
               showDetails
               showDescriptions={false}
               showPricing={false}
+              showImages
               showHierarchyGuides
               showRootStatusMarker={false}
               showGroupStatusMarker={false}
@@ -459,7 +369,7 @@ const DisplayOrderConference = () => {
           ]}
         >
           {readyLoading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={brandColors.white} />
           ) : (
             <Text style={styles.readyButtonText}>
               {global.t?.t('orders', 'button', 'orderReady') || 'Pedido pronto'}

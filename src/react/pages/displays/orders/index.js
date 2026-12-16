@@ -26,7 +26,7 @@ import OrderHeader, {
 import OrderProducts from '@controleonline/ui-orders/src/react/components/OrderProducts'
 import OrderStackedTopBar from '@controleonline/ui-orders/src/react/pages/orders/sales/components/OrderStackedTopBar'
 import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
-import { withOpacity } from '@controleonline/../../src/styles/branding'
+import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
 import { normalizeEntityId } from '@controleonline/ui-common/src/react/utils/paymentDevices'
 import {
   DEFAULT_DATE_FILTER_KEY,
@@ -78,6 +78,9 @@ import {
   removePendingConferenceAutoPrintJob,
 } from './conferenceAutoPrint'
 import OperationalInsightsDock from './OperationalInsightsDock'
+import useMarketplaceShipments from './marketplace/useMarketplaceShipments'
+import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrintPanel'
+import MarketplaceShipmentsPanels from './marketplace/MarketplaceShipmentsPanels'
 
 const { isDisplayVisibleOrder } = require('./orderVisibility')
 
@@ -263,6 +266,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     [display],
   )
   const tvMode = Boolean(isTvDisplay) || isTrackingDisplayType(currentDisplayType)
+  const marketplaceShipments = useMarketplaceShipments({
+    companyId: currentCompany?.id,
+    enabled: !tvMode && isFocused,
+  })
 
   const effectiveWidth = useMemo(() => {
     const screenWidth = Number(Dimensions.get('screen')?.width || 0)
@@ -966,8 +973,12 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
                   onSelect={handleStatusFilterChange}
                 />
               </View>
+
+              <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
             </View>
           </View>
+
+          <MarketplaceShipmentsPanels shipments={marketplaceShipments} />
 
           <View style={styles.sectionTitleRow}>
             <View style={styles.sectionLine} />
