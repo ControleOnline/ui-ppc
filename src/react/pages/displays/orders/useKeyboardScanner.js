@@ -120,16 +120,23 @@ const useKeyboardScanner = (onScan, { enabled = true, ignoreEditableTargets = fa
       const activeElement = typeof document !== 'undefined' ? document.activeElement : null
       if (String(activeElement?.tagName || '').toUpperCase() === 'IFRAME') {
         activeElement.blur?.()
+      }
+      if (document.visibilityState !== 'hidden' && !document.hasFocus?.()) {
         window.focus?.()
       }
     }
     const focusGuard = setInterval(keepScannerFocus, SCAN_FOCUS_GUARD_MS)
     window.addEventListener('focus', keepScannerFocus)
+    // A TV coming back from standby or a page restored from cache (ui-ppc#35).
+    window.addEventListener('pageshow', keepScannerFocus)
+    document.addEventListener?.('visibilitychange', keepScannerFocus)
     keepScannerFocus()
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true)
       window.removeEventListener('focus', keepScannerFocus)
+      window.removeEventListener('pageshow', keepScannerFocus)
+      document.removeEventListener?.('visibilitychange', keepScannerFocus)
       clearInterval(focusGuard)
       clearScanBuffer()
     }
