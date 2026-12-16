@@ -2,6 +2,7 @@ import React from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 
 import useProductCoverUrls, { normalizeProductId } from './useProductCoverUrls'
+import { describeScanAlert, formatOrderIds, formatPackedAt, isBlockingScanAlert } from './scanAlert'
 
 const t = (type, key) => global.t?.t('display', type, key)
 
@@ -31,16 +32,17 @@ const PackProduct = ({ product, coverUrl, styles }) => (
   </View>
 )
 
-export const MarketplaceUnknownCodeAlert = ({ shipments, styles }) => {
-  if (!shipments.unknownCode) return null
+export const MarketplaceScanAlert = ({ shipments, styles }) => {
+  const alert = shipments.scanAlert
+  if (!alert) return null
+
+  const blocking = isBlockingScanAlert(alert)
 
   return (
     <View style={styles.panelWrap}>
-      <View accessibilityRole="alert" style={styles.alertBox}>
-        <Text style={styles.alertText}>
-          {`${t('label', 'code')} ${shipments.unknownCode} ${t('message', 'codeNotPendingLabel')}`}
-        </Text>
-        <Pressable accessibilityRole="button" onPress={shipments.dismissUnknownCode} style={styles.secondaryButton}>
+      <View accessibilityRole="alert" style={[styles.alertBox, blocking && styles.alertBoxDanger]}>
+        <Text style={[styles.alertText, blocking && styles.alertTextDanger]}>{describeScanAlert(alert)}</Text>
+        <Pressable accessibilityRole="button" onPress={shipments.dismissScanAlert} style={styles.secondaryButton}>
           <Text style={styles.secondaryButtonText}>{t('button', 'close')}</Text>
         </Pressable>
       </View>
@@ -56,18 +58,28 @@ const MarketplacePackPanel = ({ shipments, styles }) => {
   if (!packing) return null
 
   const shipmentMode = packing.mode ? ` · ${packing.mode}` : ''
+  const orderIds = Array.isArray(packing.order_ids) && packing.order_ids.length ? packing.order_ids : [packing.order_id]
+  const packedAt = packing.packed ? formatPackedAt(packing.packed_at) : ''
 
   return (
     <View style={styles.panelWrap}>
       <View style={styles.packPanel}>
         <View style={styles.packHeader}>
           <Text style={styles.packHeaderTitle}>
-            {`${t('label', 'scannedLabel')}${shipmentMode} · ${t('label', 'order')} #${packing.order_id}`}
+            {`${t('label', 'scannedLabel')}${shipmentMode} · ${t('label', 'order')} ${formatOrderIds(orderIds)}`}
           </Text>
           <Text style={styles.packHeaderProgress}>
             {`${packedCount} ${t('label', 'packedOf')} ${summary.total} ${t('label', 'packedShipments')}`}
           </Text>
         </View>
+
+        {packing.packed ? (
+          <View accessibilityRole="alert" style={styles.alertBox}>
+            <Text style={styles.alertText}>
+              {`${t('message', 'alreadyPacked')}${packedAt ? ` (${packedAt})` : ''}`}
+            </Text>
+          </View>
+        ) : null}
 
         {products.map((product, index) => (
           <PackProduct

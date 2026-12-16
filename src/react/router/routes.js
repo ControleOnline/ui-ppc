@@ -19,7 +19,7 @@ const shopRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Conferencia',
+      title: 'Conferência',
       showBottomToolBar: false,
     },
   },
