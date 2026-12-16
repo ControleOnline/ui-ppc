@@ -12,6 +12,7 @@ import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
+import { findProductByCode, pendingProducts } from './productConference'
 
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
 
@@ -35,6 +36,8 @@ const countPacked = (summary, packingOrderId) =>
  */
 export const SCAN_ALERT_AUTO_DISMISS_MS = 15000
 export const PACKING_AUTO_CLOSE_MS = 120000
+// A shipment scanned again ("já separado antes") stays red for a few seconds or until the next scan.
+export const REPEAT_SCAN_DISMISS_MS = 8000
 
 const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
@@ -46,7 +49,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
   const [packing, setPacking] = useState(null)
   const [scanAlert, setScanAlert] = useState(null)
+  const [checkedProductKeys, setCheckedProductKeys] = useState([])
   const packingRef = useRef(null)
+  const checkedRef = useRef([])
   const scanQueueRef = useRef(Promise.resolve())
 
   const active = Boolean(enabled && companyId)
@@ -69,6 +74,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   const updatePacking = useCallback(next => {
     packingRef.current = next
+    checkedRef.current = []
+    setCheckedProductKeys([])
     setPacking(next)
   }, [])
 
@@ -76,6 +83,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     const current = packingRef.current
     if (!current?.order_id) return
     updatePacking(null)
+    if (current.packed) return
     try {
       await markShipmentPacked(companyId, current.order_id)
     } catch {
@@ -85,6 +93,23 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   const processScan = useCallback(async code => {
     setScanAlert(null)
+
+    // A product of the open shipment (GTIN or SKU) leaves the list; the last one closes the shipment.
+    const current = packingRef.current
+    if (current && !current.packed) {
+      const remaining = pendingProducts(current, checkedRef.current)
+      const product = findProductByCode(remaining, code)
+      if (product) {
+        checkedRef.current = [...checkedRef.current, product.key]
+        setCheckedProductKeys(checkedRef.current)
+        if (remaining.length === 1) {
+          await finishPacking()
+          void reloadSummary(false)
+        }
+        return
+      }
+    }
+
     let result = null
     try {
       result = await scanShipmentCode(companyId, code)
@@ -115,11 +140,18 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   useEffect(() => {
     if (!packing?.order_id) return undefined
+    if (packing.packed) {
+      // Already packed before: nothing to save, the red warning just goes away.
+      const timeout = setTimeout(() => {
+        if (packingRef.current === packing) updatePacking(null)
+      }, REPEAT_SCAN_DISMISS_MS)
+      return () => clearTimeout(timeout)
+    }
     const timeout = setTimeout(() => {
       void finishPacking().then(() => reloadSummary(false))
     }, PACKING_AUTO_CLOSE_MS)
     return () => clearTimeout(timeout)
-  }, [finishPacking, packing, reloadSummary])
+  }, [finishPacking, packing, reloadSummary, updatePacking])
 
   // Scans are chained so a fast second scan never packs the wrong shipment.
   const handleScan = useCallback(code => {
@@ -170,6 +202,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     printState,
     printLabels,
     packing,
+    checkedProductKeys,
     closePacking,
     scanAlert,
     dismissScanAlert: () => setScanAlert(null),
