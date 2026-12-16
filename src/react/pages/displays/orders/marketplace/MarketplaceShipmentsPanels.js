@@ -1,7 +1,7 @@
 import React from 'react'
 
 import MarketplaceLabelPrintPanel from './MarketplaceLabelPrintPanel'
-import MarketplacePackPanel, { MarketplaceUnknownCodeAlert } from './MarketplacePackPanel'
+import MarketplacePackPanel, { MarketplaceScanAlert } from './MarketplacePackPanel'
 import { useMarketplaceStyles } from './marketplaceShipments.styles'
 
 /** Print panel, scan warning and packing panel shown above the conference order list. */
@@ -11,7 +11,7 @@ const MarketplaceShipmentsPanels = ({ shipments }) => {
   return (
     <>
       <MarketplaceLabelPrintPanel shipments={shipments} styles={styles} brandColors={brandColors} />
-      <MarketplaceUnknownCodeAlert shipments={shipments} styles={styles} />
+      <MarketplaceScanAlert shipments={shipments} styles={styles} />
       <MarketplacePackPanel shipments={shipments} styles={styles} />
     </>
   )

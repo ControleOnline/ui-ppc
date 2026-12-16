@@ -1,0 +1,51 @@
+// Pure texts of the marketplace label flow (scan warnings and labels not released yet).
+const t = (type, key) => global.t?.t('display', type, key)
+
+/** Scan answer that must not be packed: unknown code, Full shipment, cancelled sale or parcel already sent. */
+export const toScanAlert = (code, result) => ({
+  code,
+  reason: String(result?.reason || 'unknown_code'),
+  orderIds: Array.isArray(result?.order_ids) && result.order_ids.length
+    ? result.order_ids
+    : result?.order_id ? [result.order_id] : [],
+})
+
+// Cancelled sales and parcels that already left must stand out: shipping them is a real loss.
+const BLOCKING_REASONS = new Set(['cancelled', 'already_shipped'])
+
+const SCAN_ALERT_MESSAGES = {
+  cancelled: 'orderCancelledDoNotShip',
+  already_shipped: 'orderAlreadyShipped',
+  not_a_label_shipment: 'fullNoLabel',
+}
+
+export const isBlockingScanAlert = alert => BLOCKING_REASONS.has(alert?.reason)
+
+export const formatOrderIds = orderIds => orderIds.map(orderId => `#${orderId}`).join(' + ')
+
+export const describeScanAlert = alert => {
+  const messageKey = SCAN_ALERT_MESSAGES[alert.reason]
+  if (!messageKey) {
+    return `${t('label', 'code')} ${alert.code} ${t('message', 'codeNotPendingLabel')}`
+  }
+
+  const orders = alert.orderIds.length ? `${t('label', 'order')} ${formatOrderIds(alert.orderIds)}: ` : ''
+  return `${orders}${t('message', messageKey)}`
+}
+
+// Paid shipments whose label Mercado Livre does not release yet (NF-e missing or held until a date).
+export const resolveWaitingCaption = waiting => {
+  const parts = []
+  const invoicePending = Number(waiting?.invoice_pending || 0)
+  const buffered = Number(waiting?.buffered || 0)
+  if (invoicePending) parts.push(`${invoicePending} ${t('label', 'waitingInvoice')}`)
+  if (buffered) parts.push(`${buffered} ${t('label', 'waitingRelease')}`)
+  return parts.join(' · ')
+}
+
+export const formatPackedAt = value => {
+  const date = value ? new Date(String(value).replace(' ', 'T')) : null
+  return date && !Number.isNaN(date.getTime())
+    ? date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : ''
+}
