@@ -1,16 +1,16 @@
 {
-  "version": "1.0.65",
+  "version": "1.0.67",
   "rc": 1,
-  "branch": "rc/1.0.65-rc.1",
-  "baseMaster": "4420853b09d96c5b393ad3a49544b160c3f74065",
-  "baseTag": "v1.0.63",
+  "branch": "rc/1.0.67-rc.1",
+  "baseMaster": "1e55e77620e66dc71f5d5c41746e3bd154bdd13b",
+  "baseTag": "v1.0.65",
   "tasks": [
-    31
+    35
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "d7607b8a9bb87780e9201bd768702a32ab1233a3"
+    "ControleOnline/ui-ppc": "a59f417c1ccbc53f1f2e12cbc86f8b7cf9829d98"
   },
-  "validation": "Hotfix do display de expedição: bip USB morto depois de imprimir (foco preso no iframe), Full fora da lista, câmera no app. v1.0.64 foi publicada pelo workflow sem commit na master; esta RC vai para 1.0.65."
+  "validation": "Display de conferência sem interação (TV + leitor Bluetooth): aviso do bip some em 15 s, conferência fecha sozinha em 2 min, guarda de foco ao voltar do descanso. v1.0.66 foi publicada pelo workflow sem commit na master; esta RC vai para 1.0.67."
 }
