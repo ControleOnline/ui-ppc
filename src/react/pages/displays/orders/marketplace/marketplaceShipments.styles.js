@@ -140,6 +140,16 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
+    alertBoxDanger: {
+      borderWidth: 2,
+      borderColor: brandColors.error || '#DC2626',
+      backgroundColor: withOpacity(brandColors.error || '#DC2626', 0.12),
+    },
+    alertTextDanger: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: brandColors.error || '#DC2626',
+    },
     packPanel: {
       borderRadius: 14,
       borderWidth: 3,

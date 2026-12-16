@@ -10,12 +10,14 @@ import {
 } from './marketplaceShipmentsApi'
 import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import useKeyboardScanner from '../useKeyboardScanner'
+import { toScanAlert } from './scanAlert'
 
-const EMPTY_SUMMARY = { total: 0, unprinted: 0, shipments: [] }
+const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, shipments: [] }
 
 const normalizeSummary = response => ({
   total: Number(response?.total || 0),
   unprinted: Number(response?.unprinted || 0),
+  waiting: response?.waiting && typeof response.waiting === 'object' ? response.waiting : {},
   shipments: Array.isArray(response?.shipments) ? response.shipments : [],
 })
 
@@ -38,7 +40,7 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
   const [printPanelOpen, setPrintPanelOpen] = useState(false)
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
   const [packing, setPacking] = useState(null)
-  const [unknownCode, setUnknownCode] = useState('')
+  const [scanAlert, setScanAlert] = useState(null)
   const packingRef = useRef(null)
   const scanQueueRef = useRef(Promise.resolve())
 
@@ -53,9 +55,10 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
     }
   }, [companyId])
 
+  // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
   useEffect(() => {
     if (!active) return
-    void reloadSummary(true)
+    void reloadSummary(false).then(() => reloadSummary(true))
   }, [active, reloadSummary])
 
   const updatePacking = useCallback(next => {
@@ -75,7 +78,7 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
   }, [companyId, updatePacking])
 
   const processScan = useCallback(async code => {
-    setUnknownCode('')
+    setScanAlert(null)
     let result = null
     try {
       result = await scanShipmentCode(companyId, code)
@@ -84,7 +87,7 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
     }
 
     if (!result?.found) {
-      setUnknownCode(code)
+      setScanAlert(toScanAlert(code, result))
       return
     }
 
@@ -129,7 +132,8 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
   }, [companyId, printOptions, printState.loading, reloadSummary])
 
   return {
-    canPrint: active && summary.total > 0 && canPrintLabels(),
+    // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
+    canPrint: active && canPrintLabels() && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
     summary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
@@ -144,8 +148,8 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
     printLabels,
     packing,
     closePacking,
-    unknownCode,
-    dismissUnknownCode: () => setUnknownCode(''),
+    scanAlert,
+    dismissScanAlert: () => setScanAlert(null),
   }
 }
 

@@ -8,6 +8,7 @@ import {
   LABEL_SELECTION_UNPRINTED,
 } from './marketplaceShipmentsApi'
 import { useMarketplaceStyles } from './marketplaceShipments.styles'
+import { resolveWaitingCaption } from './scanAlert'
 
 const t = (type, key) => global.t?.t('display', type, key)
 
@@ -79,6 +80,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
   const count = printOptions.selection === LABEL_SELECTION_ALL ? summary.total : summary.unprinted
   const disabled = count === 0 || printState.loading
   const statusMessage = resolveStatusMessage(printState)
+  const waitingCaption = resolveWaitingCaption(summary.waiting)
 
   return (
     <View style={styles.panelWrap}>
@@ -88,6 +90,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
           <Text style={styles.caption}>
             {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
           </Text>
+          {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
           <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text>
         </View>
 
