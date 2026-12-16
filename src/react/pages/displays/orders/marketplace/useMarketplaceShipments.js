@@ -36,7 +36,7 @@ const countPacked = (summary, packingOrderId) =>
 export const SCAN_ALERT_AUTO_DISMISS_MS = 15000
 export const PACKING_AUTO_CLOSE_MS = 120000
 
-const useMarketplaceShipments = ({ companyId, enabled }) => {
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
@@ -52,13 +52,14 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
   const active = Boolean(enabled && companyId)
 
   const reloadSummary = useCallback(async (refresh = false) => {
-    if (!companyId) return
+    // Without the print options the display is only the conference: no label summary to fetch.
+    if (!companyId || !labelPrintEnabled) return
     try {
       setSummary(normalizeSummary(await fetchPendingShipments(companyId, { refresh })))
     } catch {
       setSummary(EMPTY_SUMMARY)
     }
-  }, [companyId])
+  }, [companyId, labelPrintEnabled])
 
   // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
   useEffect(() => {
@@ -155,7 +156,7 @@ const useMarketplaceShipments = ({ companyId, enabled }) => {
 
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
-    canPrint: active && canPrintLabels() && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
+    canPrint: active && labelPrintEnabled && canPrintLabels() && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
     summary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
