@@ -50,3 +50,12 @@ export const markShipmentPacked = (providerId, orderId) =>
     method: 'POST',
     body: { provider_id: providerId },
   })
+
+/** Whether the company has a Mercado Livre account connected (the conference turns into products). */
+export const fetchMercadoLivreConnected = async providerId => {
+  const detail = await api.fetch('/marketplace/integrations/mercadolivre/detail', {
+    params: { provider_id: providerId },
+  })
+  const userId = String(detail?.configs?.['mercado-livre-user-id'] || '').trim()
+  return userId !== ''
+}

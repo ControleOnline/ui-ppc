@@ -80,7 +80,9 @@ import {
 import OperationalInsightsDock from './OperationalInsightsDock'
 import useMarketplaceShipments from './marketplace/useMarketplaceShipments'
 import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrintPanel'
-import MarketplaceShipmentsPanels from './marketplace/MarketplaceShipmentsPanels'
+import MarketplaceShipmentsPanels, { MarketplacePrintPanel } from './marketplace/MarketplaceShipmentsPanels'
+import ProductConferenceStage from './marketplace/ProductConferenceStage'
+import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
 import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
 import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
@@ -275,6 +277,11 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     enabled: !tvMode && isFocused,
     labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
   })
+  // Companies with Mercado Livre see the shipping conference by products only (ui-ppc#43).
+  const productConferenceMode = useMercadoLivreConnected(
+    currentCompany?.id,
+    !tvMode && isConferenceDisplayType(currentDisplayType),
+  )
 
   const effectiveWidth = useMemo(() => {
     const screenWidth = Number(Dimensions.get('screen')?.width || 0)
@@ -959,6 +966,21 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
         />
       ) : null}
 
+      {productConferenceMode ? (
+        <>
+          <MarketplacePrintPanel shipments={marketplaceShipments} />
+          <ProductConferenceStage
+            shipments={marketplaceShipments}
+            actions={(
+              <>
+                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+              </>
+            )}
+          />
+        </>
+      ) : (
+      <>
       {!tvMode && (
         <>
           <View style={styles.filtersCard}>
@@ -1084,6 +1106,8 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           refreshState={refreshDebug}
           websocketStatus={websocketStatus}
         />
+      )}
+      </>
       )}
     </SafeAreaView>
   )

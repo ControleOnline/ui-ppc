@@ -17,4 +17,10 @@ const MarketplaceShipmentsPanels = ({ shipments }) => {
   )
 }
 
+/** Only the print panel (opened by its button): the product conference draws scans by itself. */
+export const MarketplacePrintPanel = ({ shipments }) => {
+  const { styles, brandColors } = useMarketplaceStyles()
+  return <MarketplaceLabelPrintPanel shipments={shipments} styles={styles} brandColors={brandColors} />
+}
+
 export default MarketplaceShipmentsPanels
