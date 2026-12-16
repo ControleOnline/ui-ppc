@@ -1,0 +1,18 @@
+{
+  "version": "1.0.69",
+  "rc": 1,
+  "branch": "rc/1.0.69-rc.1",
+  "baseMaster": "d9bc90a4788c7958ac6143408e2ad67f5401fa2d",
+  "baseTag": "v1.0.68",
+  "tasks": [
+    39,
+    41,
+    43
+  ],
+  "taskRepository": "ControleOnline/ui-ppc",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/ui-ppc": "863843fa4fcd5cabf2129698cf5f9d5a28cbe26c"
+  },
+  "validation": "#39 opção do dispositivo para a impressão de etiquetas no display (padrão desligado; a migração integration#284 liga nos dispositivos que já usam a conferência do ML), #41 display de Separação (agente de separação), #43 conferência da expedição por produtos na TV (protótipo aceito pelo Design). A v1.0.68 foi publicada pelo workflow sem commit na master, por isso esta RC vai para 1.0.69."
+}
