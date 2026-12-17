@@ -313,8 +313,8 @@ const NotFoundScreen = ({ picking, styles }) => {
 }
 
 const PickingDisplay = ({ display }) => {
-  const { ppcColors, brandColors, currentCompany } = useDisplayTheme()
-  const styles = useMemo(() => createStyles(ppcColors, brandColors), [brandColors, ppcColors])
+  const { ppcColors, currentCompany } = useDisplayTheme()
+  const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
   const deviceStore = useStore('device')
   const currentDevice = deviceStore?.getters?.item
   const picking = usePicking({

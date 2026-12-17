@@ -1,13 +1,13 @@
 import { StyleSheet } from 'react-native'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 
-// Picking display (ui-ppc#41). Colours come from the display theme; the fallbacks only cover a theme
-// without the state tokens. Sizes are for a tablet or a PC 1–2 m away.
-const createStyles = (ppcColors, brandColors) => {
-  const accent = ppcColors.accent || ppcColors.primary
-  const success = brandColors?.success || '#17663A'
-  const danger = brandColors?.error || ppcColors.danger || '#B91C1C'
-  const warning = brandColors?.warning || '#C2410C'
+// Picking display (ui-ppc#41). Colours come from the display theme.
+// Sizes are for a tablet or a PC 1–2 m away.
+const createStyles = ppcColors => {
+  const accent = ppcColors.accent
+  const success = ppcColors.success
+  const danger = ppcColors.danger
+  const warning = ppcColors.warning
   const text = ppcColors.textPrimary
   const muted = ppcColors.textSecondary
 
@@ -21,11 +21,11 @@ const createStyles = (ppcColors, brandColors) => {
     headerTitleWrap: { flex: 1, minWidth: 240, gap: 2 },
     headerTitle: { fontSize: 22, fontWeight: '800', color: text },
     headerSubtitle: { fontSize: 13, color: muted },
-    pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: withOpacity(accent, 0.1) },
+    pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: tint(accent, 0.1) },
     pillText: { fontSize: 15, fontWeight: '700', color: accent },
-    pillSuccess: { backgroundColor: withOpacity(success, 0.12) },
+    pillSuccess: { backgroundColor: tint(success, 0.12) },
     pillSuccessText: { color: success },
-    pillNeutral: { backgroundColor: withOpacity(muted, 0.1) },
+    pillNeutral: { backgroundColor: tint(muted, 0.1) },
     pillNeutralText: { color: muted, fontWeight: '600', fontSize: 14 },
 
     body: { flex: 1, flexDirection: 'row', gap: 20, padding: 20, flexWrap: 'wrap' },
@@ -40,7 +40,7 @@ const createStyles = (ppcColors, brandColors) => {
       backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border,
     },
     thumb: {
-      width: 64, height: 64, borderRadius: 10, backgroundColor: withOpacity(accent, 0.1), overflow: 'hidden',
+      width: 64, height: 64, borderRadius: 10, backgroundColor: tint(accent, 0.1), overflow: 'hidden',
       alignItems: 'center', justifyContent: 'center',
     },
     thumbImage: { width: '100%', height: '100%' },
@@ -50,22 +50,22 @@ const createStyles = (ppcColors, brandColors) => {
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
     chip: {
       flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 3,
-      borderRadius: 999, backgroundColor: withOpacity(muted, 0.1),
+      borderRadius: 999, backgroundColor: tint(muted, 0.1),
     },
     chipText: { fontSize: 14, fontWeight: '600', color: text },
-    swatch: { width: 12, height: 12, borderRadius: 999, borderWidth: 1, borderColor: withOpacity(muted, 0.4) },
+    swatch: { width: 12, height: 12, borderRadius: 999, borderWidth: 1, borderColor: tint(muted, 0.4) },
     meta: { fontSize: 13, color: muted },
-    progressTrack: { height: 6, borderRadius: 999, backgroundColor: withOpacity(accent, 0.12), overflow: 'hidden' },
+    progressTrack: { height: 6, borderRadius: 999, backgroundColor: tint(accent, 0.12), overflow: 'hidden' },
     progressFill: { height: 6, borderRadius: 999, backgroundColor: accent },
     rowCount: { alignItems: 'flex-end', minWidth: 110, gap: 2 },
     rowCountNumber: { fontSize: 34, fontWeight: '800', color: accent, lineHeight: 38 },
 
     doneRow: {
       flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12,
-      backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: withOpacity(success, 0.3),
+      backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: tint(success, 0.3),
     },
     doneIcon: {
-      width: 40, height: 40, borderRadius: 8, backgroundColor: withOpacity(success, 0.12),
+      width: 40, height: 40, borderRadius: 8, backgroundColor: tint(success, 0.12),
       alignItems: 'center', justifyContent: 'center',
     },
     doneIconText: { fontSize: 20, fontWeight: '800', color: success },
@@ -73,7 +73,7 @@ const createStyles = (ppcColors, brandColors) => {
     doneLabel: { fontSize: 13, fontWeight: '700', color: success },
 
     banner: { padding: 24, borderRadius: 12, gap: 10, alignItems: 'flex-start' },
-    bannerSuccess: { backgroundColor: withOpacity(success, 0.12) },
+    bannerSuccess: { backgroundColor: tint(success, 0.12) },
     bannerNeutral: { backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border },
     bannerTitle: { fontSize: 26, fontWeight: '800', color: success },
     bannerTitleNeutral: { fontSize: 22, fontWeight: '800', color: text },
@@ -82,12 +82,12 @@ const createStyles = (ppcColors, brandColors) => {
     productWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 28, padding: 24 },
     productPhoto: {
       flexGrow: 1, flexBasis: 360, maxWidth: 560, minHeight: 320, borderRadius: 16, overflow: 'hidden',
-      backgroundColor: withOpacity(accent, 0.1), alignItems: 'center', justifyContent: 'center',
+      backgroundColor: tint(accent, 0.1), alignItems: 'center', justifyContent: 'center',
     },
     productPhotoImage: { width: '100%', height: '100%' },
     productInitial: { fontSize: 160, fontWeight: '800', color: accent },
     productInfo: { flexGrow: 1, flexBasis: 420, minWidth: 0, gap: 16 },
-    alreadyBanner: { padding: 16, borderRadius: 12, backgroundColor: withOpacity(danger, 0.12), borderWidth: 2, borderColor: danger },
+    alreadyBanner: { padding: 16, borderRadius: 12, backgroundColor: tint(danger, 0.12), borderWidth: 2, borderColor: danger },
     alreadyText: { fontSize: 28, fontWeight: '800', color: danger },
     productName: { fontSize: 30, fontWeight: '800', color: text, lineHeight: 36 },
     bigChip: {
@@ -95,13 +95,13 @@ const createStyles = (ppcColors, brandColors) => {
       borderRadius: 999, backgroundColor: ppcColors.cardBg, borderWidth: 2, borderColor: accent,
     },
     bigChipText: { fontSize: 22, fontWeight: '700', color: text },
-    bigSwatch: { width: 22, height: 22, borderRadius: 999, borderWidth: 1, borderColor: withOpacity(muted, 0.4) },
+    bigSwatch: { width: 22, height: 22, borderRadius: 999, borderWidth: 1, borderColor: tint(muted, 0.4) },
     statGrid: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
     stat: {
       flexGrow: 1, flexBasis: 140, padding: 14, borderRadius: 12, backgroundColor: ppcColors.cardBg,
       borderWidth: 1, borderColor: ppcColors.border,
     },
-    statLeft: { backgroundColor: withOpacity(accent, 0.08), borderColor: withOpacity(accent, 0.3) },
+    statLeft: { backgroundColor: tint(accent, 0.08), borderColor: tint(accent, 0.3) },
     statLabel: { fontSize: 14, color: muted },
     statValue: { fontSize: 40, fontWeight: '800', color: text },
     statValueSuccess: { color: success },
@@ -116,7 +116,7 @@ const createStyles = (ppcColors, brandColors) => {
       minHeight: 64, paddingHorizontal: 28, borderRadius: 12, backgroundColor: accent,
       alignItems: 'center', justifyContent: 'center',
     },
-    primaryButtonText: { fontSize: 20, fontWeight: '700', color: ppcColors.pillTextDark || '#FFFFFF' },
+    primaryButtonText: { fontSize: 20, fontWeight: '700', color: ppcColors.onAccent },
     secondaryButton: {
       minHeight: 48, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, borderColor: ppcColors.borderSoft,
       backgroundColor: ppcColors.cardBg, alignItems: 'center', justifyContent: 'center',
@@ -150,7 +150,7 @@ const createStyles = (ppcColors, brandColors) => {
       width: 280, padding: 20, borderRadius: 16, backgroundColor: ppcColors.cardBg, borderWidth: 2,
       borderColor: ppcColors.border, gap: 10,
     },
-    chooseSwatch: { width: 56, height: 56, borderRadius: 999, borderWidth: 1, borderColor: withOpacity(muted, 0.4) },
+    chooseSwatch: { width: 56, height: 56, borderRadius: 999, borderWidth: 1, borderColor: tint(muted, 0.4) },
     chooseValue: { fontSize: 22, fontWeight: '800', color: text },
 
     toast: {
@@ -158,7 +158,7 @@ const createStyles = (ppcColors, brandColors) => {
       borderRadius: 12, backgroundColor: success,
     },
     toastDanger: { backgroundColor: danger },
-    toastText: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
+    toastText: { fontSize: 18, fontWeight: '700', color: ppcColors.onAccent },
     loadingText: { fontSize: 16, color: muted, padding: 24 },
     errorText: { fontSize: 14, color: danger, paddingHorizontal: 24, paddingTop: 8 },
   })

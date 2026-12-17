@@ -1,22 +1,25 @@
 import React from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 
+import { tint, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 import { formatQuantity } from './productConference'
 import { parseVariations } from './productVariations'
 import { conferenceText } from './conferenceTexts'
 
-const COLORS = {
-  text: '#F8FAFC',
-  muted: '#CBD5E1',
-  card: '#0F172A',
-  cardBorder: '#1E293B',
-  chip: '#1E293B',
-  chipBorder: '#334155',
-  photo: '#E2E8F0',
-  repeatCard: '#450A0A',
-  repeatBorder: '#EF4444',
-  repeatQuantity: '#FCA5A5',
-}
+// Every colour comes from the company's display theme (ui-ppc#49).
+const resolveColors = ppcColors => ({
+  text: ppcColors.textPrimary,
+  card: ppcColors.cardBg,
+  cardBorder: ppcColors.border,
+  chip: ppcColors.cardBgSoft,
+  chipBorder: ppcColors.borderSoft,
+  photo: ppcColors.cardBg,
+  repeatCard: tint(ppcColors.danger, 0.1),
+  repeatBorder: ppcColors.danger,
+  repeatQuantity: ppcColors.danger,
+  picked: ppcColors.onAccent,
+  pickedBackground: ppcColors.success,
+})
 
 /**
  * One product of the shipment on the TV: large photo on the left, quantity, name and variations
@@ -24,8 +27,9 @@ const COLORS = {
  * product already separated before. Reusable by the picking screen (separação).
  */
 const ProductFocusCard = ({ product, coverUrl = null, tone = 'normal', scale = 1, stacked = false }) => {
+  const { ppcColors } = useDisplayTheme()
   if (!product) return null
-  const styles = createStyles(scale, stacked, tone === 'repeat')
+  const styles = createStyles(scale, stacked, tone === 'repeat', resolveColors(ppcColors))
   const quantity = Number(product.quantity || 0)
   const variations = parseVariations(product.variations || product.variation)
   // Picking done before packing (api-platform-integration#274): picked_quantity >= quantity.
@@ -63,7 +67,7 @@ const ProductFocusCard = ({ product, coverUrl = null, tone = 'normal', scale = 1
   )
 }
 
-const createStyles = (scale, stacked, repeat) => {
+const createStyles = (scale, stacked, repeat, COLORS) => {
   const s = value => Math.round(value * scale)
   return StyleSheet.create({
     card: {
@@ -95,12 +99,12 @@ const createStyles = (scale, stacked, repeat) => {
       fontWeight: '800',
       color: repeat ? COLORS.repeatQuantity : COLORS.text,
     },
-    unit: { fontSize: s(40), color: COLORS.muted },
+    unit: { fontSize: s(40), color: COLORS.text },
     picked: {
       fontSize: s(34),
       fontWeight: '700',
-      color: '#052E16',
-      backgroundColor: '#86EFAC',
+      color: COLORS.picked,
+      backgroundColor: COLORS.pickedBackground,
       borderRadius: s(12),
       paddingHorizontal: s(16),
       paddingVertical: s(6),
@@ -128,7 +132,7 @@ const createStyles = (scale, stacked, repeat) => {
       borderWidth: 3,
       borderColor: COLORS.text,
     },
-    chipLabel: { fontSize: s(42), color: COLORS.muted },
+    chipLabel: { fontSize: s(42), color: COLORS.text },
     chipValue: { fontSize: s(52), fontWeight: '800', color: COLORS.text },
   })
 }

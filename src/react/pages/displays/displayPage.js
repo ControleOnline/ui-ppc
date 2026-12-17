@@ -29,7 +29,7 @@ const DisplaysPage = () => {
   const deviceConfigStore = useStore('device_config');
   const deviceStore = useStore('device');
   const navigation = useNavigation();
-  const { ppcColors, brandColors, currentCompany } = useDisplayTheme();
+  const { ppcColors, currentCompany } = useDisplayTheme();
 
   const { actions, items, isLoading, error, columns } = displaysStore;
   const { actions: displayQueuesActions } = displayQueuesStore;
@@ -50,8 +50,8 @@ const DisplaysPage = () => {
   );
 
   const styles = useMemo(
-    () => createStyles(ppcColors, brandColors),
-    [brandColors, ppcColors],
+    () => createStyles(ppcColors),
+    [ppcColors],
   );
 
   const isCompact = width < 920;
@@ -205,7 +205,7 @@ const DisplaysPage = () => {
 
             {app_type === 'MANAGER' && (
               <Pressable style={styles.addButton} onPress={addDisplay}>
-                <Icon name="plus" size={24} color={ppcColors.pillTextDark} />
+                <Icon name="plus" size={24} color={ppcColors.onAccent} />
               </Pressable>
             )}
           </View>
@@ -234,7 +234,7 @@ const DisplaysPage = () => {
           }}
           totalItemsLabel="displays"
           visibleColumnsPreferenceKey="display-list"
-          accentColor={brandColors?.primary || '#0EA5E9'}
+          accentColor={ppcColors.accent}
         />
       </View>
     </SafeAreaView>

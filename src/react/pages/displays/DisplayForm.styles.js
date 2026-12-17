@@ -17,7 +17,7 @@ const createStyles = (ppcColors) =>
       borderColor: ppcColors.border,
       backgroundColor: ppcColors.cardBg,
       padding: 18,
-      shadowColor: '#000',
+      shadowColor: ppcColors.shadow,
       shadowOpacity: 0.24,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 10 },
@@ -83,7 +83,7 @@ const createStyles = (ppcColors) =>
       fontSize: 12,
     },
     typeTextSelected: {
-      color: ppcColors.pillTextDark,
+      color: ppcColors.onAccent,
       fontWeight: '900',
       textTransform: 'uppercase',
       letterSpacing: 0.4,
@@ -99,13 +99,13 @@ const createStyles = (ppcColors) =>
       opacity: 0.6,
     },
     saveButtonText: {
-      color: ppcColors.pillTextDark,
+      color: ppcColors.onAccent,
       fontWeight: '900',
       fontSize: 15,
     },
     errorText: {
       marginTop: 10,
-      color: ppcColors.dangerText,
+      color: ppcColors.danger,
       fontSize: 13,
       fontWeight: '700',
     },
