@@ -1,6 +1,7 @@
 import React from 'react'
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
+import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 import ProductFocusCard from './ProductFocusCard'
 import useProductCoverUrls, { normalizeProductId } from './useProductCoverUrls'
 import { formatQuantity, pendingProducts, resolveStageScale } from './productConference'
@@ -10,10 +11,10 @@ import { conferenceText } from './conferenceTexts'
 const STACK_BELOW_WIDTH = 900
 
 const ALERTS = {
-  cancelled: { title: 'alertCancelledTitle', text: 'alertCancelledText', background: '#991B1B' },
-  already_shipped: { title: 'alertShippedTitle', text: 'alertShippedText', background: '#991B1B' },
-  not_a_label_shipment: { title: 'alertFullTitle', text: 'alertFullText', background: '#1E3A8A' },
-  unknown_code: { title: 'alertUnknownTitle', text: 'alertUnknownText', background: '#334155' },
+  cancelled: { title: 'alertCancelledTitle', text: 'alertCancelledText', tone: 'error' },
+  already_shipped: { title: 'alertShippedTitle', text: 'alertShippedText', tone: 'error' },
+  not_a_label_shipment: { title: 'alertFullTitle', text: 'alertFullText', tone: 'info' },
+  unknown_code: { title: 'alertUnknownTitle', text: 'alertUnknownText', tone: 'neutral' },
 }
 
 /**
@@ -23,9 +24,10 @@ const ALERTS = {
  */
 const ProductConferenceStage = ({ shipments, actions = null }) => {
   const { width } = useWindowDimensions()
+  const { ppcColors } = useDisplayTheme()
   const scale = resolveStageScale(width)
   const stacked = width < STACK_BELOW_WIDTH
-  const styles = createStyles(scale)
+  const styles = createStyles(scale, ppcColors)
 
   const packing = shipments.packing
   const allProducts = Array.isArray(packing?.products) ? packing.products : []
@@ -40,13 +42,14 @@ const ProductConferenceStage = ({ shipments, actions = null }) => {
   let body
   if (alert) {
     const config = ALERTS[alert.reason] || ALERTS.unknown_code
+    const textTone = styles[`${config.tone}AlertText`]
     body = (
-      <View accessibilityRole="alert" style={[styles.alert, { backgroundColor: config.background }]}>
-        <Text style={styles.alertTitle}>{conferenceText('message', config.title)}</Text>
-        <Text style={styles.alertText}>
+      <View accessibilityRole="alert" style={[styles.alert, styles[`${config.tone}Alert`]]}>
+        <Text style={[styles.alertTitle, textTone]}>{conferenceText('message', config.title)}</Text>
+        <Text style={[styles.alertText, textTone]}>
           {alert.reason === 'unknown_code' && alert.code ? `${conferenceText('message', config.text)} · ${alert.code}` : conferenceText('message', config.text)}
         </Text>
-        <Text style={styles.alertHint}>{conferenceText('message', 'alertAutoDismiss')}</Text>
+        <Text style={[styles.alertHint, textTone]}>{conferenceText('message', 'alertAutoDismiss')}</Text>
       </View>
     )
   } else if (focus) {
@@ -107,37 +110,43 @@ const ProductConferenceStage = ({ shipments, actions = null }) => {
   )
 }
 
-const createStyles = scale => {
+// Every colour comes from the company's display theme (ui-ppc#49).
+const createStyles = (scale, ppcColors) => {
   const s = value => Math.round(value * scale)
   return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: '#0B1220' },
+    screen: { flex: 1, backgroundColor: ppcColors.appBg },
     content: { flexGrow: 1, paddingHorizontal: s(72), paddingTop: s(40), paddingBottom: s(40), gap: s(32) },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' },
-    headerTitle: { fontSize: Math.max(14, s(30)), fontWeight: '600', color: '#94A3B8' },
+    headerTitle: { fontSize: Math.max(14, s(30)), fontWeight: '600', color: ppcColors.textSecondary },
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
     ready: { flexDirection: 'row', alignItems: 'center', gap: s(14) },
-    readyDot: { width: Math.max(10, s(16)), height: Math.max(10, s(16)), borderRadius: 99, backgroundColor: '#22C55E' },
+    readyDot: { width: Math.max(10, s(16)), height: Math.max(10, s(16)), borderRadius: 99, backgroundColor: ppcColors.success },
     idle: { flexGrow: 1, minHeight: s(700), alignItems: 'center', justifyContent: 'center', gap: s(28) },
-    idleTitle: { fontSize: s(84), fontWeight: '800', color: '#F8FAFC', textAlign: 'center' },
-    idleText: { fontSize: s(40), color: '#94A3B8', textAlign: 'center' },
+    idleTitle: { fontSize: s(84), fontWeight: '800', color: ppcColors.textPrimary, textAlign: 'center' },
+    idleText: { fontSize: s(40), color: ppcColors.textPrimary, textAlign: 'center' },
     productStage: { flexGrow: 1, gap: s(24), minHeight: s(800) },
-    repeatBanner: { backgroundColor: '#B91C1C', borderRadius: s(20), paddingVertical: s(22), paddingHorizontal: s(36) },
-    repeatText: { fontSize: s(46), fontWeight: '800', color: '#FFFFFF' },
+    repeatBanner: { backgroundColor: ppcColors.danger, borderRadius: s(20), paddingVertical: s(22), paddingHorizontal: s(36) },
+    repeatText: { fontSize: s(46), fontWeight: '800', color: ppcColors.onAccent },
     queueRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: s(16) },
     queueChip: {
-      backgroundColor: '#111827',
+      backgroundColor: ppcColors.cardBg,
       borderWidth: 1,
-      borderColor: '#1F2937',
+      borderColor: ppcColors.border,
       borderRadius: s(10),
       paddingVertical: s(8),
       paddingHorizontal: s(16),
       maxWidth: s(520),
     },
-    queueText: { fontSize: Math.max(13, s(26)), color: '#94A3B8' },
+    queueText: { fontSize: Math.max(13, s(26)), color: ppcColors.textPrimary },
     alert: { flexGrow: 1, minHeight: s(800), borderRadius: s(28), alignItems: 'center', justifyContent: 'center', gap: s(32), padding: s(40) },
-    alertTitle: { fontSize: s(96), fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
-    alertText: { fontSize: s(48), color: '#FFFFFF', textAlign: 'center' },
-    alertHint: { fontSize: s(30), color: '#FFFFFF', opacity: 0.85, textAlign: 'center' },
+    errorAlert: { backgroundColor: ppcColors.danger },
+    infoAlert: { backgroundColor: ppcColors.cardBg, borderWidth: s(14), borderColor: ppcColors.accentInfo },
+    neutralAlert: { backgroundColor: ppcColors.cardBg, borderWidth: s(6), borderColor: ppcColors.textSecondary },
+    alertTitle: { fontSize: s(96), fontWeight: '800', color: ppcColors.onAccent, textAlign: 'center' },
+    alertText: { fontSize: s(48), color: ppcColors.onAccent, textAlign: 'center' },
+    alertHint: { fontSize: s(30), color: ppcColors.onAccent, opacity: 0.85, textAlign: 'center' },
+    infoAlertText: { color: ppcColors.accentInfo },
+    neutralAlertText: { color: ppcColors.textPrimary },
   })
 }
 

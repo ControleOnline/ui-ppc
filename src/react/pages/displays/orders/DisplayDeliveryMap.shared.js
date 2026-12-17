@@ -32,16 +32,23 @@ const getDeliveryTitle = delivery => {
   return displayCode ? `#${displayCode}` : id ? `#${id}` : 'Entrega';
 };
 
+// Map artwork: Google Maps and the native map need literal colours, they cannot read the theme variables.
+export const ROUTE_COLORS = {
+  closed: '#15803D',
+  way: '#0369A1',
+  other: '#0EA5E9',
+};
+
 const getStatusKey = delivery =>
   normalizeText(delivery?.status?.status || delivery?.status).toLowerCase();
 
 const getRouteColor = delivery => {
   const status = getStatusKey(delivery);
 
-  if (status === 'closed') return '#15803D';
-  if (status === 'way' || status === 'away') return '#0369A1';
+  if (status === 'closed') return ROUTE_COLORS.closed;
+  if (status === 'way' || status === 'away') return ROUTE_COLORS.way;
 
-  return normalizeText(delivery?.status?.color) || '#0EA5E9';
+  return normalizeText(delivery?.status?.color) || ROUTE_COLORS.other;
 };
 
 export const buildDisplayDeliveryMapConfig = payload => {

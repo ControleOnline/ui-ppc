@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useStore } from '@store';
 import {app_type} from '@appType';
-import { usePpcTheme } from '@controleonline/ui-ppc/src/react/theme/ppcTheme';
+import { paperColor, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 import AnimatedModal from '@controleonline/ui-common/src/react/components/AnimatedModal';
 import { useMessage } from '@controleonline/ui-common/src/react/components/MessageService';
 import createStyles from './QueueBlock.styles';
@@ -32,7 +32,7 @@ export default function QueueBlock({
   const { actions: actionsQueue } = queueStore;
   const { actions } = statusStore;
   const messageApi = useMessage();
-  const { ppcColors: defaultPpcColors } = usePpcTheme();
+  const { ppcColors: defaultPpcColors } = useDisplayTheme();
   const ppcColors = ppcColorsOverride || defaultPpcColors;
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors]);
 
@@ -232,7 +232,7 @@ export default function QueueBlock({
                     <RadioButton.Item
                       label={item.name}
                       value={item.id}
-                      color={ppcColors.accent}
+                      color={paperColor(ppcColors.accent)}
                       uncheckedColor={ppcColors.borderSoft}
                       labelStyle={styles.radioLabel}
                       style={styles.radioItem}

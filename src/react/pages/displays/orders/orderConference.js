@@ -50,7 +50,7 @@ export const isOrderProductChecked = orderProduct => {
   return CHECKED_STATUSES.has(realStatus) || CHECKED_STATUSES.has(status)
 }
 
-export const getOrderProductStatusColor = (orderProduct, fallbackColor = '#334155') =>
+export const getOrderProductStatusColor = (orderProduct, fallbackColor = '') =>
   normalizeScanCode(orderProduct?.status?.color) || fallbackColor
 
 const createConferenceTarget = ({
@@ -122,7 +122,7 @@ const collectQueuedGroupTargets = ({ card, groups, fallbackColor, targets }) => 
   })
 }
 
-export const buildConferenceTargets = (orderProducts, fallbackColor = '#334155') => {
+export const buildConferenceTargets = (orderProducts, fallbackColor = '') => {
   const cards = buildOrderProductCards(normalizeConferenceOrderProducts(orderProducts), {
     fallbackColor,
     resolveItemColor: item => getOrderProductStatusColor(item, fallbackColor),
@@ -153,7 +153,7 @@ export const buildConferenceTargets = (orderProducts, fallbackColor = '#334155')
 
 export const buildConferencePresentationCards = (
   orderProducts,
-  fallbackColor = '#334155',
+  fallbackColor = '',
 ) => {
   const cards = buildOperationalOrderProductCards(
     normalizeConferenceOrderProducts(orderProducts),

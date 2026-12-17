@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 const TV_LAYOUT_GAP = 8
 
 const createStyles = ppcColors =>
@@ -29,12 +29,12 @@ const createStyles = ppcColors =>
       borderRadius: 999,
       backgroundColor: ppcColors.accentInfo,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accentInfo, 0.55),
+      borderColor: tint(ppcColors.accentInfo, 0.55),
       alignItems: 'center',
       justifyContent: 'center',
     },
     headerCountText: {
-      color: '#FFFFFF',
+      color: ppcColors.onAccent,
       fontSize: 13,
       lineHeight: 16,
       fontWeight: '900',
@@ -43,7 +43,7 @@ const createStyles = ppcColors =>
       width: 14,
       height: 8,
       borderRadius: 999,
-      backgroundColor: withOpacity('#FFFFFF', 0.45),
+      backgroundColor: tint(ppcColors.onAccent, 0.45),
     },
     summaryCard: {
       marginHorizontal: 12,
@@ -99,7 +99,7 @@ const createStyles = ppcColors =>
       borderRadius: 999,
       backgroundColor: ppcColors.accentInfo,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accentInfo, 0.55),
+      borderColor: tint(ppcColors.accentInfo, 0.55),
       alignItems: 'center',
       justifyContent: 'center',
       marginLeft: 10,
@@ -110,7 +110,7 @@ const createStyles = ppcColors =>
       elevation: 4,
     },
     countBubbleText: {
-      color: '#FFFFFF',
+      color: ppcColors.onAccent,
       fontSize: 19,
       fontWeight: '900',
       lineHeight: 22,
@@ -119,13 +119,13 @@ const createStyles = ppcColors =>
       width: 24,
       height: 12,
       borderRadius: 999,
-      backgroundColor: withOpacity('#FFFFFF', 0.45),
+      backgroundColor: tint(ppcColors.onAccent, 0.45),
     },
     summaryFooter: {
       marginTop: 8,
       paddingTop: 8,
       borderTopWidth: 1,
-      borderTopColor: withOpacity(ppcColors.border, 0.7),
+      borderTopColor: tint(ppcColors.border, 0.7),
     },
     filtersCard: {
       marginHorizontal: 12,
@@ -178,7 +178,7 @@ const createStyles = ppcColors =>
       backgroundColor: ppcColors.border,
     },
     sectionTitle: {
-      color: withOpacity(ppcColors.textSecondary, 0.85),
+      color: tint(ppcColors.textSecondary, 0.85),
       fontSize: 11,
       letterSpacing: 1,
       fontWeight: '800',
@@ -259,7 +259,7 @@ const createStyles = ppcColors =>
       minHeight: 40,
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accent, 0.42),
+      borderColor: tint(ppcColors.accent, 0.42),
       backgroundColor: ppcColors.accent,
       paddingHorizontal: 12,
       paddingVertical: 10,
@@ -271,7 +271,7 @@ const createStyles = ppcColors =>
       minWidth: 0,
     },
     printActionButtonText: {
-      color: ppcColors.pillTextDark,
+      color: ppcColors.onAccent,
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '900',
@@ -284,8 +284,8 @@ const createStyles = ppcColors =>
       minHeight: 40,
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: withOpacity('#16A34A', 0.4),
-      backgroundColor: '#16A34A',
+      borderColor: tint(ppcColors.success, 0.4),
+      backgroundColor: ppcColors.success,
       paddingHorizontal: 12,
       paddingVertical: 10,
       flexDirection: 'row',
@@ -300,7 +300,7 @@ const createStyles = ppcColors =>
       opacity: 0.8,
     },
     readyActionButtonText: {
-      color: '#FFFFFF',
+      color: ppcColors.onAccent,
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '900',
@@ -373,7 +373,7 @@ const createStyles = ppcColors =>
       marginRight: 5,
     },
     orderChannelFallbackText: {
-      color: withOpacity(ppcColors.textSecondary, 0.92),
+      color: tint(ppcColors.textSecondary, 0.92),
       fontSize: 10,
       lineHeight: 12,
       fontWeight: '800',
@@ -396,7 +396,7 @@ const createStyles = ppcColors =>
     },
     orderTitleSecondary: {
       marginTop: 1,
-      color: withOpacity(ppcColors.textSecondary, 0.9),
+      color: tint(ppcColors.textSecondary, 0.9),
       fontSize: 10,
       lineHeight: 13,
       fontWeight: '800',
@@ -464,8 +464,8 @@ const createStyles = ppcColors =>
       flexDirection: 'row',
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.danger, 0.4),
-      backgroundColor: withOpacity(ppcColors.danger, 0.1),
+      borderColor: tint(ppcColors.danger, 0.4),
+      backgroundColor: tint(ppcColors.danger, 0.1),
       borderRadius: 8,
       paddingHorizontal: 8,
       paddingVertical: 6,
@@ -477,7 +477,7 @@ const createStyles = ppcColors =>
       gap: 3,
     },
     waitingText: {
-      color: ppcColors.dangerText,
+      color: ppcColors.danger,
       fontSize: 13,
       fontWeight: '800',
     },
@@ -489,7 +489,7 @@ const createStyles = ppcColors =>
       minWidth: 100,
     },
     channelMetaText: {
-      color: withOpacity(ppcColors.textSecondary, 0.85),
+      color: tint(ppcColors.textSecondary, 0.85),
       fontSize: 11,
       fontWeight: '700',
       textTransform: 'uppercase',
@@ -543,8 +543,8 @@ const createStyles = ppcColors =>
     orderItemsHeader: {
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accentInfo, 0.26),
-      backgroundColor: withOpacity(ppcColors.accentInfo, 0.08),
+      borderColor: tint(ppcColors.accentInfo, 0.26),
+      backgroundColor: tint(ppcColors.accentInfo, 0.08),
       paddingHorizontal: 8,
       paddingVertical: 5,
     },
@@ -595,7 +595,7 @@ const createStyles = ppcColors =>
       marginBottom: 6,
     },
     orderProductRootFamilySeparator: {
-      borderTopColor: withOpacity(ppcColors.textPrimary, 0.28),
+      borderTopColor: tint(ppcColors.textPrimary, 0.28),
     },
     orderProductItemMainRow: {
       flexDirection: 'row',
@@ -645,7 +645,7 @@ const createStyles = ppcColors =>
       fontWeight: '800',
     },
     orderProductSubText: {
-      color: withOpacity(ppcColors.textSecondary, 0.86),
+      color: tint(ppcColors.textSecondary, 0.86),
       fontSize: 10,
       lineHeight: 13,
       fontWeight: '600',
@@ -794,7 +794,7 @@ const createStyles = ppcColors =>
 
     productDescription: {
       marginTop: 2,
-      color: withOpacity(ppcColors.textSecondary, 0.7),
+      color: tint(ppcColors.textSecondary, 0.7),
       fontSize: 10,
       fontWeight: '500',
     },
@@ -816,8 +816,8 @@ const createStyles = ppcColors =>
       alignSelf: 'flex-start',
       borderRadius: 6,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.border, 0.9),
-      backgroundColor: withOpacity(ppcColors.accentInfo, 0.08),
+      borderColor: tint(ppcColors.border, 0.9),
+      backgroundColor: tint(ppcColors.accentInfo, 0.08),
       paddingHorizontal: 7,
       paddingVertical: 2,
       marginBottom: 4,
@@ -868,7 +868,7 @@ const createStyles = ppcColors =>
     orderProductGroupItemMetaText: {
       fontSize: 10,
       lineHeight: 13,
-      color: withOpacity(ppcColors.textSecondary, 0.86),
+      color: tint(ppcColors.textSecondary, 0.86),
       fontWeight: '600',
     },
     tvOrderProductGroupItemMetaText: {
@@ -878,7 +878,7 @@ const createStyles = ppcColors =>
     orderProductGroupItemPriceText: {
       fontSize: 10,
       lineHeight: 13,
-      color: withOpacity(ppcColors.textSecondary, 0.86),
+      color: tint(ppcColors.textSecondary, 0.86),
       fontWeight: '700',
     },
     tvOrderProductGroupItemPriceText: {
@@ -981,7 +981,7 @@ const createStyles = ppcColors =>
     tvSegmentBadge: {
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.textSecondary, 0.25),
+      borderColor: tint(ppcColors.textSecondary, 0.25),
       backgroundColor: ppcColors.panelBg,
       paddingHorizontal: 7,
       paddingVertical: 2,

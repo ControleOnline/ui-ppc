@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 
 const createStyles = ppcColors => StyleSheet.create({
   container: {
@@ -56,7 +56,7 @@ const createStyles = ppcColors => StyleSheet.create({
     marginBottom: 4,
   },
   rootFamilySeparator: {
-    borderTopColor: withOpacity(ppcColors.textPrimary, 0.28),
+    borderTopColor: tint(ppcColors.textPrimary, 0.28),
   },
   itemMainRow: {
     flexDirection: 'row',
@@ -100,8 +100,8 @@ const createStyles = ppcColors => StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: withOpacity(ppcColors.accentInfo, 0.28),
-    backgroundColor: withOpacity(ppcColors.accentInfo, 0.1),
+    borderColor: tint(ppcColors.accentInfo, 0.28),
+    backgroundColor: tint(ppcColors.accentInfo, 0.1),
     paddingHorizontal: 8,
     paddingVertical: 2,
     marginBottom: 4,
@@ -151,15 +151,15 @@ const createStyles = ppcColors => StyleSheet.create({
     minWidth: 48,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: withOpacity(ppcColors.accentInfo, 0.36),
-    backgroundColor: withOpacity(ppcColors.accentInfo, 0.1),
+    borderColor: tint(ppcColors.accentInfo, 0.36),
+    backgroundColor: tint(ppcColors.accentInfo, 0.1),
     paddingHorizontal: 8,
     paddingVertical: 3,
     alignItems: 'center',
   },
   progressPillComplete: {
-    borderColor: withOpacity('#16A34A', 0.42),
-    backgroundColor: withOpacity('#16A34A', 0.12),
+    borderColor: tint(ppcColors.success, 0.42),
+    backgroundColor: tint(ppcColors.success, 0.12),
   },
   progressPillText: {
     color: ppcColors.accentInfo,
@@ -168,7 +168,7 @@ const createStyles = ppcColors => StyleSheet.create({
     fontWeight: '900',
   },
   progressPillTextComplete: {
-    color: '#16A34A',
+    color: ppcColors.success,
   },
   queueBadge: {
     alignSelf: 'flex-start',
@@ -240,8 +240,8 @@ const createStyles = ppcColors => StyleSheet.create({
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: withOpacity('#16A34A', 0.42),
-    backgroundColor: '#16A34A',
+    borderColor: tint(ppcColors.success, 0.42),
+    backgroundColor: ppcColors.success,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
@@ -250,7 +250,7 @@ const createStyles = ppcColors => StyleSheet.create({
     opacity: 0.42,
   },
   readyButtonText: {
-    color: '#FFFFFF',
+    color: ppcColors.onAccent,
     fontSize: 13,
     lineHeight: 17,
     fontWeight: '900',

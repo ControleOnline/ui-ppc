@@ -103,7 +103,7 @@ export const resolveCachedCaption = shipmentRows => {
   return `✓ ${cached}/${rows.length} ${conferenceText('label', 'labelsCached')}`
 }
 
-const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
+const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   if (!shipments.canPrint || !shipments.printPanelOpen) return null
 
   const { summary, printOptions, setPrintOptions, printState } = shipments
@@ -157,7 +157,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
             style={[styles.primaryButton, disabled && styles.primaryButtonDisabled]}
           >
             {printState.loading ? (
-              <ActivityIndicator size="small" color={brandColors.white} />
+              <ActivityIndicator size="small" color={ppcColors.onAccent} />
             ) : (
               <Text style={styles.primaryButtonText}>
                 {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}

@@ -63,6 +63,7 @@ export const extractOperationalInsightPayload = (response, insightKey) => {
 
 export const buildOperationalInsightsSlides = ({
   periodLabel = global.t?.t('display', 'subtitle', 'today'),
+  colors = {},
 } = {}) => [
   {
     key: 'totals',
@@ -70,7 +71,7 @@ export const buildOperationalInsightsSlides = ({
     type: 'kpi',
     title: global.t?.t('display', 'title', 'operationalSummary'),
     subtitle: periodLabel,
-    accentColor: '#0EA5E9',
+    accentColor: colors.accentInfo,
     iconName: 'chart-box-outline',
   },
   {
@@ -79,7 +80,7 @@ export const buildOperationalInsightsSlides = ({
     type: 'ranking',
     title: global.t?.t('display', 'title', 'salesByApp'),
     subtitle: global.t?.t('display', 'subtitle', 'ordersAndUnits'),
-    accentColor: '#0EA5E9',
+    accentColor: colors.accentInfo,
     iconName: 'cellphone-link',
     valueKey: 'units',
     valueLabel: global.t?.t('display', 'label', 'units'),
@@ -93,7 +94,7 @@ export const buildOperationalInsightsSlides = ({
     type: 'ranking',
     title: global.t?.t('display', 'title', 'entriesByDisplay'),
     subtitle: global.t?.t('display', 'subtitle', 'queueAndUnits'),
-    accentColor: '#10b981',
+    accentColor: colors.success,
     iconName: 'monitor-dashboard',
     valueKey: 'units',
     valueLabel: global.t?.t('display', 'label', 'units'),
@@ -107,7 +108,7 @@ export const buildOperationalInsightsSlides = ({
     type: 'ranking',
     title: global.t?.t('display', 'title', 'topSellingProducts'),
     subtitle: global.t?.t('display', 'subtitle', 'topItemsInPeriod'),
-    accentColor: '#e67e22',
+    accentColor: colors.warning,
     iconName: 'food',
     valueKey: 'units',
     valueLabel: global.t?.t('display', 'label', 'units'),
@@ -121,7 +122,7 @@ export const buildOperationalInsightsSlides = ({
     type: 'trend',
     title: global.t?.t('display', 'title', 'productsPerDay'),
     subtitle: periodLabel,
-    accentColor: '#8B5CF6',
+    accentColor: colors.accent,
     iconName: 'chart-line',
     valueKey: 'units',
     limit: 10,
@@ -132,7 +133,7 @@ export const buildOperationalInsightsSlides = ({
     type: 'abc',
     title: global.t?.t('display', 'title', 'abcCurve'),
     subtitle: global.t?.t('display', 'subtitle', 'shareByItem'),
-    accentColor: '#14B8A6',
+    accentColor: colors.success,
     iconName: 'chart-areaspline',
     valueKey: 'units',
     limit: 5,
