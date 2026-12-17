@@ -8,8 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import QueuesList from './QueuesList';
 import { useStore } from '@store';
 import {app_type} from '@appType';
-import { usePpcTheme } from '@controleonline/ui-ppc/src/react/theme/ppcTheme';
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding';
+import { paperColor, tint, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 import AnimatedModal from '@controleonline/ui-common/src/react/components/AnimatedModal';
 import { useMessage } from '@controleonline/ui-common/src/react/components/MessageService';
 import {
@@ -38,12 +37,6 @@ const iconByType = {
   production: 'silverware-fork-knife',
   conference: 'receipt-text',
   tracking: 'map-clock-outline',
-};
-
-const typeAccentByType = {
-  production: '#FACC15',
-  conference: '#38BDF8',
-  tracking: '#10B981',
 };
 
 const getTitleStyleByName = (name) => {
@@ -122,12 +115,8 @@ export default function DisplayCard({
   const { actions } = displaysStore;
   const displaysItems = displaysStore.items || [];
   const { currentCompany } = peopleStore.getters;
-  const { ppcColors: defaultPpcColors, isDark: defaultIsDark } = usePpcTheme();
+  const { ppcColors: defaultPpcColors } = useDisplayTheme();
   const ppcColors = ppcColorsOverride || defaultPpcColors;
-  const isDark =
-    typeof ppcColorsOverride?.isDark === 'boolean'
-      ? ppcColorsOverride.isDark
-      : defaultIsDark;
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors]);
 
   const [queues, setQueues] = useState(
@@ -724,11 +713,8 @@ export default function DisplayCard({
     showSuccessToast,
   ]);
 
-  const accent =
-    (isConferenceDisplayType(displayType) ? ppcColors.accentInfo : ppcColors.accent) ||
-    typeAccentByType[displayType] ||
-    '#FACC15';
-  const accentSoft = isDark ? withOpacity(accent, 0.75) : withOpacity(accent, 0.54);
+  const accent = isConferenceDisplayType(displayType) ? ppcColors.accentInfo : ppcColors.accent;
+  const accentSoft = tint(accent, 0.6);
   const titleSizing = getTitleStyleByName(item.display);
   const canManageQueue = app_type === 'MANAGER' && isProductionDisplayType(displayType);
   const hasLinkedQueue = Array.isArray(queues) && queues.length > 0;
@@ -805,7 +791,7 @@ export default function DisplayCard({
                   <MaterialCommunityIcons
                     name={hasLinkedQueue ? 'link-off' : 'plus'}
                     size={12}
-                    color={hasLinkedQueue ? ppcColors.dangerText : ppcColors.accent}
+                    color={hasLinkedQueue ? ppcColors.danger : ppcColors.accent}
                     style={styles.footerActionIcon}
                   />
                   <Text
@@ -876,7 +862,7 @@ export default function DisplayCard({
                       <RadioButton.Item
                         label={queue.queue || `Fila #${queueValue}`}
                         value={queueValue}
-                        color={ppcColors.accent}
+                        color={paperColor(ppcColors.accent)}
                         uncheckedColor={ppcColors.borderSoft}
                         labelStyle={styles.linkModalRadioLabel}
                         style={styles.linkModalRadioItem}
@@ -973,7 +959,7 @@ export default function DisplayCard({
                     <RadioButton.Item
                       label={option.label}
                       value={option.value}
-                      color={option.value === DISPLAY_TYPE_CONFERENCE ? ppcColors.accentInfo : ppcColors.accent}
+                      color={paperColor(option.value === DISPLAY_TYPE_CONFERENCE ? ppcColors.accentInfo : ppcColors.accent)}
                       uncheckedColor={ppcColors.borderSoft}
                       labelStyle={styles.radioLabel}
                       style={styles.radioItem}
@@ -988,24 +974,24 @@ export default function DisplayCard({
                   <Text style={styles.modalLabel}>Identificação da fila</Text>
                   <RadioButton.Group onValueChange={setEditQueueIdentificationMode} value={editQueueIdentificationMode}>
                     {QUEUE_IDENTIFICATION_OPTIONS.map(option => (
-                      <RadioButton.Item key={option.value} label={option.label} value={option.value} color={ppcColors.accent} />
+                      <RadioButton.Item key={option.value} label={option.label} value={option.value} color={paperColor(ppcColors.accent)} />
                     ))}
                   </RadioButton.Group>
                   <Text style={styles.modalLabel}>Indicador do status</Text>
                   <RadioButton.Group onValueChange={setEditStatusIndicatorMode} value={editStatusIndicatorMode}>
                     {STATUS_INDICATOR_OPTIONS.map(option => (
-                      <RadioButton.Item key={option.value} label={option.label} value={option.value} color={ppcColors.accent} />
+                      <RadioButton.Item key={option.value} label={option.label} value={option.value} color={paperColor(ppcColors.accent)} />
                     ))}
                   </RadioButton.Group>
                   <Text style={styles.modalLabel}>Quantidade quando houver 1 unidade</Text>
                   <RadioButton.Group onValueChange={value => setEditShowUnitQuantity(value === 'show')} value={editShowUnitQuantity ? 'show' : 'hide'}>
-                    <RadioButton.Item label="Ocultar 1x" value="hide" color={ppcColors.accent} />
-                    <RadioButton.Item label="Mostrar 1x" value="show" color={ppcColors.accent} />
+                    <RadioButton.Item label="Ocultar 1x" value="hide" color={paperColor(ppcColors.accent)} />
+                    <RadioButton.Item label="Mostrar 1x" value="show" color={paperColor(ppcColors.accent)} />
                   </RadioButton.Group>
                   <Text style={styles.modalLabel}>Nomes dos grupos</Text>
                   <RadioButton.Group onValueChange={value => setEditShowGroupNames(value === 'groups')} value={editShowGroupNames ? 'groups' : 'hide'}>
-                    <RadioButton.Item label="Ocultar todos" value="hide" color={ppcColors.accent} />
-                    <RadioButton.Item label="Respeitar configuração de cada grupo" value="groups" color={ppcColors.accent} />
+                    <RadioButton.Item label="Ocultar todos" value="hide" color={paperColor(ppcColors.accent)} />
+                    <RadioButton.Item label="Respeitar configuração de cada grupo" value="groups" color={paperColor(ppcColors.accent)} />
                   </RadioButton.Group>
                 </>
               )}

@@ -1,79 +1,74 @@
-import { useMemo } from 'react';
-import { useStore } from '@store';
-import { colors as fallbackColors } from '@controleonline/ui-layout/src/styles/colors';
-import {
-  resolveThemePalette,
-  withOpacity,
-} from '@controleonline/ui-layout/src/styles/branding';
+import { useMemo } from 'react'
+import { useStore } from '@store'
+import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
 
-export const buildDisplayTheme = (palette = {}, themeColors = {}) => {
-  const accent = themeColors['ppc-accent'] || palette.primary;
-  const secondaryAccent =
-    themeColors['ppc-accent-info'] || palette.secondary;
+/**
+ * The only theme of the PPC screens (ui-ppc#49). The colours are the company's tokens, already resolved
+ * by the app for the current light or dark mode. Nothing here decides the mode, reads a `-light`/`-dark`
+ * key or invents a colour: a missing token is fixed in the company's theme.
+ *
+ * Background and text come from tokens of the same family (section/panel + cardText/textMuted), which
+ * every theme defines for both modes. `accent`, `danger`, `success` and `warning` are readable on the
+ * panel, so `onAccent` (the panel colour) is readable on top of any of them.
+ */
+export const buildDisplayTheme = (colors = {}) => {
+  const cardBg = colors.panelBackground || colors.cardBackground
+  const accent = colors.iconActive || colors.primary
+  const textPrimary = colors.cardText || colors.textPrimary
+  const textSecondary = colors.textMuted || colors.textSecondary
+  const border = colors.panelBorder || colors.cardBorder
+  const danger = colors.textDanger || colors.error
+  const appBg = colors.sectionBackground || colors.pageBackground
 
   return {
-    appBg: palette.background,
-    panelBg: themeColors['ppc-panel-bg-light'] || '#FFFFFF',
-    cardBg: themeColors['ppc-card-bg-light'] || '#FFFFFF',
-    cardBgSoft:
-      themeColors['ppc-card-bg-soft-light'] || withOpacity(accent, 0.07),
-    modalBg: themeColors['ppc-modal-bg'] || themeColors['ppc-card-bg-light'] || '#FFFFFF',
-    textPrimary:
-      themeColors['ppc-text-primary-light'] || palette.text,
-    textSecondary:
-      themeColors['ppc-text-secondary-light'] ||
-      palette.textSecondary ||
-      '#475569',
-    textDark: themeColors['ppc-text-dark'] || palette.text,
-    border:
-      themeColors['ppc-border-light'] ||
-      withOpacity(palette.primary || accent, 0.16),
-    borderSoft:
-      themeColors['ppc-border-soft-light'] ||
-      withOpacity(palette.primary || accent, 0.3),
-    overlay: themeColors['ppc-overlay-light'] || 'rgba(15,23,42,0.32)',
+    appBg,
+    panelBg: cardBg,
+    cardBg,
+    cardBgSoft: appBg,
+    modalBg: cardBg,
+    overlay: colors.modalOverlay,
+    shadow: colors.cardShadow,
+    textPrimary,
+    textSecondary,
+    border,
+    borderSoft: border,
+    primary: colors.primary,
     accent,
-    accentInfo: secondaryAccent,
-    danger: themeColors['ppc-danger'],
-    dangerBg: themeColors['ppc-danger-bg-light'],
-    dangerText: themeColors['ppc-danger-text'],
-    pillTextDark: themeColors['ppc-pill-text-dark-light'],
-    primary: palette.primary || accent,
-    mode: 'light',
-    isLight: true,
-    isDark: false,
-  };
-};
+    accentInfo: accent,
+    onAccent: cardBg,
+    success: colors.textSuccess || colors.success,
+    warning: colors.textWarning || colors.warning,
+    danger,
+    // Names that ui-orders and ui-report read.
+    dangerText: danger,
+    dangerBg: appBg,
+  }
+}
+
+/**
+ * Translucent version of a theme colour. On the web the tokens are `var(--co-theme-*)`, and the app turns
+ * them into `color-mix(...)`, which react-native-web discards: it only lets `var(...)` through. Hence the
+ * mix goes as the fallback of a variable that does not exist.
+ */
+export const tint = (color, opacity) => {
+  const value = withOpacity(color, opacity)
+  return typeof value === 'string' && value.startsWith('color-mix(') ? `var(--ppc-tint, ${value})` : value
+}
+
+/**
+ * Colour for the react-native-paper controls that do maths with it (ripple of IconButton and RadioButton)
+ * and throw on `var(...)`: reads the current value of the theme variable. On native it is already the value.
+ */
+export const paperColor = color => {
+  const name = typeof color === 'string' && typeof document !== 'undefined' ? /^var\((--[\w-]+)/.exec(color)?.[1] : null
+  if (!name) return color
+  return globalThis.getComputedStyle(document.documentElement).getPropertyValue(name).trim() || undefined
+}
 
 export const useDisplayTheme = () => {
-  const themeStore = useStore('theme');
-  const peopleStore = useStore('people');
-  const { currentCompany } = peopleStore.getters;
-  const globalThemeColors = themeStore?.getters?.colors || {};
-  const companyThemeColors = currentCompany?.theme?.colors || {};
+  const colors = useStore('theme')?.getters?.colors
+  const { currentCompany } = useStore('people')?.getters || {}
+  const ppcColors = useMemo(() => buildDisplayTheme(colors || {}), [colors])
 
-  const mergedThemeColors = useMemo(
-    () => ({
-      ...globalThemeColors,
-      ...companyThemeColors,
-    }),
-    [companyThemeColors, globalThemeColors],
-  );
-
-  const brandColors = useMemo(
-    () => resolveThemePalette(mergedThemeColors, fallbackColors),
-    [mergedThemeColors],
-  );
-
-  const ppcColors = useMemo(
-    () => buildDisplayTheme(brandColors, mergedThemeColors),
-    [brandColors, mergedThemeColors],
-  );
-
-  return {
-    ppcColors,
-    brandColors,
-    currentCompany,
-    themeColors: mergedThemeColors,
-  };
-};
+  return { ppcColors, currentCompany }
+}

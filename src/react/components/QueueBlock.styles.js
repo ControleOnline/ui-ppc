@@ -11,7 +11,7 @@ const createStyles = (ppcColors) =>
     },
     queueTitle: {
       backgroundColor: ppcColors.accent,
-      color: ppcColors.pillTextDark,
+      color: ppcColors.onAccent,
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderRadius: 999,
@@ -81,14 +81,14 @@ const createStyles = (ppcColors) =>
       justifyContent: 'center',
       backgroundColor: ppcColors.border,
     },
-    addIcon: { fontSize: 14, color: ppcColors.textDark, fontWeight: '900', lineHeight: 14 },
+    addIcon: { fontSize: 14, color: ppcColors.onAccent, fontWeight: '900', lineHeight: 14 },
     modalContainer: {
-      backgroundColor: ppcColors.modalBg || ppcColors.cardBg,
+      backgroundColor: ppcColors.modalBg,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
       maxHeight: '90%',
       width: '100%',
-      shadowColor: '#000',
+      shadowColor: ppcColors.shadow,
       shadowOffset: { width: 0, height: -4 },
       shadowOpacity: 0.1,
       shadowRadius: 12,
@@ -198,7 +198,7 @@ const createStyles = (ppcColors) =>
     saveButtonText: {
       fontSize: 16,
       fontWeight: '600',
-      color: ppcColors.pillTextDark,
+      color: ppcColors.onAccent,
     },
   });
 

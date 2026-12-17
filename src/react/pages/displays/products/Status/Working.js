@@ -5,7 +5,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import OrderProductComponents from './../../OrderProductComponents';
 import PrintButton from '@controleonline/ui-orders/src/react/components/PrintButton';
 import OrderHeader from '@controleonline/ui-orders/src/react/components/OrderHeader';
-import { usePpcTheme } from '@controleonline/ui-ppc/src/react/theme/ppcTheme';
+import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 import useDisplayQueueStatus from '../hooks/useDisplayQueueStatus';
 import buildDisplayOrderHeaderPayload from './orderHeaderPayload';
 import createStyles from './status.styles';
@@ -27,7 +27,7 @@ const Working = ({
     printButtonProps = null,
     ppcColorsOverride = null,
 }) => {
-    const { ppcColors: defaultPpcColors } = usePpcTheme();
+    const { ppcColors: defaultPpcColors } = useDisplayTheme();
     const ppcColors = ppcColorsOverride || defaultPpcColors;
     const styles = useMemo(() => createStyles(ppcColors), [ppcColors]);
     const {
@@ -151,11 +151,11 @@ const Working = ({
                             ]}
                         >
                             {isMoving ? (
-                                <ActivityIndicator size="small" color="#FFFFFF" />
+                                <ActivityIndicator size="small" color={ppcColors.onAccent} />
                             ) : (
                                 <>
-                                    <Icon name="check-circle" size={16} color="#FFFFFF" />
-                                    <Text style={[styles.actionPrimaryText, { color: '#FFFFFF' }]}>
+                                    <Icon name="check-circle" size={16} color={ppcColors.onAccent} />
+                                    <Text style={[styles.actionPrimaryText, { color: ppcColors.onAccent }]}>
                                         Finalizar
                                     </Text>
                                 </>

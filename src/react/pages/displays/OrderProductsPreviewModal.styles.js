@@ -4,7 +4,7 @@ const createStyles = ppcColors =>
     StyleSheet.create({
         backdrop: {
             flex: 1,
-            backgroundColor: 'rgba(15, 23, 42, 0.52)',
+            backgroundColor: ppcColors.overlay,
         },
         container: {
             flex: 1,
@@ -21,7 +21,7 @@ const createStyles = ppcColors =>
             borderRadius: 18,
             borderWidth: 1,
             borderColor: ppcColors.border,
-            backgroundColor: ppcColors.modalBg || ppcColors.appBg,
+            backgroundColor: ppcColors.modalBg,
             overflow: 'hidden',
         },
         headerWrap: {

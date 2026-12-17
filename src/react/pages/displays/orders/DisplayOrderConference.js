@@ -58,7 +58,7 @@ const DisplayOrderConference = () => {
   const navigation = useNavigation()
   const ordersStore = useStore('orders')
   const ordersActions = ordersStore.actions
-  const { ppcColors, brandColors } = useDisplayTheme()
+  const { ppcColors } = useDisplayTheme()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
 
   const orderId = parseConferenceEntityId(route.params?.orderId || route.params?.id)
@@ -84,7 +84,7 @@ const DisplayOrderConference = () => {
 
   const orderProducts = useMemo(() => getOrderProductsFromOrder(order), [order])
   const targets = useMemo(
-    () => buildConferenceTargets(orderProducts, order?.status?.color),
+    () => buildConferenceTargets(orderProducts, order?.status?.color || ppcColors.textSecondary),
     [order?.status?.color, orderProducts],
   )
   const presentationCards = useMemo(
@@ -270,7 +270,7 @@ const DisplayOrderConference = () => {
     return (
       <View style={[styles.progressPill, itemProgress.complete && styles.progressPillComplete]}>
         {persisting ? (
-          <ActivityIndicator size="small" color={itemProgress.complete ? brandColors.success : ppcColors.accentInfo} />
+          <ActivityIndicator size="small" color={itemProgress.complete ? ppcColors.success : ppcColors.accentInfo} />
         ) : (
           <Text
             style={[
@@ -283,7 +283,7 @@ const DisplayOrderConference = () => {
         )}
       </View>
     )
-  }, [brandColors.success, conferenceState, persistingIds, ppcColors.accentInfo, styles, targets])
+  }, [ppcColors.success, conferenceState, persistingIds, ppcColors.accentInfo, styles, targets])
 
   if (loading && !order) {
     return (
@@ -369,7 +369,7 @@ const DisplayOrderConference = () => {
           ]}
         >
           {readyLoading ? (
-            <ActivityIndicator size="small" color={brandColors.white} />
+            <ActivityIndicator size="small" color={ppcColors.onAccent} />
           ) : (
             <Text style={styles.readyButtonText}>
               {global.t?.t('orders', 'button', 'orderReady') || 'Pedido pronto'}

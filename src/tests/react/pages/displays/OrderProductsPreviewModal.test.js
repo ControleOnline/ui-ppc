@@ -30,8 +30,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({bottom: 0}),
 }))
 
-jest.mock('@controleonline/ui-ppc/src/react/theme/ppcTheme', () => ({
-  usePpcTheme: () => ({
+jest.mock('@controleonline/ui-ppc/src/react/theme/displayTheme', () => ({
+  useDisplayTheme: () => ({
     ppcColors: {
       appBg: '#FFFFFF',
       border: '#E2E8F0',

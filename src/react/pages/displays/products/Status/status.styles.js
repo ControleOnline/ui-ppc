@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 
 const createStyles = (ppcColors) =>
     StyleSheet.create({
@@ -40,14 +41,14 @@ const createStyles = (ppcColors) =>
             borderRadius: 999,
             paddingHorizontal: 11,
             paddingVertical: 4,
-            backgroundColor: ppcColors.isLight ? ppcColors.panelBg : ppcColors.accent,
+            backgroundColor: ppcColors.accent,
             borderWidth: 1,
             borderColor: ppcColors.accent,
             alignItems: 'center',
             marginTop: 1,
         },
         totalPillText: {
-            color: ppcColors.isLight ? ppcColors.accent : ppcColors.pillTextDark,
+            color: ppcColors.onAccent,
             fontSize: 17,
             fontWeight: '900',
         },
@@ -112,9 +113,7 @@ const createStyles = (ppcColors) =>
             borderRadius: 12,
             borderWidth: 1,
             borderColor: ppcColors.accent,
-            backgroundColor: ppcColors.isLight
-                ? 'rgba(250, 204, 21, 0.12)'
-                : 'rgba(250, 204, 21, 0.14)',
+            backgroundColor: tint(ppcColors.accent, 0.12),
             paddingHorizontal: 12,
             paddingVertical: 10,
         },
@@ -195,14 +194,14 @@ const createStyles = (ppcColors) =>
             gap: 6,
         },
         actionSuccessButton: {
-            borderColor: '#166534',
-            backgroundColor: '#166534',
+            borderColor: ppcColors.success,
+            backgroundColor: ppcColors.success,
         },
         actionButtonDisabled: {
             opacity: 0.6,
         },
         actionPrimaryText: {
-            color: ppcColors.pillTextDark,
+            color: ppcColors.onAccent,
             fontWeight: '900',
             fontSize: 12,
         },

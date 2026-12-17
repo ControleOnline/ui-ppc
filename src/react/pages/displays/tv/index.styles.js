@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 
 const createStyles = ppcColors =>
   StyleSheet.create({
@@ -113,7 +113,7 @@ const createStyles = ppcColors =>
       gap: 10,
     },
     emptyHint: {
-      color: withOpacity(ppcColors.textSecondary, 0.8),
+      color: tint(ppcColors.textSecondary, 0.8),
       fontSize: 12,
       fontWeight: '600',
       textAlign: 'center',

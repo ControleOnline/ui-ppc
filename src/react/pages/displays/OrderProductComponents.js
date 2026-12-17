@@ -7,7 +7,7 @@ import {
     needsDetailedOrderProductsFetch,
 } from '@controleonline/ui-orders/src/react/utils/orderProductsFetchPolicy';
 import createStyles from './OrderProductComponents.styles';
-import { usePpcTheme } from '@controleonline/ui-ppc/src/react/theme/ppcTheme';
+import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 const {
     mergeOrderProduct,
     normalizeEntityId,
@@ -56,7 +56,7 @@ const loadDetailedOrderProduct = async orderProductId => {
 };
 
 const OrderProductComponents = ({ order_product, ppcColorsOverride = null }) => {
-    const { ppcColors: defaultPpcColors } = usePpcTheme();
+    const { ppcColors: defaultPpcColors } = useDisplayTheme();
     const ppcColors = ppcColorsOverride || defaultPpcColors;
     const styles = useMemo(() => createStyles(ppcColors), [ppcColors]);
     const orderProductId = useMemo(
