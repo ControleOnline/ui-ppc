@@ -12,5 +12,5 @@
   "repositories": {
     "ControleOnline/ui-ppc": "014291b8080bd78f53de653a44c7c9920f5248a5"
   },
-  "validation": "#46: \u00e2\u0153\u201c das etiquetas j\u00c3\u00a1 guardadas no painel de impress\u00c3\u00a3o (label_cached, api-platform-integration#294) e selo 'Separado \u00e2\u0153\u201c' no produto da confer\u00c3\u00aancia (picked_quantity). A v1.0.70 foi publicada pelo workflow sem commit na master."
+  "validation": "#49: tema único do PPC. 123 testes passaram; pcpQueueFlow.helpers.test.js não carrega por import errado já existente. Conferência renderizada com os temas Jagunços e Controle Online, em claro e escuro."
 }
