@@ -30,7 +30,7 @@ const createStyles = (ppcColors) => StyleSheet.create({
         color: ppcColors.textSecondary,
         fontWeight: '800',
     },
-    errorText: { marginTop: 8, color: ppcColors.dangerText, fontWeight: '700' },
+    errorText: { marginTop: 8, color: ppcColors.danger, fontWeight: '700' },
     searchList: {
         maxHeight: 260,
         borderRadius: 8,

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 
 const createStyles = ppcColors =>
   StyleSheet.create({
@@ -127,7 +127,7 @@ const createStyles = ppcColors =>
       ...StyleSheet.absoluteFillObject,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: withOpacity(ppcColors.cardBg, 0.82),
+      backgroundColor: tint(ppcColors.cardBg, 0.82),
       gap: 8,
       padding: 18,
     },

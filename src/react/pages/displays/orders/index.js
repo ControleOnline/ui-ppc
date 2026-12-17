@@ -25,8 +25,7 @@ import OrderHeader, {
 } from '@controleonline/ui-orders/src/react/components/OrderHeader'
 import OrderProducts from '@controleonline/ui-orders/src/react/components/OrderProducts'
 import OrderStackedTopBar from '@controleonline/ui-orders/src/react/pages/orders/sales/components/OrderStackedTopBar'
-import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 import { normalizeEntityId } from '@controleonline/ui-common/src/react/utils/paymentDevices'
 import {
   DEFAULT_DATE_FILTER_KEY,
@@ -145,8 +144,8 @@ const getStatusVisual = (order, ppcColors) => {
   return {
     label: statusPresentation.labelUpper,
     textColor: statusPresentation.color,
-    borderColor: withOpacity(statusPresentation.color, 0.42),
-    bgColor: withOpacity(statusPresentation.color, 0.12),
+    borderColor: tint(statusPresentation.color, 0.42),
+    bgColor: tint(statusPresentation.color, 0.12),
   }
 }
 
