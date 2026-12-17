@@ -4,7 +4,7 @@ import {ActivityIndicator, Text, View} from 'react-native';
 import DefaultMap from '@controleonline/ui-default/src/react/components/map/DefaultMap';
 
 import createStyles from './DisplayDeliveryMap.styles';
-import {buildDisplayDeliveryMapConfig} from './DisplayDeliveryMap.shared';
+import {ROUTE_COLORS, buildDisplayDeliveryMapConfig} from './DisplayDeliveryMap.shared';
 
 const DisplayDeliveryMap = ({
   payload = null,
@@ -80,11 +80,11 @@ const DisplayDeliveryMap = ({
             <Text style={styles.legendText}>{global.t?.t('display', 'label', 'store')}</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, {backgroundColor: '#0EA5E9'}]} />
+            <View style={[styles.legendDot, {backgroundColor: ROUTE_COLORS.way}]} />
             <Text style={styles.legendText}>{global.t?.t('display', 'status', 'inDelivery')}</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, {backgroundColor: '#16A34A'}]} />
+            <View style={[styles.legendDot, {backgroundColor: ROUTE_COLORS.closed}]} />
             <Text style={styles.legendText}>{global.t?.t('display', 'status', 'closed')}</Text>
           </View>
         </View>

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import OrderStackedTopBar from '@controleonline/ui-orders/src/react/pages/orders/sales/components/OrderStackedTopBar';
 import OrderItemsTab from '@controleonline/ui-orders/src/react/pages/orders/sales/OrderItemsTab';
 import { getOrderRouteId } from '@controleonline/ui-orders/src/react/utils/orderRoute';
-import { usePpcTheme } from '@controleonline/ui-ppc/src/react/theme/ppcTheme';
+import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 import createStyles from './OrderProductsPreviewModal.styles';
 
 const OrderProductsPreviewModal = ({
@@ -16,7 +16,7 @@ const OrderProductsPreviewModal = ({
     ppcColorsOverride = null,
 }) => {
     const insets = useSafeAreaInsets();
-    const { ppcColors: defaultPpcColors } = usePpcTheme();
+    const { ppcColors: defaultPpcColors } = useDisplayTheme();
     const ppcColors = ppcColorsOverride || defaultPpcColors;
     const styles = useMemo(() => createStyles(ppcColors), [ppcColors]);
     const orderId = useMemo(() => getOrderRouteId(order), [order]);

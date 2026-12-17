@@ -9,8 +9,7 @@ import {
   Text,
 } from 'react-native-paper';
 import { useStore } from '@store';
-import AppearanceToggle from '@controleonline/ui-ppc/src/react/components/AppearanceToggle';
-import { usePpcTheme } from '@controleonline/ui-ppc/src/react/theme/ppcTheme';
+import { paperColor, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 import createStyles from './QueueAddProducts.styles';
 
 const PAGE_SIZE = 30;
@@ -59,21 +58,8 @@ export default function QueueAddProducts({ route }) {
   const queueRequestRef = useRef(0);
   const availableRequestRef = useRef(0);
   const savingProductRef = useRef(null);
-  const { ppcColors, isDark, toggleAppearanceMode } = usePpcTheme();
+  const { ppcColors } = useDisplayTheme();
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors]);
-  const inputColors = isDark
-    ? {
-        text: '#F8FAFC',
-        secondary: '#CBD5E1',
-        border: '#334155',
-        accent: '#0EA5E9',
-      }
-    : {
-        text: '#0F172A',
-        secondary: '#3F5168',
-        border: '#8BA4BC',
-        accent: '#0284C7',
-      };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -251,12 +237,6 @@ export default function QueueAddProducts({ route }) {
         <Text variant="headlineSmall" style={styles.title}>
           {queueName}
         </Text>
-        <AppearanceToggle
-          isDark={isDark}
-          onToggle={toggleAppearanceMode}
-          ppcColors={ppcColors}
-          compact
-        />
       </View>
 
       {!queueId && (
@@ -268,18 +248,18 @@ export default function QueueAddProducts({ route }) {
       <NativeTextInput
         accessibilityLabel="Pesquisar produto disponivel"
         placeholder="Pesquisar produto disponivel"
-        placeholderTextColor={inputColors.secondary}
+        placeholderTextColor={ppcColors.textSecondary}
         value={search}
         onChangeText={setSearch}
         style={[
           styles.input,
           {
-            color: inputColors.text,
-            borderColor: inputColors.border,
-            backgroundColor: isDark ? '#0D141D' : '#FFFFFF',
+            color: ppcColors.textPrimary,
+            borderColor: ppcColors.border,
+            backgroundColor: ppcColors.cardBg,
           },
         ]}
-        selectionColor={inputColors.accent}
+        selectionColor={ppcColors.accent}
         editable={!!queueId}
       />
 
@@ -331,7 +311,7 @@ export default function QueueAddProducts({ route }) {
                       onPress={() =>
                         updateQueue(item, `/queues/${queueId}`)
                       }
-                      iconColor={ppcColors.accent}
+                      iconColor={paperColor(ppcColors.accent)}
                     />
                   )
                 }
@@ -377,8 +357,8 @@ export default function QueueAddProducts({ route }) {
                   loading={savingProductId === item.id}
                   disabled={!!savingProductId}
                   onPress={() => updateQueue(item, null)}
-                  iconColor={ppcColors.dangerText}
-                  containerColor={ppcColors.dangerBg}
+                  iconColor={paperColor(ppcColors.danger)}
+                  containerColor={paperColor(ppcColors.cardBgSoft)}
                 />
               )}
             />

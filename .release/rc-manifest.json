@@ -1,16 +1,16 @@
 {
-  "version": "1.0.67",
+  "version": "1.0.73",
   "rc": 1,
-  "branch": "rc/1.0.67-rc.1",
-  "baseMaster": "1e55e77620e66dc71f5d5c41746e3bd154bdd13b",
-  "baseTag": "v1.0.65",
+  "branch": "rc/1.0.73-rc.1",
+  "baseMaster": "cc93609e596c209bfb976c52713c7fd53020f3f5",
+  "baseTag": "v1.0.71",
   "tasks": [
-    35
+    49
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "a59f417c1ccbc53f1f2e12cbc86f8b7cf9829d98"
+    "ControleOnline/ui-ppc": "014291b8080bd78f53de653a44c7c9920f5248a5"
   },
-  "validation": "Display de conferência sem interação (TV + leitor Bluetooth): aviso do bip some em 15 s, conferência fecha sozinha em 2 min, guarda de foco ao voltar do descanso. v1.0.66 foi publicada pelo workflow sem commit na master; esta RC vai para 1.0.67."
+  "validation": "#49: tema único do PPC. 123 testes passaram; pcpQueueFlow.helpers.test.js não carrega por import errado já existente. Conferência renderizada com os temas Jagunços e Controle Online, em claro e escuro."
 }

@@ -10,6 +10,7 @@ import {
 } from './marketplaceShipmentsApi'
 import { useMarketplaceStyles } from './marketplaceShipments.styles'
 import { resolveDanfeCaption, resolveWaitingCaption } from './scanAlert'
+import { conferenceText } from './conferenceTexts'
 
 const t = (type, key) => global.t?.t('display', type, key)
 
@@ -94,7 +95,15 @@ const resolveStatusMessage = printState => {
   return `${printState.printed} ${t('message', 'labelsSentToPrinter')}${failed}`
 }
 
-const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
+// Discreet mark of the label cache (api-platform-integration#294): how many labels are already local.
+export const resolveCachedCaption = shipmentRows => {
+  const rows = Array.isArray(shipmentRows) ? shipmentRows : []
+  if (!rows.some(row => typeof row?.label_cached === 'boolean')) return ''
+  const cached = rows.filter(row => row?.label_cached === true).length
+  return `✓ ${cached}/${rows.length} ${conferenceText('label', 'labelsCached')}`
+}
+
+const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   if (!shipments.canPrint || !shipments.printPanelOpen) return null
 
   const { summary, printOptions, setPrintOptions, printState } = shipments
@@ -102,6 +111,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
   const disabled = count === 0 || printState.loading
   const statusMessage = resolveStatusMessage(printState)
   const waitingCaption = resolveWaitingCaption(summary.waiting)
+  const cachedCaption = resolveCachedCaption(summary.shipments)
 
   return (
     <View style={styles.panelWrap}>
@@ -112,6 +122,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
             {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
           </Text>
           {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
+          {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
           <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text>
         </View>
 
@@ -146,7 +157,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, brandColors }) => {
             style={[styles.primaryButton, disabled && styles.primaryButtonDisabled]}
           >
             {printState.loading ? (
-              <ActivityIndicator size="small" color={brandColors.white} />
+              <ActivityIndicator size="small" color={ppcColors.onAccent} />
             ) : (
               <Text style={styles.primaryButtonText}>
                 {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}

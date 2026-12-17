@@ -93,6 +93,7 @@ jest.mock('../../../../react/utils/displayTypes', () => {
     isConferenceDisplayType: value => normalizeDisplayType(value) === 'conference',
     isProductionDisplayType: value => normalizeDisplayType(value) === 'production',
     isTrackingDisplayType: value => normalizeDisplayType(value) === 'tracking',
+    isPickingDisplayType: value => normalizeDisplayType(value) === 'picking',
     normalizeDisplayType,
   }
 })
@@ -121,6 +122,15 @@ jest.mock('../../../../react/pages/displays/tv', () => {
     global.__renderedDisplay = 'tv'
     global.__renderedDisplayProps = props
     return React.createElement('tv-display')
+  }
+})
+
+jest.mock('../../../../react/pages/displays/picking', () => {
+  const React = require('react')
+  return function MockPickingDisplay(props) {
+    global.__renderedDisplay = 'picking'
+    global.__renderedDisplayProps = props
+    return React.createElement('picking-display')
   }
 })
 
@@ -176,6 +186,14 @@ describe('DisplayDetails routing', () => {
     ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
 
     expect(global.__renderedDisplay).toBe('products')
+  })
+
+  it('opens the picking screen when displayType is picking (ui-ppc#41)', () => {
+    mockRouteParams = { id: 22, displayType: 'picking' }
+
+    ReactDOMServer.renderToStaticMarkup(React.createElement(DisplayDetails))
+
+    expect(global.__renderedDisplay).toBe('picking')
   })
 
   it('keeps legacy display types routable', () => {

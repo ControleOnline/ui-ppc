@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding';
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 
-const createStyles = (ppcColors, brandColors) =>
+const createStyles = ppcColors =>
   StyleSheet.create({
     container: {
       flex: 1,
@@ -16,7 +16,7 @@ const createStyles = (ppcColors, brandColors) =>
       backgroundColor: ppcColors.panelBg,
       borderWidth: 1,
       borderColor: ppcColors.border,
-      shadowColor: brandColors.primary,
+      shadowColor: ppcColors.primary,
       shadowOpacity: 0.12,
       shadowOffset: { width: 0, height: 12 },
       shadowRadius: 22,
@@ -30,7 +30,7 @@ const createStyles = (ppcColors, brandColors) =>
       width: 180,
       height: 180,
       borderRadius: 999,
-      backgroundColor: withOpacity(ppcColors.accent, 0.16),
+      backgroundColor: tint(ppcColors.accent, 0.16),
     },
     heroTopRow: {
       paddingHorizontal: 18,
@@ -58,8 +58,8 @@ const createStyles = (ppcColors, brandColors) =>
       height: 52,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accent, 0.28),
-      backgroundColor: withOpacity(ppcColors.accent, 0.06),
+      borderColor: tint(ppcColors.accent, 0.28),
+      backgroundColor: tint(ppcColors.accent, 0.06),
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -94,8 +94,8 @@ const createStyles = (ppcColors, brandColors) =>
       paddingVertical: 8,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accent, 0.22),
-      backgroundColor: withOpacity(ppcColors.accent, 0.1),
+      borderColor: tint(ppcColors.accent, 0.22),
+      backgroundColor: tint(ppcColors.accent, 0.1),
       alignItems: 'center',
       minWidth: 108,
     },
@@ -125,7 +125,7 @@ const createStyles = (ppcColors, brandColors) =>
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors.accent, 0.32),
+      borderColor: tint(ppcColors.accent, 0.32),
       backgroundColor: ppcColors.accent,
       shadowColor: ppcColors.accent,
       shadowOpacity: 0.28,

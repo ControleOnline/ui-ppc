@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 
 import { buildOperationalInsightsSlides } from './operationalInsights.utils'
 import OperationalInsightsSlide from './OperationalInsightsSlide'
@@ -23,8 +23,8 @@ const createStyles = ppcColors =>
       marginBottom: 8,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors?.border, 0.82),
-      backgroundColor: withOpacity(ppcColors?.cardBg, 0.92),
+      borderColor: tint(ppcColors?.border, 0.82),
+      backgroundColor: tint(ppcColors?.cardBg, 0.92),
       paddingHorizontal: 10,
       paddingVertical: 4,
     },
@@ -44,8 +44,8 @@ const createStyles = ppcColors =>
       marginTop: 8,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: withOpacity(ppcColors?.border, 0.82),
-      backgroundColor: withOpacity(ppcColors?.cardBg, 0.92),
+      borderColor: tint(ppcColors?.border, 0.82),
+      backgroundColor: tint(ppcColors?.cardBg, 0.92),
       paddingHorizontal: 10,
       paddingVertical: 4,
     },
@@ -66,8 +66,8 @@ const OperationalInsightsDock = ({
   const insets = useSafeAreaInsets()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
   const slides = useMemo(
-    () => buildOperationalInsightsSlides({ periodLabel }),
-    [periodLabel],
+    () => buildOperationalInsightsSlides({ periodLabel, colors: ppcColors }),
+    [periodLabel, ppcColors],
   )
   const [activeIndex, setActiveIndex] = useState(0)
   const animation = useRef(new Animated.Value(1)).current

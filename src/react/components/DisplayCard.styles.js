@@ -135,7 +135,7 @@ const createStyles = (ppcColors) =>
     borderRadius: 999,
     borderWidth: 1,
     borderColor: ppcColors.danger,
-    backgroundColor: ppcColors.dangerBg,
+    backgroundColor: ppcColors.cardBgSoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     flexDirection: 'row',
@@ -145,26 +145,26 @@ const createStyles = (ppcColors) =>
     marginRight: 6,
   },
   unlinkQueueButtonText: {
-    color: ppcColors.dangerText,
+    color: ppcColors.danger,
     fontWeight: '800',
     fontSize: 11,
     letterSpacing: 0.2,
   },
   linkQueueErrorText: {
     marginTop: 8,
-    color: ppcColors.dangerText,
+    color: ppcColors.danger,
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
     paddingHorizontal: 8,
   },
   modalContainer: {
-    backgroundColor: ppcColors.modalBg || ppcColors.cardBg,
+    backgroundColor: ppcColors.modalBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '90%',
     width: '100%',
-    shadowColor: '#000',
+    shadowColor: ppcColors.shadow,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -301,7 +301,7 @@ const createStyles = (ppcColors) =>
   saveButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: ppcColors.pillTextDark,
+    color: ppcColors.onAccent,
   },
   dangerButton: {
     flex: 1,
@@ -314,7 +314,7 @@ const createStyles = (ppcColors) =>
   dangerButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: ppcColors.onAccent,
   },
   outlineButton: {
     marginTop: 10,
@@ -335,13 +335,13 @@ const createStyles = (ppcColors) =>
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ppcColors.danger,
-    backgroundColor: ppcColors.dangerBg,
+    backgroundColor: ppcColors.cardBgSoft,
     alignItems: 'center',
   },
   dangerOutlineButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: ppcColors.dangerText,
+    color: ppcColors.danger,
   },
   buttonDisabled: {
     opacity: 0.5,

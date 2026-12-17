@@ -1,0 +1,363 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useStore } from '@store'
+
+import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
+import useProductCoverUrls, { normalizeProductId } from '../orders/marketplace/useProductCoverUrls'
+import createStyles from './index.styles'
+import usePicking from './usePicking'
+import { formatQuantity, searchGroups, swatchOf } from './pickingRules'
+import { pt } from './pickingTexts'
+
+/**
+ * Picking (separação) display, ui-ppc#41: before packing, the operator picks every product of the
+ * pending marketplace shipments, grouped by product + variation. Scan → product screen → type how many
+ * → back to the list. Prototype: https://claude.ai/artifact/BfhLM1SogYN5wav5AN5cWY
+ */
+
+const Variations = ({ group, styles, big = false }) => {
+  const variations = Array.isArray(group?.variations) ? group.variations : []
+  if (!variations.length) return null
+  return variations.map((variation, index) => {
+    const swatch = swatchOf(variation)
+    return (
+      <View key={`${variation.label}-${index}`} style={big ? styles.bigChip : styles.chip}>
+        {swatch ? <View style={[big ? styles.bigSwatch : styles.swatch, { backgroundColor: swatch }]} /> : null}
+        <Text style={big ? styles.bigChipText : styles.chipText}>
+          {variation.label ? `${variation.label}: ${variation.value}` : variation.value}
+        </Text>
+      </View>
+    )
+  })
+}
+
+const Thumb = ({ group, coverUrl, styles, big = false }) => (
+  <View style={big ? styles.productPhoto : styles.thumb}>
+    {coverUrl ? (
+      <Image
+        accessibilityLabel={group.name}
+        source={{ uri: coverUrl }}
+        style={big ? styles.productPhotoImage : styles.thumbImage}
+        resizeMode={big ? 'contain' : 'cover'}
+      />
+    ) : (
+      <Text style={big ? styles.productInitial : styles.thumbInitial}>{String(group.name || '?').charAt(0).toUpperCase()}</Text>
+    )}
+  </View>
+)
+
+const PendingRow = ({ group, coverUrl, styles, onPress }) => {
+  const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
+  return (
+    <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.row}>
+      <Thumb group={group} coverUrl={coverUrl} styles={styles} />
+      <View style={styles.rowInfo}>
+        <Text style={styles.rowName}>{group.name}</Text>
+        <View style={styles.chips}>
+          <Variations group={group} styles={styles} />
+          <Text style={styles.meta}>{`${pt('sku')} ${group.sku || '—'} · ${group.orders} ${pt('orders')}`}</Text>
+        </View>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${percent}%` }]} />
+        </View>
+      </View>
+      <View style={styles.rowCount}>
+        <Text style={styles.meta}>{`${pt('pickedOf')} ${formatQuantity(group.picked)} ${pt('of')} ${formatQuantity(group.total)}`}</Text>
+        <Text style={styles.rowCountNumber}>{formatQuantity(group.remaining)}</Text>
+        <Text style={styles.meta}>{pt('left')}</Text>
+      </View>
+    </Pressable>
+  )
+}
+
+const PickedRow = ({ group, styles, onPress }) => (
+  <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.doneRow}>
+    <View style={styles.doneIcon}><Text style={styles.doneIconText}>✓</Text></View>
+    <View style={styles.rowInfo}>
+      <Text style={styles.doneName}>{group.name}</Text>
+      <Text style={styles.meta}>
+        {[group.variations?.map(v => v.value).join(' · '), `${formatQuantity(group.total)} ${pt('units')}`].filter(Boolean).join(' · ')}
+      </Text>
+    </View>
+    <Text style={styles.doneLabel}>{pt('picked')}</Text>
+  </Pressable>
+)
+
+const ListScreen = ({ picking, coverUrls, styles }) => {
+  const { board, loading } = picking
+  const pending = board.groups.filter(group => !group.complete)
+  const picked = board.groups.filter(group => group.complete)
+
+  if (loading) return <Text style={styles.loadingText}>{pt('loading')}</Text>
+
+  return (
+    <ScrollView contentContainerStyle={styles.body}>
+      <View style={styles.pendingColumn}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{pt('pendingTitle')}</Text>
+          <Text style={styles.sectionHint}>{pt('scanHint')}</Text>
+        </View>
+        {pending.map(group => (
+          <PendingRow
+            key={group.key}
+            group={group}
+            coverUrl={coverUrls[normalizeProductId(group.product_id)]}
+            styles={styles}
+            onPress={picking.openGroup}
+          />
+        ))}
+        {!pending.length && picked.length ? (
+          <View accessibilityRole="alert" style={[styles.banner, styles.bannerSuccess]}>
+            <Text style={styles.bannerTitle}>{pt('doneTitle')}</Text>
+            <Text style={styles.bannerText}>{pt('doneText')}</Text>
+          </View>
+        ) : null}
+        {!pending.length && !picked.length ? (
+          <View style={[styles.banner, styles.bannerNeutral]}>
+            <Text style={styles.bannerTitleNeutral}>{pt('emptyTitle')}</Text>
+            <Text style={styles.bannerText}>{pt('emptyText')}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.pickedColumn}>
+        <Text style={styles.sectionTitle}>{pt('pickedTitle')}</Text>
+        {picked.map(group => (
+          <PickedRow key={group.key} group={group} styles={styles} onPress={picking.openGroup} />
+        ))}
+      </View>
+    </ScrollView>
+  )
+}
+
+const ProductScreen = ({ picking, coverUrls, styles }) => {
+  const group = picking.current
+  const inputRef = useRef(null)
+
+  // The numeric keypad types straight into the field: keep the focus there while the product is open.
+  useEffect(() => {
+    if (group && !group.complete) {
+      const timer = setTimeout(() => inputRef.current?.focus?.(), 50)
+      return () => clearTimeout(timer)
+    }
+    return undefined
+  }, [group])
+
+  if (!group) return null
+  const barcode = Array.isArray(group.barcodes) && group.barcodes.length ? group.barcodes.join(', ') : pt('noEan')
+
+  return (
+    <ScrollView contentContainerStyle={styles.productWrap}>
+      <Thumb group={group} coverUrl={coverUrls[normalizeProductId(group.product_id)]} styles={styles} big />
+      <View style={styles.productInfo}>
+        {group.complete ? (
+          <View accessibilityRole="alert" style={styles.alreadyBanner}>
+            <Text style={styles.alreadyText}>
+              {`${pt('alreadyPicked')} — ${formatQuantity(group.total)} ${pt('of')} ${formatQuantity(group.total)}`}
+            </Text>
+          </View>
+        ) : null}
+        <Text style={styles.productName}>{group.name}</Text>
+        <View style={styles.chips}><Variations group={group} styles={styles} big /></View>
+        <Text style={styles.meta}>
+          {`${pt('sku')} ${group.sku || '—'} · ${pt('ean')} ${barcode} · ${group.orders} ${pt('orders')}`}
+        </Text>
+        <View style={styles.statGrid}>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>{pt('toPickBox')}</Text>
+            <Text style={styles.statValue}>{formatQuantity(group.total)}</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>{pt('pickedBox')}</Text>
+            <Text style={[styles.statValue, styles.statValueSuccess]}>{formatQuantity(group.picked)}</Text>
+          </View>
+          <View style={[styles.stat, styles.statLeft]}>
+            <Text style={styles.statLabel}>{pt('leftBox')}</Text>
+            <Text style={[styles.statValue, styles.statValueAccent]}>{formatQuantity(group.remaining)}</Text>
+          </View>
+        </View>
+
+        {!group.complete ? (
+          <View style={{ gap: 8 }}>
+            <Text nativeID="picking-quantity-label" style={styles.fieldLabel}>{pt('howMany')}</Text>
+            <View style={styles.quantityRow}>
+              <TextInput
+                ref={inputRef}
+                accessibilityLabel={pt('howMany')}
+                accessibilityLabelledBy="picking-quantity-label"
+                autoFocus
+                keyboardType="numeric"
+                inputMode="numeric"
+                placeholder={formatQuantity(group.remaining)}
+                value={picking.quantity}
+                onChangeText={picking.setQuantity}
+                onSubmitEditing={event => picking.submitQuantity(event?.nativeEvent?.text ?? picking.quantity)}
+                blurOnSubmit={false}
+                editable={!picking.saving}
+                style={styles.quantityInput}
+              />
+              <Pressable
+                accessibilityRole="button"
+                disabled={picking.saving}
+                onPress={() => picking.submitQuantity()}
+                style={[styles.primaryButton, picking.saving && styles.disabled]}
+              >
+                <Text style={styles.primaryButtonText}>{pt('confirm')}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={picking.saving}
+                onPress={picking.pickAll}
+                style={[styles.secondaryButton, { minHeight: 64 }, picking.saving && styles.disabled]}
+              >
+                <Text style={styles.secondaryButtonText}>{`${pt('pickAll')} (${formatQuantity(group.remaining)})`}</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.meta}>{pt('quantityHint')}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.footerActions}>
+          <Pressable accessibilityRole="button" onPress={picking.backToList} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
+          </Pressable>
+          {Number(group.picked) > 0 ? (
+            <Pressable accessibilityRole="button" disabled={picking.saving} onPress={picking.undoOne} style={styles.linkButton}>
+              <Text style={styles.linkButtonText}>{pt('undoOne')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </ScrollView>
+  )
+}
+
+const ChooseScreen = ({ picking, styles }) => (
+  <ScrollView contentContainerStyle={styles.chooseWrap}>
+    <Text style={styles.productName}>{pt('chooseTitle')}</Text>
+    <Text style={styles.sectionHint}>{pt('chooseHint')}</Text>
+    <View style={styles.chooseGrid}>
+      {picking.choices.map(group => {
+        const swatch = swatchOf(group.variations?.[0])
+        return (
+          <Pressable key={group.key} accessibilityRole="button" onPress={() => picking.openGroup(group)} style={styles.chooseCard}>
+            {swatch ? <View style={[styles.chooseSwatch, { backgroundColor: swatch }]} /> : null}
+            <Text style={styles.chooseValue}>{group.variations?.map(v => v.value).join(' · ') || group.name}</Text>
+            <Text style={styles.meta}>{group.name}</Text>
+            <Text style={styles.meta}>
+              {group.complete ? pt('alreadyPicked') : `${pt('left')} ${formatQuantity(group.remaining)}`}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+    <Pressable accessibilityRole="button" onPress={picking.backToList} style={[styles.secondaryButton, { alignSelf: 'flex-start' }]}>
+      <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
+    </Pressable>
+  </ScrollView>
+)
+
+const NotFoundScreen = ({ picking, styles }) => {
+  const [query, setQuery] = useState('')
+  const info = picking.notFound
+  const results = useMemo(() => searchGroups(picking.board.groups, query).slice(0, 6), [picking.board.groups, query])
+  if (!info) return null
+  const known = info.reason === 'not_in_list'
+  const canLink = !known && /^\d{8,14}$/.test(info.code)
+
+  return (
+    <ScrollView contentContainerStyle={styles.centerWrap}>
+      <View accessibilityRole="alert" style={styles.alertCard}>
+        <Text style={styles.alertTitle}>{known ? pt('notInList') : pt('unknownCode')}</Text>
+        <Text style={styles.alertText}>
+          {known && info.product?.name ? `${info.product.name} (${info.code}) ` : `${info.code} `}
+          {pt('notInListText')}
+        </Text>
+        <Text style={styles.alertHint}>{known ? pt('notInListHint') : pt('unknownCodeHint')}</Text>
+        <Text style={styles.fieldLabel}>{pt('searchLabel')}</Text>
+        <TextInput
+          accessibilityLabel={pt('searchLabel')}
+          placeholder={pt('searchPlaceholder')}
+          value={query}
+          onFocus={picking.holdAutoClose}
+          onChangeText={text => {
+            picking.holdAutoClose()
+            setQuery(text)
+          }}
+          onSubmitEditing={() => {
+            // A scan typed into the search field is a new scan.
+            if (/^\d{8,}$/.test(query.trim())) picking.handleScan(query)
+          }}
+          style={styles.searchInput}
+        />
+        {results.map(group => (
+          <View key={group.key} style={styles.resultRow}>
+            <View style={styles.rowInfo}>
+              <Text style={styles.doneName}>{group.name}</Text>
+              <Text style={styles.meta}>
+                {[group.variations?.map(v => v.value).join(' · '), `${pt('sku')} ${group.sku || '—'}`].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => picking.linkAndOpen(group)} style={styles.secondaryButton}>
+              <Text style={styles.secondaryButtonText}>{canLink ? pt('linkCode') : pt('open')}</Text>
+            </Pressable>
+          </View>
+        ))}
+        <Text style={styles.alertHint}>{pt('autoClose')}</Text>
+        <Pressable accessibilityRole="button" onPress={picking.backToList} style={[styles.secondaryButton, { alignSelf: 'flex-start' }]}>
+          <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  )
+}
+
+const PickingDisplay = ({ display }) => {
+  const { ppcColors, currentCompany } = useDisplayTheme()
+  const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
+  const deviceStore = useStore('device')
+  const currentDevice = deviceStore?.getters?.item
+  const picking = usePicking({
+    companyId: currentCompany?.id,
+    deviceId: currentDevice?.device || currentDevice?.id,
+  })
+  const productIds = useMemo(() => picking.board.groups.map(group => group.product_id), [picking.board.groups])
+  const coverUrls = useProductCoverUrls(productIds)
+  const { totals } = picking.board
+
+  return (
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <View style={styles.headerTitleWrap}>
+          <Text accessibilityRole="header" style={styles.headerTitle}>{display?.display || pt('title')}</Text>
+          <Text style={styles.headerSubtitle}>{pt('subtitle')}</Text>
+        </View>
+        <View style={styles.pill}>
+          <Text style={styles.pillText}>
+            {`${totals.pendingGroups} ${pt('toPick')} · ${formatQuantity(totals.pendingUnits)} ${pt('units')}`}
+          </Text>
+        </View>
+        <View style={[styles.pill, styles.pillSuccess]}>
+          <Text style={[styles.pillText, styles.pillSuccessText]}>{`${totals.pickedGroups} ${pt('picked')}`}</Text>
+        </View>
+        <View style={[styles.pill, styles.pillNeutral]}>
+          <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
+        </View>
+      </View>
+      {picking.loadError ? <Text style={styles.errorText}>{pt('loadError')}</Text> : null}
+
+      {picking.screen === 'list' ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
+      {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
+      {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
+      {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}
+
+      {picking.message ? (
+        <View accessibilityRole="alert" style={[styles.toast, picking.message.tone === 'danger' && styles.toastDanger]}>
+          <Text style={styles.toastText}>{picking.message.text}</Text>
+        </View>
+      ) : null}
+    </SafeAreaView>
+  )
+}
+
+export default PickingDisplay

@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import { StyleSheet } from 'react-native'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
-import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
+import { tint, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 
-const createMarketplaceStyles = (ppcColors, brandColors) =>
+const createMarketplaceStyles = ppcColors =>
   StyleSheet.create({
     printButton: {
       minHeight: 40,
@@ -17,7 +16,7 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       alignSelf: 'stretch',
     },
     printButtonText: {
-      color: brandColors.white,
+      color: ppcColors.onAccent,
       fontWeight: '700',
       fontSize: 14,
     },
@@ -28,7 +27,7 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
     printPanel: {
       borderRadius: 12,
       borderWidth: 2,
-      borderColor: withOpacity(ppcColors.accent, 0.5),
+      borderColor: tint(ppcColors.accent, 0.5),
       backgroundColor: ppcColors.cardBg,
       padding: 16,
       flexDirection: 'row',
@@ -75,7 +74,7 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       fontSize: 14,
     },
     optionTextActive: {
-      color: brandColors.white,
+      color: ppcColors.onAccent,
       fontWeight: '700',
     },
     actionsRow: {
@@ -107,7 +106,7 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       backgroundColor: ppcColors.border,
     },
     primaryButtonText: {
-      color: brandColors.white,
+      color: ppcColors.onAccent,
       fontWeight: '700',
       fontSize: 14,
     },
@@ -115,14 +114,14 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       flexBasis: '100%',
       borderRadius: 8,
       padding: 10,
-      backgroundColor: withOpacity(brandColors.success, 0.12),
+      backgroundColor: tint(ppcColors.success, 0.12),
     },
     statusText: {
-      color: brandColors.success,
+      color: ppcColors.success,
       fontSize: 14,
     },
     statusBoxError: {
-      backgroundColor: withOpacity(brandColors.warning, 0.14),
+      backgroundColor: tint(ppcColors.warning, 0.14),
     },
     statusTextError: {
       color: ppcColors.textPrimary,
@@ -133,19 +132,19 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      backgroundColor: withOpacity(brandColors.warning, 0.14),
+      backgroundColor: tint(ppcColors.warning, 0.14),
     },
     alertText: {
       flex: 1,
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
-    cameraContainer: { flex: 1, backgroundColor: '#0F172A', padding: 16, gap: 12 },
-    cameraTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '700', textAlign: 'center' },
-    cameraFrame: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000000', justifyContent: 'center' },
-    cameraMessage: { color: '#F8FAFC', fontSize: 15, textAlign: 'center', padding: 16 },
-    cameraCloseButton: { minHeight: 48, borderRadius: 10, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
-    cameraCloseText: { color: '#0F172A', fontSize: 16, fontWeight: '700' },
+    cameraContainer: { flex: 1, backgroundColor: ppcColors.appBg, padding: 16, gap: 12 },
+    cameraTitle: { color: ppcColors.textPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+    cameraFrame: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: ppcColors.cardBg, justifyContent: 'center' },
+    cameraMessage: { color: ppcColors.textPrimary, fontSize: 15, textAlign: 'center', padding: 16 },
+    cameraCloseButton: { minHeight: 48, borderRadius: 10, backgroundColor: ppcColors.accent, alignItems: 'center', justifyContent: 'center' },
+    cameraCloseText: { color: ppcColors.onAccent, fontSize: 16, fontWeight: '700' },
     linkText: {
       color: ppcColors.accent,
       fontSize: 13,
@@ -154,18 +153,18 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
     },
     alertBoxDanger: {
       borderWidth: 2,
-      borderColor: brandColors.error || '#DC2626',
-      backgroundColor: withOpacity(brandColors.error || '#DC2626', 0.12),
+      borderColor: ppcColors.danger,
+      backgroundColor: tint(ppcColors.danger, 0.12),
     },
     alertTextDanger: {
       fontSize: 18,
       fontWeight: '700',
-      color: brandColors.error || '#DC2626',
+      color: ppcColors.danger,
     },
     packPanel: {
       borderRadius: 14,
       borderWidth: 3,
-      borderColor: brandColors.success,
+      borderColor: ppcColors.success,
       backgroundColor: ppcColors.cardBg,
       padding: 20,
       gap: 16,
@@ -180,7 +179,7 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
     packHeaderTitle: {
       fontSize: 14,
       fontWeight: '700',
-      color: brandColors.success,
+      color: ppcColors.success,
     },
     packHeaderProgress: {
       fontSize: 14,
@@ -233,25 +232,25 @@ const createMarketplaceStyles = (ppcColors, brandColors) =>
       borderRadius: 10,
       paddingHorizontal: 14,
       paddingVertical: 12,
-      backgroundColor: withOpacity(brandColors.success, 0.12),
+      backgroundColor: tint(ppcColors.success, 0.12),
     },
     packInstructionText: {
       flex: 1,
       minWidth: 240,
       fontSize: 16,
       fontWeight: '600',
-      color: brandColors.success,
+      color: ppcColors.success,
     },
   })
 
 export const useMarketplaceStyles = () => {
-  const { ppcColors, brandColors } = useDisplayTheme()
+  const { ppcColors } = useDisplayTheme()
   const styles = useMemo(
-    () => createMarketplaceStyles(ppcColors, brandColors),
-    [brandColors, ppcColors],
+    () => createMarketplaceStyles(ppcColors),
+    [ppcColors],
   )
 
-  return { styles, brandColors }
+  return { styles, ppcColors }
 }
 
 export default createMarketplaceStyles

@@ -25,8 +25,7 @@ import OrderHeader, {
 } from '@controleonline/ui-orders/src/react/components/OrderHeader'
 import OrderProducts from '@controleonline/ui-orders/src/react/components/OrderProducts'
 import OrderStackedTopBar from '@controleonline/ui-orders/src/react/pages/orders/sales/components/OrderStackedTopBar'
-import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
-import { withOpacity } from '@controleonline/ui-layout/src/styles/branding'
+import { tint, useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 import { normalizeEntityId } from '@controleonline/ui-common/src/react/utils/paymentDevices'
 import {
   DEFAULT_DATE_FILTER_KEY,
@@ -80,9 +79,12 @@ import {
 import OperationalInsightsDock from './OperationalInsightsDock'
 import useMarketplaceShipments from './marketplace/useMarketplaceShipments'
 import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrintPanel'
-import MarketplaceShipmentsPanels from './marketplace/MarketplaceShipmentsPanels'
+import MarketplaceShipmentsPanels, { MarketplacePrintPanel } from './marketplace/MarketplaceShipmentsPanels'
+import ProductConferenceStage from './marketplace/ProductConferenceStage'
+import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
 import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
+import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
 const { isDisplayVisibleOrder } = require('./orderVisibility')
 
@@ -142,8 +144,8 @@ const getStatusVisual = (order, ppcColors) => {
   return {
     label: statusPresentation.labelUpper,
     textColor: statusPresentation.color,
-    borderColor: withOpacity(statusPresentation.color, 0.42),
-    bgColor: withOpacity(statusPresentation.color, 0.12),
+    borderColor: tint(statusPresentation.color, 0.42),
+    bgColor: tint(statusPresentation.color, 0.12),
   }
 }
 
@@ -268,10 +270,17 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     [display],
   )
   const tvMode = Boolean(isTvDisplay) || isTrackingDisplayType(currentDisplayType)
+  const { item: currentDeviceConfig } = useStore('device_config').getters
   const marketplaceShipments = useMarketplaceShipments({
     companyId: currentCompany?.id,
     enabled: !tvMode && isFocused,
+    labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
   })
+  // Companies with Mercado Livre see the shipping conference by products only (ui-ppc#43).
+  const productConferenceMode = useMercadoLivreConnected(
+    currentCompany?.id,
+    !tvMode && isConferenceDisplayType(currentDisplayType),
+  )
 
   const effectiveWidth = useMemo(() => {
     const screenWidth = Number(Dimensions.get('screen')?.width || 0)
@@ -956,6 +965,21 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
         />
       ) : null}
 
+      {productConferenceMode ? (
+        <>
+          <MarketplacePrintPanel shipments={marketplaceShipments} />
+          <ProductConferenceStage
+            shipments={marketplaceShipments}
+            actions={(
+              <>
+                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+              </>
+            )}
+          />
+        </>
+      ) : (
+      <>
       {!tvMode && (
         <>
           <View style={styles.filtersCard}>
@@ -1081,6 +1105,8 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           refreshState={refreshDebug}
           websocketStatus={websocketStatus}
         />
+      )}
+      </>
       )}
     </SafeAreaView>
   )
