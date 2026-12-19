@@ -1,7 +1,7 @@
 {
   "version": "1.0.75",
-  "rc": 1,
-  "branch": "rc/1.0.75-rc.1",
+  "rc": 2,
+  "branch": "rc/1.0.75-rc.2",
   "baseMaster": "a916f2bcc3a9a8ba641a3d58bf5b492f42c38544",
   "baseTag": "v1.0.73",
   "tasks": [
@@ -13,6 +13,6 @@
     "ControleOnline/ui-ppc": "65a42c0b4bba3ad4100c61e607456ebeeab92905"
   },
   "validation": {
-    "rc1": "Configuracao do display depositos x canais sim/nao (#55, queue#24): DisplayForm, display_id na separacao, filtro na conferencia, testes puros. PR #56 mergeado em dev, source-policy verde."
+    "rc2": "Bump package.json 1.0.75 para publicar no npm o conteudo da rc.1 (#55)."
   }
 }
