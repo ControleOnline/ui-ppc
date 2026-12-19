@@ -24,7 +24,7 @@ const EMPTY_BOARD = { groups: [], totals: { pendingGroups: 0, pendingUnits: 0, p
  * warnings. Screens: 'list' | 'product' | 'choose' | 'notFound'. The scanner works without focus (the
  * window listener); inside the quantity field a typed burst of 8+ digits counts as a scan as well.
  */
-const usePicking = ({ companyId, deviceId }) => {
+const usePicking = ({ companyId, deviceId, displayId }) => {
   const [board, setBoard] = useState(EMPTY_BOARD)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -42,7 +42,7 @@ const usePicking = ({ companyId, deviceId }) => {
   const reload = useCallback(async () => {
     if (!companyId) return
     try {
-      setBoard(normalizeBoard(await fetchPickingBoard(companyId)))
+      setBoard(normalizeBoard(await fetchPickingBoard(companyId, displayId)))
       setLoadError(false)
     } catch {
       setLoadError(true)
@@ -103,7 +103,7 @@ const usePicking = ({ companyId, deviceId }) => {
     if (!code || !companyId) return
     queueRef.current = queueRef.current.then(async () => {
       try {
-        const result = await scanPickingCode(companyId, code)
+        const result = await scanPickingCode(companyId, code, displayId)
         if (result?.found && result.group) {
           openGroup(result.group)
         } else if (result?.found && Array.isArray(result.choices) && result.choices.length) {
@@ -134,6 +134,7 @@ const usePicking = ({ companyId, deviceId }) => {
         quantity: amount,
         idempotencyKey: newIdempotencyKey(),
         device: deviceId ? String(deviceId) : undefined,
+        displayId,
       })
       const group = result?.group || current
       toast(group.complete
@@ -178,7 +179,7 @@ const usePicking = ({ companyId, deviceId }) => {
     const code = notFound?.code
     if (code && notFound?.reason === 'unknown_code' && /^\d{8,14}$/.test(code)) {
       try {
-        const result = await learnPickingBarcode(companyId, { key: group.key, code })
+        const result = await learnPickingBarcode(companyId, { key: group.key, code, displayId })
         openGroup(result?.group || group)
         reload()
         return
