@@ -320,6 +320,7 @@ const PickingDisplay = ({ display }) => {
   const picking = usePicking({
     companyId: currentCompany?.id,
     deviceId: currentDevice?.device || currentDevice?.id,
+    displayId: display?.id,
   })
   const productIds = useMemo(() => picking.board.groups.map(group => group.product_id), [picking.board.groups])
   const coverUrls = useProductCoverUrls(productIds)
