@@ -1,15 +1,18 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useStore } from '@store';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme';
 import { useMessage } from '@controleonline/ui-common/src/react/components/MessageService';
 import {
+  DISPLAY_TYPE_CONFERENCE,
   DISPLAY_TYPE_OPTIONS,
+  DISPLAY_TYPE_PICKING,
   DISPLAY_TYPE_PRODUCTION,
   isProductionDisplayType,
   normalizeDisplayType,
 } from '@controleonline/ui-ppc/src/react/utils/displayTypes';
+import { fetchDisplayRouting, saveDisplayRouting } from './displayRoutingApi';
 import createStyles from './DisplayForm.styles';
 import {
   QUEUE_IDENTIFICATION_OPTIONS,
@@ -50,6 +53,35 @@ export default function DisplayForm() {
     initialPresentation.showGroupNames,
   );
   const [saving, setSaving] = useState(false);
+  // Warehouse x display x integration matrix (ui-ppc#55): channels and
+  // warehouses that go to this display's picking/conference.
+  const [routing, setRouting] = useState(null);
+  const routingApplies = type === DISPLAY_TYPE_PICKING || type === DISPLAY_TYPE_CONFERENCE;
+  useEffect(() => {
+    if (!routingApplies || !currentCompany?.id) return undefined;
+    let cancelled = false;
+    fetchDisplayRouting(currentCompany.id, display?.id)
+      .then(matrix => {
+        if (!cancelled) setRouting(matrix);
+      })
+      .catch(() => {
+        if (!cancelled) setRouting(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [routingApplies, currentCompany?.id, display?.id]);
+  const toggleRouting = useCallback((section, key) => {
+    setRouting(current => {
+      if (!current) return current;
+      const entries = current[section].map(entry =>
+        (section === 'channels' ? entry.key === key : entry.id === key)
+          ? { ...entry, enabled: !entry.enabled }
+          : entry,
+      );
+      return { ...current, [section]: entries };
+    });
+  }, []);
   const [formError, setFormError] = useState('');
 
   const showErrorToast = useCallback(
@@ -162,6 +194,16 @@ export default function DisplayForm() {
         showGroupNames,
         company: `/people/${currentCompany.id}`,
       });
+
+      if (routingApplies && routing) {
+        try {
+          await saveDisplayRouting(currentCompany.id, getId(savedDisplay), routing);
+        } catch {
+          showWarningToast(
+            'Display salvo, mas a configuração de depósitos/canais não foi gravada. Tente novamente.',
+          );
+        }
+      }
 
       if (!display?.id && isProductionDisplayType(type)) {
         try {
@@ -308,6 +350,40 @@ export default function DisplayForm() {
                 >
                   <Text style={showGroupNames === option.value ? styles.typeTextSelected : styles.typeText}>
                     {option.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {routingApplies && routing && (
+          <View>
+            <Text style={styles.label}>Integrações neste display</Text>
+            <View style={styles.typesWrapper}>
+              {routing.channels.map(channel => (
+                <Pressable
+                  key={channel.key}
+                  style={[styles.typeButton, channel.enabled && styles.typeButtonSelected]}
+                  onPress={() => toggleRouting('channels', channel.key)}
+                >
+                  <Text style={channel.enabled ? styles.typeTextSelected : styles.typeText}>
+                    {channel.label}: {channel.enabled ? 'sim' : 'não'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={styles.label}>Depósitos que vão para separação/conferência</Text>
+            <View style={styles.typesWrapper}>
+              {routing.inventories.map(inventory => (
+                <Pressable
+                  key={String(inventory.id)}
+                  style={[styles.typeButton, inventory.enabled && styles.typeButtonSelected]}
+                  onPress={() => toggleRouting('inventories', inventory.id)}
+                >
+                  <Text style={inventory.enabled ? styles.typeTextSelected : styles.typeText}>
+                    {inventory.name}: {inventory.enabled ? 'sim' : 'não'}
                   </Text>
                 </Pressable>
               ))}
