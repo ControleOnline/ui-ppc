@@ -10,6 +10,7 @@ import {
 import RoutingSwitchList from './RoutingSwitchList'
 import RoutingFineTune from './RoutingFineTune'
 import createRoutingStyles from './DisplayRoutingSection.styles'
+import {routingText} from './routingTexts'
 
 const WIDE_BREAKPOINT = 720
 
@@ -28,17 +29,17 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
 
   const header = (isDefault = false) => (
     <View style={styles.headerRow}>
-      <Text style={styles.title}>Roteamento de pedidos</Text>
+      <Text style={styles.title}>{routingText('title')}</Text>
       {isDefault && (
         <View style={styles.tag}>
-          <Text style={styles.tagText}>Padrão</Text>
+          <Text style={styles.tagText}>{routingText('defaultTag')}</Text>
         </View>
       )}
       <Pressable
         style={styles.helpButton}
         onPress={() => setHelpOpen(open => !open)}
         accessibilityRole="button"
-        accessibilityLabel="Ajuda sobre roteamento de pedidos"
+        accessibilityLabel={routingText('helpLabel')}
         accessibilityState={{expanded: helpOpen}}
       >
         <Text style={styles.helpButtonText}>?</Text>
@@ -48,18 +49,14 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
 
   const help = helpOpen && (
     <View style={styles.helpBox}>
-      <Text style={styles.helpText}>
-        Um item aparece neste display quando o canal do pedido e o depósito do item estão em Sim.
-      </Text>
-      <Text style={styles.helpText}>
-        Depósitos Full começam em Não porque o próprio marketplace separa e envia esses pedidos.
-      </Text>
+      <Text style={styles.helpText}>{routingText('helpMatch')}</Text>
+      <Text style={styles.helpText}>{routingText('helpFull')}</Text>
     </View>
   )
 
   if (status === 'loading') {
     return (
-      <View style={styles.card} accessibilityLabel="Carregando roteamento">
+      <View style={styles.card} accessibilityLabel={routingText('loading')}>
         {header()}
         {[0, 1, 2].map(index => (
           <View key={index} style={styles.skeleton} />
@@ -72,9 +69,9 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
     return (
       <View style={styles.card}>
         {header()}
-        <Text style={styles.stateText}>Não foi possível carregar o roteamento deste display.</Text>
+        <Text style={styles.stateText}>{routingText('loadError')}</Text>
         <Pressable style={styles.linkButton} onPress={retry} accessibilityRole="button">
-          <Text style={styles.linkText}>Tentar novamente</Text>
+          <Text style={styles.linkText}>{routingText('retry')}</Text>
         </Pressable>
       </View>
     )
@@ -86,7 +83,7 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
   const warehouseEntries = matrix.inventories.map(inventory => ({
     id: inventory.id,
     label: inventory.name,
-    hint: inventory.fulfillment ? 'Full' : '',
+    hint: inventory.fulfillment ? routingText('fullHint') : '',
     enabled: inventory.enabled,
   }))
 
@@ -94,37 +91,32 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
     <View style={styles.card}>
       {header(isDefault)}
       {help}
-      <Text style={styles.summary}>
-        Este display recebe pedidos de {summary.channelsOn} de {summary.channelsTotal} canais, de{' '}
-        {summary.inventoriesOn} de {summary.inventoriesTotal} depósitos.
-      </Text>
+      <Text style={styles.summary}>{routingText('summary', summary)}</Text>
       {summary.empty && (
-        <Text style={styles.warning}>
-          Nenhum pedido aparecerá neste display. Ligue ao menos um canal e um depósito para salvar.
-        </Text>
+        <Text style={styles.warning}>{routingText('emptyWarning')}</Text>
       )}
 
       <View style={styles.columns}>
         <RoutingSwitchList
-          title="Canais de venda"
+          title={routingText('channels')}
           entries={channelEntries}
           onToggle={key => setMatrix(current => toggleRoutingEntry(current, 'channels', key))}
           styles={styles}
         />
         {warehouseEntries.length > 0 ? (
           <RoutingSwitchList
-            title="Depósitos"
+            title={routingText('warehouses')}
             entries={warehouseEntries}
             onToggle={id => setMatrix(current => toggleRoutingEntry(current, 'inventories', id))}
             styles={styles}
           />
         ) : (
           <View style={styles.list}>
-            <Text style={styles.listTitle}>Depósitos</Text>
-            <Text style={styles.stateText}>Nenhum depósito cadastrado para esta empresa.</Text>
+            <Text style={styles.listTitle}>{routingText('warehouses')}</Text>
+            <Text style={styles.stateText}>{routingText('noWarehouses')}</Text>
             {!!onCreateWarehouse && (
               <Pressable style={styles.linkButton} onPress={onCreateWarehouse} accessibilityRole="button">
-                <Text style={styles.linkText}>Cadastrar depósito</Text>
+                <Text style={styles.linkText}>{routingText('createWarehouse')}</Text>
               </Pressable>
             )}
           </View>
@@ -135,7 +127,7 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
         <View style={styles.actionsRow}>
           {confirmRestore ? (
             <>
-              <Text style={styles.confirmText}>Voltar ao padrão?</Text>
+              <Text style={styles.confirmText}>{routingText('restoreQuestion')}</Text>
               <Pressable
                 style={styles.linkButton}
                 accessibilityRole="button"
@@ -144,15 +136,15 @@ export default function DisplayRoutingSection({routing, ppcColors, onCreateWareh
                   setConfirmRestore(false)
                 }}
               >
-                <Text style={styles.linkText}>Sim, restaurar</Text>
+                <Text style={styles.linkText}>{routingText('restoreConfirm')}</Text>
               </Pressable>
               <Pressable style={styles.linkButton} accessibilityRole="button" onPress={() => setConfirmRestore(false)}>
-                <Text style={styles.linkText}>Cancelar</Text>
+                <Text style={styles.linkText}>{routingText('cancel')}</Text>
               </Pressable>
             </>
           ) : (
             <Pressable style={styles.linkButton} accessibilityRole="button" onPress={() => setConfirmRestore(true)}>
-              <Text style={styles.linkText}>Restaurar padrão</Text>
+              <Text style={styles.linkText}>{routingText('restoreDefault')}</Text>
             </Pressable>
           )}
         </View>
