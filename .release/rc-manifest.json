@@ -1,18 +1,26 @@
 {
-  "version": "1.0.75",
-  "rc": 2,
-  "branch": "rc/1.0.75-rc.2",
-  "baseMaster": "a916f2bcc3a9a8ba641a3d58bf5b492f42c38544",
-  "baseTag": "v1.0.73",
+  "version": "1.0.77",
+  "rc": 1,
+  "branch": "rc/1.0.77-rc.1",
+  "baseMaster": "f99bd7e7463ccc4bff0f8bc2093a3c0946842d4b",
+  "baseTag": "v1.0.76",
   "tasks": [
-    55
+    53
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "65a42c0b4bba3ad4100c61e607456ebeeab92905"
+    "ControleOnline/ui-ppc": "986d76a242a30aca2b4104854316a8f396d0673f"
   },
+  "integration": [
+    {
+      "task": 53,
+      "branch": "task-53",
+      "sha": "986d76a242a30aca2b4104854316a8f396d0673f",
+      "mergeSha": "ec54e75e0fbb7d323e8738291a843183ef5e0883"
+    }
+  ],
   "validation": {
-    "rc2": "Bump package.json 1.0.75 para publicar no npm o conteudo da rc.1 (#55)."
+    "rc1": "package.json 1.0.77: v1.0.76 tag already exists off-master (bump push did not land), so the RC skips to 1.0.77."
   }
 }
