@@ -51,6 +51,8 @@ import {
 import { resolveOrdersTopCounterValue } from './ordersTopCounter'
 import createStyles from './index.styles'
 import { resolveDisplayPresentation } from '@controleonline/ui-ppc/src/react/utils/displayPresentation'
+import { orderMatchesRouting } from '../displayRouting'
+import { fetchDisplayRouting } from '../displayRoutingApi'
 import useBrowserVisibilityRefresh from '@controleonline/ui-ppc/src/react/utils/useBrowserVisibilityRefresh'
 import DisplayDeliveryMap from './DisplayDeliveryMap'
 import DisplayConferenceAutoPrintDispatcher from './DisplayConferenceAutoPrintDispatcher'
@@ -409,6 +411,22 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     })
   }, [])
 
+  // Warehouse x display x integration matrix (ui-ppc#55): loaded once per
+  // display/company; a failed load keeps every order visible.
+  const routingMatrixRef = useRef(null)
+  const routingMatrixKeyRef = useRef('')
+  const loadRoutingMatrix = useCallback(async () => {
+    const key = `${currentCompany?.id || ''}:${displayId || ''}`
+    if (routingMatrixKeyRef.current === key) return routingMatrixRef.current
+    routingMatrixKeyRef.current = key
+    try {
+      routingMatrixRef.current = await fetchDisplayRouting(currentCompany.id, displayId)
+    } catch {
+      routingMatrixRef.current = null
+    }
+    return routingMatrixRef.current
+  }, [currentCompany?.id, displayId])
+
   const loadOrdersPage = useCallback(async (page = 1, source = 'manual', detail = '') => {
     if (!displayId || !currentCompany?.id) return []
 
@@ -446,7 +464,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
         return []
       }
 
-      const pageItems = extractCollectionItems(response)
+      const routingMatrix = await loadRoutingMatrix()
+      const pageItems = extractCollectionItems(response).filter(order =>
+        orderMatchesRouting(order, routingMatrix),
+      )
       const totalItems = extractCollectionTotalItems(response)
       const nextPages = mergeOrdersPage(ordersPagesRef.current, targetPage, pageItems)
 
@@ -475,6 +496,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     customDateRange,
     currentCompany?.id,
     displayId,
+    loadRoutingMatrix,
     noteRefresh,
     dateFilterKey,
     statusFilter,

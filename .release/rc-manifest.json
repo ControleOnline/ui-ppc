@@ -1,16 +1,18 @@
 {
-  "version": "1.0.73",
-  "rc": 1,
-  "branch": "rc/1.0.73-rc.1",
-  "baseMaster": "cc93609e596c209bfb976c52713c7fd53020f3f5",
-  "baseTag": "v1.0.71",
+  "version": "1.0.75",
+  "rc": 2,
+  "branch": "rc/1.0.75-rc.2",
+  "baseMaster": "a916f2bcc3a9a8ba641a3d58bf5b492f42c38544",
+  "baseTag": "v1.0.73",
   "tasks": [
-    49
+    55
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "014291b8080bd78f53de653a44c7c9920f5248a5"
+    "ControleOnline/ui-ppc": "65a42c0b4bba3ad4100c61e607456ebeeab92905"
   },
-  "validation": "#49: tema único do PPC. 123 testes passaram; pcpQueueFlow.helpers.test.js não carrega por import errado já existente. Conferência renderizada com os temas Jagunços e Controle Online, em claro e escuro."
+  "validation": {
+    "rc2": "Bump package.json 1.0.75 para publicar no npm o conteudo da rc.1 (#55)."
+  }
 }
