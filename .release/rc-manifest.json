@@ -1,11 +1,12 @@
 {
-  "version": "1.0.77",
+  "version": "1.0.79",
   "rc": 1,
-  "branch": "rc/1.0.77-rc.1",
-  "baseMaster": "f99bd7e7463ccc4bff0f8bc2093a3c0946842d4b",
-  "baseTag": "v1.0.76",
+  "branch": "rc/1.0.79-rc.1",
+  "baseMaster": "48cd9019f27edb9c9af5e174761cdd4756054ea7",
+  "baseTag": "v1.0.78",
   "tasks": [
-    53
+    53,
+    55
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
@@ -21,6 +22,6 @@
     }
   ],
   "validation": {
-    "rc1": "package.json 1.0.77: v1.0.76 tag already exists off-master (bump push did not land), so the RC skips to 1.0.77."
+    "rc1": "Merge dev/tag v1.0.77 (#55 roteamento, ja distribuida npm 1.0.77) na master publicada (#53, PR #66) sem regressao; 1.0.78 saiu da master sem #55, por isso 1.0.79 a partir do merge. Ordem Luiz 20/12 10:20-10:21."
   }
 }
