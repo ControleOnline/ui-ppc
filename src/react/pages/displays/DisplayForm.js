@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useStore } from '@store';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -12,7 +12,9 @@ import {
   isProductionDisplayType,
   normalizeDisplayType,
 } from '@controleonline/ui-ppc/src/react/utils/displayTypes';
-import { fetchDisplayRouting, saveDisplayRouting } from './displayRoutingApi';
+import { routingSummary } from './displayRouting';
+import useDisplayRouting from './routing/useDisplayRouting';
+import DisplayRoutingSection from './routing/DisplayRoutingSection';
 import createStyles from './DisplayForm.styles';
 import {
   QUEUE_IDENTIFICATION_OPTIONS,
@@ -53,41 +55,37 @@ export default function DisplayForm() {
     initialPresentation.showGroupNames,
   );
   const [saving, setSaving] = useState(false);
+  // Id of a display created in this session: a retry after a routing save
+  // failure must update it instead of creating a duplicate.
+  const [savedDisplayId, setSavedDisplayId] = useState(display?.id || null);
   // Warehouse x display x integration matrix (ui-ppc#55): channels and
   // warehouses that go to this display's picking/conference.
-  const [routing, setRouting] = useState(null);
   const routingApplies = type === DISPLAY_TYPE_PICKING || type === DISPLAY_TYPE_CONFERENCE;
-  useEffect(() => {
-    if (!routingApplies || !currentCompany?.id) return undefined;
-    let cancelled = false;
-    fetchDisplayRouting(currentCompany.id, display?.id)
-      .then(matrix => {
-        if (!cancelled) setRouting(matrix);
-      })
-      .catch(() => {
-        if (!cancelled) setRouting(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [routingApplies, currentCompany?.id, display?.id]);
-  const toggleRouting = useCallback((section, key) => {
-    setRouting(current => {
-      if (!current) return current;
-      const entries = current[section].map(entry =>
-        (section === 'channels' ? entry.key === key : entry.id === key)
-          ? { ...entry, enabled: !entry.enabled }
-          : entry,
-      );
-      return { ...current, [section]: entries };
-    });
-  }, []);
+  const routing = useDisplayRouting({
+    enabled: routingApplies,
+    providerId: currentCompany?.id,
+    displayId: display?.id,
+  });
+  const routingBlocked = routing.active && routingSummary(routing.matrix).empty;
   const [formError, setFormError] = useState('');
 
   const showErrorToast = useCallback(
     (message) => {
       if (typeof messageApi?.showError === 'function') {
         messageApi.showError(message);
+        return;
+      }
+      if (typeof messageApi?.showToast === 'function') {
+        messageApi.showToast(message, { position: 'top', offsetTop: 86 });
+      }
+    },
+    [messageApi],
+  );
+
+  const showSuccessToast = useCallback(
+    (message) => {
+      if (typeof messageApi?.showSuccess === 'function') {
+        messageApi.showSuccess(message);
         return;
       }
       if (typeof messageApi?.showToast === 'function') {
@@ -181,11 +179,16 @@ export default function DisplayForm() {
       return;
     }
 
+    if (routingBlocked) {
+      setFormError('Ligue ao menos um canal e um depósito no roteamento de pedidos.');
+      return;
+    }
+
     setFormError('');
     setSaving(true);
     try {
       const savedDisplay = await displaysStore.actions.save({
-        id: display?.id,
+        id: savedDisplayId || undefined,
         display: displayValue.trim(),
         displayType: type,
         queueIdentificationMode,
@@ -195,17 +198,11 @@ export default function DisplayForm() {
         company: `/people/${currentCompany.id}`,
       });
 
-      if (routingApplies && routing) {
-        try {
-          await saveDisplayRouting(currentCompany.id, getId(savedDisplay), routing);
-        } catch {
-          showWarningToast(
-            'Display salvo, mas a configuração de depósitos/canais não foi gravada. Tente novamente.',
-          );
-        }
-      }
+      const newDisplayId = getId(savedDisplay) || savedDisplayId;
+      const createdNow = !savedDisplayId;
+      setSavedDisplayId(newDisplayId);
 
-      if (!display?.id && isProductionDisplayType(type)) {
+      if (createdNow && isProductionDisplayType(type)) {
         try {
           await ensureProductQueueLink(savedDisplay);
         } catch {
@@ -213,6 +210,20 @@ export default function DisplayForm() {
             'Display criado, mas a fila nao foi vinculada automaticamente. Tente novamente.',
           );
         }
+      }
+
+      if (routing.active) {
+        try {
+          await routing.save(newDisplayId);
+        } catch {
+          // Stay on the screen with the choices preserved (prototype state
+          // "Falha ao salvar"); the next tap updates the same display.
+          const message = 'Display salvo, mas o roteamento de pedidos não foi gravado. Suas escolhas foram mantidas; tente salvar de novo.';
+          setFormError(message);
+          showErrorToast(message);
+          return;
+        }
+        showSuccessToast('Configuração salva. O display já usa as novas regras.');
       }
 
       navigation.goBack();
@@ -225,12 +236,15 @@ export default function DisplayForm() {
     }
   }, [
     currentCompany,
-    display,
     displayValue,
     displaysStore.actions,
     ensureProductQueueLink,
     navigation,
+    routing,
+    routingBlocked,
+    savedDisplayId,
     showErrorToast,
+    showSuccessToast,
     showWarningToast,
     queueIdentificationMode,
     showUnitQuantity,
@@ -357,51 +371,42 @@ export default function DisplayForm() {
           </View>
         )}
 
-        {routingApplies && routing && (
-          <View>
-            <Text style={styles.label}>Integrações neste display</Text>
-            <View style={styles.typesWrapper}>
-              {routing.channels.map(channel => (
-                <Pressable
-                  key={channel.key}
-                  style={[styles.typeButton, channel.enabled && styles.typeButtonSelected]}
-                  onPress={() => toggleRouting('channels', channel.key)}
-                >
-                  <Text style={channel.enabled ? styles.typeTextSelected : styles.typeText}>
-                    {channel.label}: {channel.enabled ? 'sim' : 'não'}
-                  </Text>
-                </Pressable>
-              ))}
+        {routingApplies ? (
+          <DisplayRoutingSection
+            routing={routing}
+            ppcColors={ppcColors}
+            onCreateWarehouse={() => navigation.navigate('InventoriesPage', { store: 'inventories' })}
+          />
+        ) : (
+          type !== DISPLAY_TYPE_PRODUCTION && (
+            <View style={styles.hintBox}>
+              <Text style={styles.hintText}>
+                Roteamento de pedidos por canal e depósito é configurado nos displays de Separação e Conferência.
+              </Text>
             </View>
-
-            <Text style={styles.label}>Depósitos que vão para separação/conferência</Text>
-            <View style={styles.typesWrapper}>
-              {routing.inventories.map(inventory => (
-                <Pressable
-                  key={String(inventory.id)}
-                  style={[styles.typeButton, inventory.enabled && styles.typeButtonSelected]}
-                  onPress={() => toggleRouting('inventories', inventory.id)}
-                >
-                  <Text style={inventory.enabled ? styles.typeTextSelected : styles.typeText}>
-                    {inventory.name}: {inventory.enabled ? 'sim' : 'não'}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+          )
         )}
 
         <Pressable
           style={[
             styles.saveButton,
-            (!displayValue?.trim() || saving) && styles.saveButtonDisabled,
+            (!displayValue?.trim() || saving || routingBlocked) && styles.saveButtonDisabled,
           ]}
           onPress={saveDisplay}
-          disabled={saving}
+          disabled={saving || routingBlocked}
+          accessibilityRole="button"
         >
           <Text style={styles.saveButtonText}>
-            {saving ? 'Salvando...' : display ? 'Atualizar' : 'Criar'}
+            {saving ? 'Salvando...' : savedDisplayId ? 'Salvar' : 'Criar'}
           </Text>
+        </Pressable>
+        <Pressable
+          style={styles.cancelButton}
+          onPress={() => navigation.goBack()}
+          disabled={saving}
+          accessibilityRole="button"
+        >
+          <Text style={styles.cancelButtonText}>Cancelar</Text>
         </Pressable>
 
         {!!formError && <Text style={styles.errorText}>{formError}</Text>}
