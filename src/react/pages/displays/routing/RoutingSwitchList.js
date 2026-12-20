@@ -1,5 +1,6 @@
 import React from 'react'
 import {Pressable, Text, View} from 'react-native'
+import {routingText} from './routingTexts'
 
 // One Sim/Não switch per entry (ui-ppc#55 prototype): text + colour, never
 // colour alone, touch target >= 44 px and an accessible "Name: Sim/Não" label.
@@ -8,7 +9,7 @@ export default function RoutingSwitchList({title, entries, onToggle, styles}) {
     <View style={styles.list}>
       <Text style={styles.listTitle}>{title}</Text>
       {entries.map(entry => {
-        const state = entry.enabled ? 'Sim' : 'Não'
+        const state = routingText(entry.enabled ? 'yes' : 'no')
         return (
           <Pressable
             key={entry.id}

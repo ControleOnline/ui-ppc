@@ -15,6 +15,7 @@ import {
 import { routingSummary } from './displayRouting';
 import useDisplayRouting from './routing/useDisplayRouting';
 import DisplayRoutingSection from './routing/DisplayRoutingSection';
+import { routingText } from './routing/routingTexts';
 import createStyles from './DisplayForm.styles';
 import {
   QUEUE_IDENTIFICATION_OPTIONS,
@@ -180,7 +181,7 @@ export default function DisplayForm() {
     }
 
     if (routingBlocked) {
-      setFormError('Ligue ao menos um canal e um depósito no roteamento de pedidos.');
+      setFormError(routingText('emptyRoutingError'));
       return;
     }
 
@@ -207,7 +208,7 @@ export default function DisplayForm() {
           await ensureProductQueueLink(savedDisplay);
         } catch {
           showWarningToast(
-            'Display criado, mas a fila nao foi vinculada automaticamente. Tente novamente.',
+            routingText('queueLinkWarning'),
           );
         }
       }
@@ -218,12 +219,12 @@ export default function DisplayForm() {
         } catch {
           // Stay on the screen with the choices preserved (prototype state
           // "Falha ao salvar"); the next tap updates the same display.
-          const message = 'Display salvo, mas o roteamento de pedidos não foi gravado. Suas escolhas foram mantidas; tente salvar de novo.';
+          const message = routingText('routingSaveError');
           setFormError(message);
           showErrorToast(message);
           return;
         }
-        showSuccessToast('Configuração salva. O display já usa as novas regras.');
+        showSuccessToast(routingText('savedSuccess'));
       }
 
       navigation.goBack();
@@ -397,7 +398,7 @@ export default function DisplayForm() {
           accessibilityRole="button"
         >
           <Text style={styles.saveButtonText}>
-            {saving ? 'Salvando...' : savedDisplayId ? 'Salvar' : 'Criar'}
+            {routingText(saving ? 'saving' : savedDisplayId ? 'save' : 'create')}
           </Text>
         </Pressable>
         <Pressable
@@ -406,7 +407,7 @@ export default function DisplayForm() {
           disabled={saving}
           accessibilityRole="button"
         >
-          <Text style={styles.cancelButtonText}>Cancelar</Text>
+          <Text style={styles.cancelButtonText}>{routingText('cancel')}</Text>
         </Pressable>
 
         {!!formError && <Text style={styles.errorText}>{formError}</Text>}

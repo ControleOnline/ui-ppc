@@ -1,6 +1,7 @@
 import React from 'react'
 import {Pressable, ScrollView, Text, View} from 'react-native'
 import {cellEnabled, isCellException} from '../displayRouting'
+import {routingText} from './routingTexts'
 
 // Rare action, collapsed by default (ui-ppc#55 prototype): warehouse x channel
 // grid for per-cell exceptions. The exact cell wins over the two gates; an
@@ -15,17 +16,15 @@ export default function RoutingFineTune({matrix, open, onToggleOpen, onToggleCel
         accessibilityRole="button"
         accessibilityState={{expanded: open}}
       >
-        <Text style={styles.linkText}>{open ? '▾' : '▸'} Ajuste fino por depósito e canal</Text>
+        <Text style={styles.linkText}>{open ? '▾' : '▸'} {routingText('fineTuneTitle')}</Text>
       </Pressable>
       {open && (
         <View>
-          <Text style={styles.helpText}>
-            Toque numa célula para criar uma exceção. Exceção vence; sem exceção, valem canal e depósito juntos.
-          </Text>
+          <Text style={styles.helpText}>{routingText('fineTuneHelp')}</Text>
           <ScrollView horizontal style={styles.gridFrame}>
             <View>
               <View style={styles.gridRow}>
-                <Text style={[styles.gridCell, styles.gridHead, styles.gridFirst]}>Depósito</Text>
+                <Text style={[styles.gridCell, styles.gridHead, styles.gridFirst]}>{routingText('warehouse')}</Text>
                 {matrix.channels.map(channel => (
                   <Text key={channel.key} style={[styles.gridCell, styles.gridHead]}>
                     {channel.label}
@@ -38,7 +37,7 @@ export default function RoutingFineTune({matrix, open, onToggleOpen, onToggleCel
                   {matrix.channels.map(channel => {
                     const on = cellEnabled(matrix, inventory.id, channel.key)
                     const exception = isCellException(matrix, inventory.id, channel.key)
-                    const state = on ? 'Sim' : 'Não'
+                    const state = routingText(on ? 'yes' : 'no')
                     return (
                       <Pressable
                         key={channel.key}
@@ -46,7 +45,7 @@ export default function RoutingFineTune({matrix, open, onToggleOpen, onToggleCel
                         onPress={() => onToggleCell(inventory.id, channel.key)}
                         accessibilityRole="switch"
                         accessibilityState={{checked: on}}
-                        accessibilityLabel={`${inventory.name} × ${channel.label}: ${state}${exception ? ' (exceção)' : ''}`}
+                        accessibilityLabel={`${inventory.name} × ${channel.label}: ${state}${exception ? ` (${routingText('exception')})` : ''}`}
                       >
                         <Text style={[styles.gridText, on && styles.gridTextOn, exception && styles.gridException]}>
                           {state}
