@@ -1,0 +1,36 @@
+name: Unit tests
+
+# Runs the ui-ppc suites that do not need the app runtime (ui-ppc#55). Suites that import
+# react-native run inside app-community, where the whole app is installed.
+on:
+  pull_request:
+    branches: [dev, staging, master]
+  push:
+    branches: [dev, staging, master, 'task-*']
+
+permissions:
+  contents: read
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Separate prefix: the module's @controleonline/* dependencies are not needed by these suites.
+      - name: Install jest toolchain
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/jest-tools"
+          cd "$RUNNER_TEMP/jest-tools"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund jest@29 babel-jest@29 @babel/core@7 @babel/preset-env@7 @babel/preset-react@7
+
+      - name: Run jest
+        env:
+          JEST_TOOLS_DIR: ${{ runner.temp }}/jest-tools
+        run: node "$JEST_TOOLS_DIR/node_modules/jest/bin/jest.js" --config scripts/jest.config.cjs --ci
