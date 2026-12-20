@@ -91,12 +91,29 @@ const createStyles = (ppcColors) =>
     },
     saveButton: {
       backgroundColor: ppcColors.accent,
+      minHeight: 44,
+      justifyContent: 'center',
       padding: 12,
       borderRadius: 12,
       alignItems: 'center',
     },
     saveButtonDisabled: {
       opacity: 0.6,
+    },
+    cancelButton: {
+      marginTop: 8,
+      minHeight: 44,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: ppcColors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancelButtonText: {
+      color: ppcColors.textPrimary,
+      fontWeight: '800',
+      fontSize: 15,
     },
     saveButtonText: {
       color: ppcColors.onAccent,
