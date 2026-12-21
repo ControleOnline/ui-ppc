@@ -1,5 +1,5 @@
 import React from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 
 import {
@@ -11,6 +11,8 @@ import {
 import { useMarketplaceStyles } from './marketplaceShipments.styles'
 import { resolveDanfeCaption, resolveWaitingCaption } from './scanAlert'
 import { conferenceText } from './conferenceTexts'
+import HeaderIconButton from '../../../../components/HeaderIconButton'
+import { scannerText } from '../../../../components/scanner/scannerTexts'
 
 const t = (type, key) => global.t?.t('display', type, key)
 
@@ -24,20 +26,18 @@ const LAYOUT_OPTIONS = [
   { key: LABEL_LAYOUT_THERMAL, labelKey: 'thermalRoll' },
 ]
 
+/** Small printer button (app-community#2057): opens the print options in a modal; badge = not printed yet. */
 export const MarketplaceLabelPrintButton = ({ shipments }) => {
-  const { styles } = useMarketplaceStyles()
   if (!shipments.canPrint) return null
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <HeaderIconButton
+      active={shipments.printPanelOpen}
+      badge={shipments.summary.unprinted}
+      icon="printer-outline"
+      label={`${scannerText('title', 'printLabels')} (${shipments.summary.unprinted})`}
       onPress={shipments.printPanelOpen ? shipments.closePrintPanel : shipments.openPrintPanel}
-      style={styles.printButton}
-    >
-      <Text style={styles.printButtonText}>
-        {`${t('button', 'printLabels')} (${shipments.summary.unprinted})`}
-      </Text>
-    </Pressable>
+    />
   )
 }
 
@@ -66,7 +66,7 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles }) => (
 )
 
 // Read-only here: the option lives in the company's Mercado Livre settings, one tap away.
-const DanfeOption = ({ printDanfe, styles }) => {
+const DanfeOption = ({ printDanfe, styles, onLeave }) => {
   const navigation = useNavigation()
   const caption = resolveDanfeCaption(printDanfe)
   if (!caption) return null
@@ -77,7 +77,10 @@ const DanfeOption = ({ printDanfe, styles }) => {
       <Text style={styles.optionText}>{caption}</Text>
       <Pressable
         accessibilityRole="link"
-        onPress={() => navigation.navigate('MarketplaceIntegrationPage', { providerKey: 'mercadolivre' })}
+        onPress={() => {
+          onLeave?.()
+          navigation.navigate('MarketplaceIntegrationPage', { providerKey: 'mercadolivre' })
+        }}
       >
         <Text style={styles.linkText}>{t('button', 'changeInMercadoLivreSettings')}</Text>
       </Pressable>
@@ -114,70 +117,77 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   const cachedCaption = resolveCachedCaption(summary.shipments)
 
   return (
-    <View style={styles.panelWrap}>
-      <View accessibilityLabel={t('title', 'shippingLabelsToday')} style={styles.printPanel}>
-        <View style={styles.printSummary}>
-          <Text style={styles.title}>{t('title', 'shippingLabelsToday')}</Text>
-          <Text style={styles.caption}>
-            {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
-          </Text>
-          {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
-          {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
-          <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text>
-        </View>
-
-        <OptionGroup
-          caption={t('label', 'whatToPrint')}
-          options={SELECTION_OPTIONS}
-          selectedKey={printOptions.selection}
-          onSelect={selection => setPrintOptions(current => ({ ...current, selection }))}
-          styles={styles}
+    <Modal animationType="fade" onRequestClose={shipments.closePrintPanel} transparent visible>
+      <View style={styles.modalBackdrop}>
+        <Pressable
+          accessibilityLabel={t('button', 'cancel')}
+          onPress={shipments.closePrintPanel}
+          style={styles.modalDismissArea}
         />
-        <OptionGroup
-          caption={t('label', 'labelFormat')}
-          options={LAYOUT_OPTIONS}
-          selectedKey={printOptions.layout}
-          onSelect={layout => setPrintOptions(current => ({ ...current, layout }))}
-          styles={styles}
-        />
-        <DanfeOption printDanfe={summary.printDanfe} styles={styles} />
-
-        <View style={styles.actionsRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={shipments.closePrintPanel}
-            style={styles.secondaryButton}
-          >
-            <Text style={styles.secondaryButtonText}>{t('button', 'cancel')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            disabled={disabled}
-            onPress={shipments.printLabels}
-            style={[styles.primaryButton, disabled && styles.primaryButtonDisabled]}
-          >
-            {printState.loading ? (
-              <ActivityIndicator size="small" color={ppcColors.onAccent} />
-            ) : (
-              <Text style={styles.primaryButtonText}>
-                {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}
-              </Text>
-            )}
-          </Pressable>
-        </View>
-
-        {statusMessage ? (
-          <View
-            accessibilityRole="alert"
-            style={[styles.statusBox, printState.error && styles.statusBoxError]}
-          >
-            <Text style={[styles.statusText, printState.error && styles.statusTextError]}>
-              {statusMessage}
+        <View accessibilityLabel={t('title', 'shippingLabelsToday')} accessibilityViewIsModal style={[styles.printPanel, styles.printModalCard]}>
+          <View style={styles.printSummary}>
+            <Text style={styles.title}>{t('title', 'shippingLabelsToday')}</Text>
+            <Text style={styles.caption}>
+              {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
             </Text>
+            {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
+            {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
+            <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text>
           </View>
-        ) : null}
+
+          <OptionGroup
+            caption={t('label', 'whatToPrint')}
+            options={SELECTION_OPTIONS}
+            selectedKey={printOptions.selection}
+            onSelect={selection => setPrintOptions(current => ({ ...current, selection }))}
+            styles={styles}
+          />
+          <OptionGroup
+            caption={t('label', 'labelFormat')}
+            options={LAYOUT_OPTIONS}
+            selectedKey={printOptions.layout}
+            onSelect={layout => setPrintOptions(current => ({ ...current, layout }))}
+            styles={styles}
+          />
+          <DanfeOption printDanfe={summary.printDanfe} styles={styles} onLeave={shipments.closePrintPanel} />
+
+          <View style={styles.actionsRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={shipments.closePrintPanel}
+              style={styles.secondaryButton}
+            >
+              <Text style={styles.secondaryButtonText}>{t('button', 'cancel')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={disabled}
+              onPress={shipments.printLabels}
+              style={[styles.primaryButton, disabled && styles.primaryButtonDisabled]}
+            >
+              {printState.loading ? (
+                <ActivityIndicator size="small" color={ppcColors.onAccent} />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+
+          {statusMessage ? (
+            <View
+              accessibilityRole="alert"
+              style={[styles.statusBox, printState.error && styles.statusBoxError]}
+            >
+              <Text style={[styles.statusText, printState.error && styles.statusTextError]}>
+                {statusMessage}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
-    </View>
+    </Modal>
   )
 }
 

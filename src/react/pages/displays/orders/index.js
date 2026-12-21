@@ -84,7 +84,7 @@ import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrint
 import MarketplaceShipmentsPanels, { MarketplacePrintPanel } from './marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from './marketplace/ProductConferenceStage'
 import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
-import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
+import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
 import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
@@ -994,8 +994,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
             shipments={marketplaceShipments}
             actions={(
               <>
-                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-                <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+                <View style={styles.headerIconActions}>
+                  <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                  <CameraScanButton enabled={marketplaceShipments.canScan} onScan={marketplaceShipments.scanCode} />
+                </View>
               </>
             )}
           />
@@ -1033,8 +1035,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
                 />
               </View>
 
-              <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-              <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+              <View style={styles.headerIconActions}>
+                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                <CameraScanButton enabled={marketplaceShipments.canScan} onScan={marketplaceShipments.scanCode} />
+              </View>
             </View>
           </View>
 
