@@ -9,6 +9,7 @@ import createStyles from './index.styles'
 import usePicking from './usePicking'
 import { formatQuantity, searchGroups, swatchOf } from './pickingRules'
 import { pt } from './pickingTexts'
+import CameraScanButton from '../../../components/scanner/CameraScanButton'
 
 /**
  * Picking (separação) display, ui-ppc#41: before packing, the operator picks every product of the
@@ -344,6 +345,8 @@ const PickingDisplay = ({ display }) => {
         <View style={[styles.pill, styles.pillNeutral]}>
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
         </View>
+        {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
+        <CameraScanButton enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
       </View>
       {picking.loadError ? <Text style={styles.errorText}>{pt('loadError')}</Text> : null}
 

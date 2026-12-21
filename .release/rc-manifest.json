@@ -1,18 +1,27 @@
 {
-  "version": "1.0.75",
-  "rc": 2,
-  "branch": "rc/1.0.75-rc.2",
-  "baseMaster": "a916f2bcc3a9a8ba641a3d58bf5b492f42c38544",
-  "baseTag": "v1.0.73",
+  "version": "1.0.79",
+  "rc": 1,
+  "branch": "rc/1.0.79-rc.1",
+  "baseMaster": "48cd9019f27edb9c9af5e174761cdd4756054ea7",
+  "baseTag": "v1.0.78",
   "tasks": [
+    53,
     55
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "65a42c0b4bba3ad4100c61e607456ebeeab92905"
+    "ControleOnline/ui-ppc": "986d76a242a30aca2b4104854316a8f396d0673f"
   },
+  "integration": [
+    {
+      "task": 53,
+      "branch": "task-53",
+      "sha": "986d76a242a30aca2b4104854316a8f396d0673f",
+      "mergeSha": "ec54e75e0fbb7d323e8738291a843183ef5e0883"
+    }
+  ],
   "validation": {
-    "rc2": "Bump package.json 1.0.75 para publicar no npm o conteudo da rc.1 (#55)."
+    "rc1": "Merge dev/tag v1.0.77 (#55 roteamento, ja distribuida npm 1.0.77) na master publicada (#53, PR #66) sem regressao; 1.0.78 saiu da master sem #55, por isso 1.0.79 a partir do merge. Ordem Luiz 20/12 10:20-10:21."
   }
 }

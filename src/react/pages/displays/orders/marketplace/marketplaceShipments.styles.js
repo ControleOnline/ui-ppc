@@ -24,6 +24,27 @@ const createMarketplaceStyles = ppcColors =>
       marginHorizontal: 12,
       marginTop: 10,
     },
+    // Print options in a modal (app-community#2057) instead of a panel pushed into the screen.
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: ppcColors.overlay || tint(ppcColors.appBg, 0.85),
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 16,
+    },
+    modalDismissArea: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
+    printModalCard: {
+      width: '100%',
+      maxWidth: 560,
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    },
     printPanel: {
       borderRadius: 12,
       borderWidth: 2,
@@ -139,12 +160,6 @@ const createMarketplaceStyles = ppcColors =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
-    cameraContainer: { flex: 1, backgroundColor: ppcColors.appBg, padding: 16, gap: 12 },
-    cameraTitle: { color: ppcColors.textPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center' },
-    cameraFrame: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: ppcColors.cardBg, justifyContent: 'center' },
-    cameraMessage: { color: ppcColors.textPrimary, fontSize: 15, textAlign: 'center', padding: 16 },
-    cameraCloseButton: { minHeight: 48, borderRadius: 10, backgroundColor: ppcColors.accent, alignItems: 'center', justifyContent: 'center' },
-    cameraCloseText: { color: ppcColors.onAccent, fontSize: 16, fontWeight: '700' },
     linkText: {
       color: ppcColors.accent,
       fontSize: 13,
