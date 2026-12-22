@@ -1,23 +1,25 @@
 {
-  "version": "1.0.82",
+  "version": "1.0.83",
   "rc": 1,
-  "branch": "rc/1.0.82-rc.1",
+  "branch": "rc/1.0.83-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "2a49f6286d0ab64bdcec0ffd0c8b855a35d76733",
+  "baseStaging": "eec06cdac1db1f3c17769b9bb05afaebbdcba961",
   "tasks": [
-    2164
+    77
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "a052f50b07694ce37027c4e6897318ad4e5d07d8"
+    "ControleOnline/ui-ppc": "efd73a2b03d943a4091e0c87f9c4293c53beaa91"
   },
   "sources": {
-    "task-2164": "b7370d1"
+    "task-77": "102ae9c"
   },
-  "preservedTasks": [],
+  "preservedTasks": [
+    2164
+  ],
   "validation": {
-    "rc1": "Base = ui-ppc 1.0.81 (bc45ee7, o que o staging do app já roda; a branch staging do repositório está atrás, em 1.0.77) + cherry-pick -x apenas da task app-community#2164 (PR ui-ppc#75 em dev) e package.json 1.0.82. Etiqueta do ML na térmica de 80 mm (pdf.js sob demanda, corte de margem, raster ESC/POS) e escolha da impressora. jest labelEscPos 4/4 e labelPrint verdes."
+    "rc1": "Base = staging (1.0.82, com a task app-community#2164 preservada) + cherry-pick -x apenas da task ui-ppc#77 (PR ui-ppc#78 em dev) e package.json 1.0.83. Camera embutida da conferencia (display-camera-scan off|front|back). jest embeddedCameraScan e suite do CI 20/20 verdes."
   }
 }
