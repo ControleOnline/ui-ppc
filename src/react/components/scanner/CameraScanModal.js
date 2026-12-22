@@ -1,0 +1,129 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+
+import { useDisplayTheme } from '../../theme/displayTheme'
+import { browserHasBarcodeDetector } from './cameraSupport'
+import { scannerText } from './scannerTexts'
+import WebBarcodeCamera from './WebBarcodeCamera'
+
+// Camera reading of product codes and marketplace labels (app-community#2057). In the app it is
+// expo-camera (every barcode type); on the web the browser's BarcodeDetector when it exists, otherwise
+// expo-camera's web camera, which reads QR codes only.
+let expoCamera = null
+try {
+  expoCamera = require('expo-camera')
+} catch {
+  expoCamera = null
+}
+
+export const NATIVE_BARCODE_TYPES = ['qr', 'code128', 'code39', 'ean13', 'ean8', 'itf14', 'upc_a', 'upc_e', 'pdf417', 'datamatrix']
+
+export const hasExpoCamera = () => Boolean(expoCamera?.CameraView && expoCamera?.useCameraPermissions)
+
+/** 'native' | 'web-detector' | 'web-qr' | null: how this device reads codes with the camera. */
+export const resolveCameraMode = () => {
+  if (Platform.OS !== 'web') return hasExpoCamera() ? 'native' : null
+  if (browserHasBarcodeDetector()) return 'web-detector'
+  return hasExpoCamera() ? 'web-qr' : null
+}
+
+const ExpoCameraReader = ({ visible, onCode, styles }) => {
+  const { CameraView, useCameraPermissions } = expoCamera
+  const [permission, requestPermission] = useCameraPermissions()
+
+  useEffect(() => {
+    if (visible && !permission?.granted && permission?.canAskAgain !== false) void requestPermission()
+  }, [permission?.canAskAgain, permission?.granted, requestPermission, visible])
+
+  if (!permission?.granted) {
+    return <Text style={styles.message}>{scannerText('message', 'cameraPermissionNeeded')}</Text>
+  }
+
+  return (
+    <CameraView
+      active={visible}
+      barcodeScannerSettings={{ barcodeTypes: NATIVE_BARCODE_TYPES }}
+      facing="back"
+      onBarcodeScanned={result => onCode(result?.data)}
+      style={{ flex: 1 }}
+    />
+  )
+}
+
+/** Full screen camera. Reads one code, hands it to `onScan` (same path as the USB scanner) and closes. */
+const CameraScanModal = ({ visible, onClose, onScan }) => {
+  const { ppcColors } = useDisplayTheme()
+  const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
+  const [error, setError] = useState(null)
+  const lockedRef = useRef(false)
+  const mode = resolveCameraMode()
+
+  useEffect(() => {
+    if (visible) {
+      lockedRef.current = false
+      setError(null)
+    }
+  }, [visible])
+
+  const handleCode = useCallback(rawCode => {
+    const code = String(rawCode || '').trim()
+    if (!code || lockedRef.current) return
+    lockedRef.current = true
+    onClose()
+    onScan(code)
+  }, [onClose, onScan])
+
+  const handleError = useCallback(cameraError => {
+    setError(cameraError?.name === 'NotAllowedError' ? 'cameraPermissionNeeded' : 'cameraUnavailable')
+  }, [])
+
+  const renderReader = () => {
+    if (error) return <Text style={styles.message}>{scannerText('message', error)}</Text>
+    if (mode === 'web-detector') {
+      return <WebBarcodeCamera active={visible} onCode={handleCode} onError={handleError} />
+    }
+    if (mode === 'native' || mode === 'web-qr') {
+      return <ExpoCameraReader visible={visible} onCode={handleCode} styles={styles} />
+    }
+    return <Text style={styles.message}>{scannerText('message', 'cameraUnavailable')}</Text>
+  }
+
+  return (
+    <Modal animationType="slide" onRequestClose={onClose} visible={visible}>
+      <View style={styles.container}>
+        <Text style={styles.title}>{scannerText('title', 'scanWithCamera')}</Text>
+        <Text style={styles.hint}>{scannerText('message', 'pointCamera')}</Text>
+        <View style={styles.frame}>{visible ? renderReader() : null}</View>
+        {mode === 'web-qr' ? <Text style={styles.hint}>{scannerText('message', 'onlyQrOnThisBrowser')}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
+          <Text style={styles.closeText}>{scannerText('button', 'close')}</Text>
+        </Pressable>
+      </View>
+    </Modal>
+  )
+}
+
+const createStyles = ppcColors =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: ppcColors.appBg, padding: 16, gap: 12 },
+    title: { color: ppcColors.textPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+    hint: { color: ppcColors.textSecondary, fontSize: 13, textAlign: 'center' },
+    frame: {
+      flex: 1,
+      borderRadius: 12,
+      overflow: 'hidden',
+      backgroundColor: ppcColors.cardBg,
+      justifyContent: 'center',
+    },
+    message: { color: ppcColors.textPrimary, fontSize: 15, textAlign: 'center', padding: 16 },
+    closeButton: {
+      minHeight: 48,
+      borderRadius: 10,
+      backgroundColor: ppcColors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeText: { color: ppcColors.onAccent, fontSize: 16, fontWeight: '700' },
+  })
+
+export default CameraScanModal

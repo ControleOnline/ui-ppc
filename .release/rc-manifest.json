@@ -1,26 +1,23 @@
 {
-  "version": "1.0.77",
+  "version": "1.0.82",
   "rc": 1,
-  "branch": "rc/1.0.77-rc.1",
-  "baseMaster": "f99bd7e7463ccc4bff0f8bc2093a3c0946842d4b",
-  "baseTag": "v1.0.76",
+  "branch": "rc/1.0.82-rc.1",
+  "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
+  "baseTag": "v1.0.79",
+  "baseStaging": "2a49f6286d0ab64bdcec0ffd0c8b855a35d76733",
   "tasks": [
-    53
+    2164
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "986d76a242a30aca2b4104854316a8f396d0673f"
+    "ControleOnline/ui-ppc": "a052f50b07694ce37027c4e6897318ad4e5d07d8"
   },
-  "integration": [
-    {
-      "task": 53,
-      "branch": "task-53",
-      "sha": "986d76a242a30aca2b4104854316a8f396d0673f",
-      "mergeSha": "ec54e75e0fbb7d323e8738291a843183ef5e0883"
-    }
-  ],
+  "sources": {
+    "task-2164": "b7370d1"
+  },
+  "preservedTasks": [],
   "validation": {
-    "rc1": "package.json 1.0.77: v1.0.76 tag already exists off-master (bump push did not land), so the RC skips to 1.0.77."
+    "rc1": "Base = ui-ppc 1.0.81 (bc45ee7, o que o staging do app já roda; a branch staging do repositório está atrás, em 1.0.77) + cherry-pick -x apenas da task app-community#2164 (PR ui-ppc#75 em dev) e package.json 1.0.82. Etiqueta do ML na térmica de 80 mm (pdf.js sob demanda, corte de margem, raster ESC/POS) e escolha da impressora. jest labelEscPos 4/4 e labelPrint verdes."
   }
 }

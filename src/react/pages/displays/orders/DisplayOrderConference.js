@@ -36,6 +36,7 @@ import {
   resolveConferencePresentationTargets,
 } from './orderConference'
 import useKeyboardScanner from './useKeyboardScanner'
+import CameraScanButton from '../../../components/scanner/CameraScanButton'
 
 const getFirstResponseMember = response => {
   const items = getHydraItems(response)
@@ -347,17 +348,20 @@ const DisplayOrderConference = () => {
           {loading ? <ActivityIndicator size="small" color={ppcColors.accentInfo} /> : null}
         </View>
 
-        <TextInput
-          value={manualCode}
-          onChangeText={setManualCode}
-          onSubmitEditing={handleManualSubmit}
-          placeholder="Bipe ou digite o codigo"
-          placeholderTextColor={ppcColors.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="done"
-          style={styles.scanInput}
-        />
+        <View style={styles.scanRow}>
+          <TextInput
+            value={manualCode}
+            onChangeText={setManualCode}
+            onSubmitEditing={handleManualSubmit}
+            placeholder="Bipe ou digite o codigo"
+            placeholderTextColor={ppcColors.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            style={[styles.scanInput, styles.scanInputFlex]}
+          />
+          <CameraScanButton onScan={handleScan} />
+        </View>
 
         <TouchableOpacity
           activeOpacity={0.88}

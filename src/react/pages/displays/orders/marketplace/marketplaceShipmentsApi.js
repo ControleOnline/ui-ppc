@@ -7,6 +7,7 @@ export const LABEL_SELECTION_UNPRINTED = 'unprinted'
 export const LABEL_SELECTION_ALL = 'all'
 export const LABEL_LAYOUT_A4 = 'a4'
 export const LABEL_LAYOUT_THERMAL = 'thermal'
+export const LABEL_DESTINATION_BROWSER = 'browser'
 
 /** Day's shipments that use a printed label: `{total, unprinted, by_mode, shipments}`. */
 export const fetchPendingShipments = (providerId, { refresh = true } = {}) =>
