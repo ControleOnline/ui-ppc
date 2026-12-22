@@ -13,6 +13,7 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: [
     '<rootDir>/src/tests/react/components/scanner/cameraSupport.test.js',
+    '<rootDir>/src/tests/react/components/scanner/embeddedCameraScan.test.js',
     '<rootDir>/src/tests/react/pages/displayListDefaultTable.test.js',
     '<rootDir>/src/tests/react/pages/displays/displayRouting.test.js',
     '<rootDir>/src/tests/react/pages/displays/routingTexts.test.js',
