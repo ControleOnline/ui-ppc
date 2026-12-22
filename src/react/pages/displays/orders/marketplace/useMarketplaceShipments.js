@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useStore } from '@store'
+import { resolvePrinterOptions } from '@controleonline/ui-common/src/react/print/selection'
+import { sendRawPrintJob, resolvePrinterWidthDots } from '@controleonline/ui-common/src/react/print/rawPrint'
+import {
+  describePrinterOption,
+  getPrinterLabel,
+  getPrinterOptionValue,
+} from '@controleonline/ui-common/src/react/utils/printerDevices'
 import {
   fetchPendingShipments,
+  LABEL_DESTINATION_BROWSER,
   LABEL_LAYOUT_A4,
   LABEL_SELECTION_UNPRINTED,
   markShipmentPacked,
@@ -9,6 +18,7 @@ import {
   scanShipmentCode,
 } from './marketplaceShipmentsApi'
 import { canPrintLabels, printLabelDocuments } from './labelPrint'
+import { buildThermalLabelJobs } from './labelEscPos'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
@@ -44,7 +54,18 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
     layout: LABEL_LAYOUT_A4,
+    destination: LABEL_DESTINATION_BROWSER,
   })
+  // Thermal printers of the company (IP, or plugged into a tablet by Bluetooth/USB): the printer
+  // button of the panel chooses between the browser dialog and one of them (app-community#2164).
+  const printStore = useStore('print')
+  const printerStore = useStore('printer')
+  const deviceStore = useStore('device')
+  const deviceConfigStore = useStore('device_config')
+  const printActions = printStore.actions
+  const { items: companyPrinters = [] } = printerStore.getters
+  const { items: companyDeviceConfigs = [] } = deviceConfigStore.getters
+  const { item: currentDevice } = deviceStore.getters
   const [printPanelOpen, setPrintPanelOpen] = useState(false)
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
   const [packing, setPacking] = useState(null)
@@ -55,6 +76,24 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const scanQueueRef = useRef(Promise.resolve())
 
   const active = Boolean(enabled && companyId)
+
+  useEffect(() => {
+    if (!active || !labelPrintEnabled) return
+    printActions.ensurePrintDependenciesLoaded({ companyId }).catch(() => {})
+  }, [active, companyId, labelPrintEnabled, printActions])
+
+  const printerOptions = resolvePrinterOptions({
+    printers: companyPrinters,
+    companyDeviceConfigs,
+    currentCompanyId: companyId,
+  }).filter(printer => ['PRINT', 'PRINTER'].includes(String(printer?.type || '').toUpperCase()))
+  const currentDeviceId = currentDevice?.id || currentDevice?.device
+  const destinations = printerOptions.map(printer => ({
+    key: getPrinterOptionValue(printer),
+    label: `${getPrinterLabel(printer)} • ${
+      describePrinterOption({ printer, deviceConfigs: companyDeviceConfigs, currentDeviceId }).label
+    }`,
+  }))
 
   const reloadSummary = useCallback(async (refresh = false) => {
     // Without the print options the display is only the conference: no label summary to fetch.
@@ -173,7 +212,25 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     setPrintState({ loading: true, printed: 0, failed: 0, error: false })
     try {
       const response = await requestShipmentLabels(companyId, printOptions)
-      const pages = await printLabelDocuments(response?.documents, printOptions.layout)
+      const printer = printerOptions.find(option => getPrinterOptionValue(option) === printOptions.destination)
+      let pages
+      if (printer) {
+        // One ESC/POS job per label: stays local when the printer is plugged into this device,
+        // otherwise goes to the tablet that owns it through the spool and the WebSocket.
+        const jobs = await buildThermalLabelJobs(response?.documents, { widthDots: resolvePrinterWidthDots(printer) })
+        for (const bytes of jobs) {
+          await sendRawPrintJob({
+            printActions,
+            printer,
+            bytes,
+            companyId,
+            currentDeviceId,
+          })
+        }
+        pages = jobs.length
+      } else {
+        pages = await printLabelDocuments(response?.documents, printOptions.layout)
+      }
       setPrintState({
         loading: false,
         printed: Array.isArray(response?.printed) ? response.printed.length : 0,
@@ -184,7 +241,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
     }
     void reloadSummary(false)
-  }, [companyId, printOptions, printState.loading, reloadSummary])
+  }, [companyId, currentDeviceId, printActions, printOptions, printState.loading, printerOptions, reloadSummary])
 
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
@@ -198,6 +255,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     },
     closePrintPanel: () => setPrintPanelOpen(false),
     printOptions,
+    destinations,
     setPrintOptions,
     printState,
     printLabels,
