@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 
 import {
+  LABEL_DESTINATION_BROWSER,
   LABEL_LAYOUT_A4,
   LABEL_LAYOUT_THERMAL,
   LABEL_SELECTION_ALL,
@@ -15,6 +16,10 @@ import HeaderIconButton from '../../../../components/HeaderIconButton'
 import { scannerText } from '../../../../components/scanner/scannerTexts'
 
 const t = (type, key) => global.t?.t('display', type, key)
+
+// Printer chooser of the print button: the browser dialog (A4/10x15 PDF) or a thermal printer
+// (remote tablet, local USB/Bluetooth or IP), which receives the label as an 80 mm ESC/POS image.
+const tl = (type, key, fallback) => t(type, key) || fallback
 
 const SELECTION_OPTIONS = [
   { key: LABEL_SELECTION_UNPRINTED, labelKey: 'unprintedLabels' },
@@ -41,7 +46,7 @@ export const MarketplaceLabelPrintButton = ({ shipments }) => {
   )
 }
 
-const OptionGroup = ({ caption, options, selectedKey, onSelect, styles }) => (
+const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabels = false }) => (
   <View style={styles.optionGroup}>
     <Text style={styles.caption}>{caption}</Text>
     <View style={styles.optionRow}>
@@ -56,7 +61,7 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles }) => (
             style={[styles.option, active && styles.optionActive]}
           >
             <Text style={[styles.optionText, active && styles.optionTextActive]}>
-              {t('label', option.labelKey)}
+              {rawLabels ? option.label : t('label', option.labelKey)}
             </Text>
           </Pressable>
         )
@@ -109,7 +114,8 @@ export const resolveCachedCaption = shipmentRows => {
 const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   if (!shipments.canPrint || !shipments.printPanelOpen) return null
 
-  const { summary, printOptions, setPrintOptions, printState } = shipments
+  const { summary, printOptions, setPrintOptions, printState, destinations = [] } = shipments
+  const toThermal = printOptions.destination !== LABEL_DESTINATION_BROWSER
   const count = printOptions.selection === LABEL_SELECTION_ALL ? summary.total : summary.unprinted
   const disabled = count === 0 || printState.loading
   const statusMessage = resolveStatusMessage(printState)
@@ -142,13 +148,32 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             onSelect={selection => setPrintOptions(current => ({ ...current, selection }))}
             styles={styles}
           />
-          <OptionGroup
-            caption={t('label', 'labelFormat')}
-            options={LAYOUT_OPTIONS}
-            selectedKey={printOptions.layout}
-            onSelect={layout => setPrintOptions(current => ({ ...current, layout }))}
-            styles={styles}
-          />
+          {destinations.length > 0 ? (
+            <OptionGroup
+              caption={tl('label', 'printOn', 'Imprimir em')}
+              options={[
+                { key: LABEL_DESTINATION_BROWSER, label: tl('label', 'browserPrint', 'Navegador (PDF)') },
+                ...destinations,
+              ]}
+              selectedKey={printOptions.destination}
+              onSelect={destination => setPrintOptions(current => ({ ...current, destination }))}
+              styles={styles}
+              rawLabels
+            />
+          ) : null}
+          {toThermal ? (
+            <Text style={styles.caption}>
+              {tl('message', 'thermal80Hint', 'A etiqueta vai como imagem ESC/POS de 80 mm (576 pontos), sem margem em branco.')}
+            </Text>
+          ) : (
+            <OptionGroup
+              caption={t('label', 'labelFormat')}
+              options={LAYOUT_OPTIONS}
+              selectedKey={printOptions.layout}
+              onSelect={layout => setPrintOptions(current => ({ ...current, layout }))}
+              styles={styles}
+            />
+          )}
           <DanfeOption printDanfe={summary.printDanfe} styles={styles} onLeave={shipments.closePrintPanel} />
 
           <View style={styles.actionsRow}>
