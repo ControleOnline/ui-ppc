@@ -1,0 +1,56 @@
+const { describe, expect, it } = global
+
+const {
+  cameraFacingForMode,
+  createScanDebouncer,
+  EMBEDDED_BARCODE_TYPES,
+  resolveDisplayCameraScan,
+} = require('../../../../react/components/scanner/embeddedCameraScan')
+
+describe('resolveDisplayCameraScan (ui-ppc#77)', () => {
+  it('is off by default and for unknown values', () => {
+    expect(resolveDisplayCameraScan(null)).toBe('off')
+    expect(resolveDisplayCameraScan({ configs: '{}' })).toBe('off')
+    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":"banana"}' })).toBe('off')
+    expect(resolveDisplayCameraScan({ configs: 'not json' })).toBe('off')
+  })
+
+  it('reads front and back from JSON string or object configs', () => {
+    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":"front"}' })).toBe('front')
+    expect(resolveDisplayCameraScan({ configs: { 'display-camera-scan': ' BACK ' } })).toBe('back')
+    expect(resolveDisplayCameraScan({ configs: { 'display-camera-scan': 'off' } })).toBe('off')
+  })
+})
+
+describe('cameraFacingForMode', () => {
+  it('maps the mode to the expo-camera facing', () => {
+    expect(cameraFacingForMode('front')).toBe('front')
+    expect(cameraFacingForMode('back')).toBe('back')
+    expect(cameraFacingForMode('off')).toBeNull()
+    expect(cameraFacingForMode(undefined)).toBeNull()
+  })
+})
+
+describe('createScanDebouncer', () => {
+  it('ignores the same code inside the window and accepts it again after', () => {
+    const debouncer = createScanDebouncer(2000)
+    expect(debouncer.accept('789', 1000)).toBe(true)
+    expect(debouncer.accept('789', 2500)).toBe(false)
+    expect(debouncer.accept('789', 2999)).toBe(false)
+    expect(debouncer.accept('789', 3000)).toBe(true)
+  })
+
+  it('accepts a different code at once and ignores empty codes', () => {
+    const debouncer = createScanDebouncer(2000)
+    expect(debouncer.accept('A', 0)).toBe(true)
+    expect(debouncer.accept('B', 10)).toBe(true)
+    expect(debouncer.accept('  ', 20)).toBe(false)
+    expect(debouncer.accept(null, 20)).toBe(false)
+  })
+})
+
+describe('barcode types', () => {
+  it('lists the common formats', () => {
+    expect(EMBEDDED_BARCODE_TYPES).toEqual(['ean13', 'ean8', 'code128', 'code39', 'qr', 'upc_a', 'upc_e', 'itf14', 'datamatrix'])
+  })
+})
