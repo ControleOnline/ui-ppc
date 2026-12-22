@@ -85,6 +85,7 @@ import MarketplaceShipmentsPanels, { MarketplacePrintPanel } from './marketplace
 import ProductConferenceStage from './marketplace/ProductConferenceStage'
 import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
+import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
 import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
@@ -984,6 +985,14 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
               removePendingConferenceAutoPrintJob(currentJobs, orderId),
             )
           }}
+        />
+      ) : null}
+
+      {isConferenceDisplayType(currentDisplayType) ? (
+        <EmbeddedCameraScanner
+          deviceConfig={currentDeviceConfig}
+          enabled={!tvMode && marketplaceShipments.canScan}
+          onScan={marketplaceShipments.scanCode}
         />
       ) : null}
 
