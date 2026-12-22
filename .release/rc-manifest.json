@@ -1,27 +1,23 @@
 {
-  "version": "1.0.79",
+  "version": "1.0.82",
   "rc": 1,
-  "branch": "rc/1.0.79-rc.1",
-  "baseMaster": "48cd9019f27edb9c9af5e174761cdd4756054ea7",
-  "baseTag": "v1.0.78",
+  "branch": "rc/1.0.82-rc.1",
+  "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
+  "baseTag": "v1.0.79",
+  "baseStaging": "2a49f6286d0ab64bdcec0ffd0c8b855a35d76733",
   "tasks": [
-    53,
-    55
+    2164
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "986d76a242a30aca2b4104854316a8f396d0673f"
+    "ControleOnline/ui-ppc": "a052f50b07694ce37027c4e6897318ad4e5d07d8"
   },
-  "integration": [
-    {
-      "task": 53,
-      "branch": "task-53",
-      "sha": "986d76a242a30aca2b4104854316a8f396d0673f",
-      "mergeSha": "ec54e75e0fbb7d323e8738291a843183ef5e0883"
-    }
-  ],
+  "sources": {
+    "task-2164": "b7370d1"
+  },
+  "preservedTasks": [],
   "validation": {
-    "rc1": "Merge dev/tag v1.0.77 (#55 roteamento, ja distribuida npm 1.0.77) na master publicada (#53, PR #66) sem regressao; 1.0.78 saiu da master sem #55, por isso 1.0.79 a partir do merge. Ordem Luiz 20/12 10:20-10:21."
+    "rc1": "Base = ui-ppc 1.0.81 (bc45ee7, o que o staging do app já roda; a branch staging do repositório está atrás, em 1.0.77) + cherry-pick -x apenas da task app-community#2164 (PR ui-ppc#75 em dev) e package.json 1.0.82. Etiqueta do ML na térmica de 80 mm (pdf.js sob demanda, corte de margem, raster ESC/POS) e escolha da impressora. jest labelEscPos 4/4 e labelPrint verdes."
   }
 }
