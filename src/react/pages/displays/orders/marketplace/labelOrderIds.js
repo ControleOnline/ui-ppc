@@ -66,14 +66,17 @@ export const packBadgeText = info =>
   info ? `Pacote com ${info.items} itens · envio ${String(info.shipmentId).slice(-4)}` : ''
 
 /** Body of POST .../shipments/labels: all pending labels, or only those of `orderIds` (reprint). */
-export const buildLabelsBody = (providerId, { selection, orderIds = null }) => {
+export const buildLabelsBody = (providerId, { selection, orderIds = null, printer = null }) => {
   const ids = Array.isArray(orderIds) ? orderIds.filter(Boolean) : []
+  const device = String(printer?.device || '').trim()
   return {
     provider_id: providerId,
     // Specific shipments (the labels of one product) are always printed again.
     only_unprinted: ids.length ? false : selection !== 'all',
     ...(ids.length ? { order_ids: ids } : {}),
     format: 'pdf',
+    // The app cannot render PDFs: the API rasterizes the labels and spools them for this printer (ui-ppc#91).
+    ...(device ? { target: 'device', device } : {}),
   }
 }
 

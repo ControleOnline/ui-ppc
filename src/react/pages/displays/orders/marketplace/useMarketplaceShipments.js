@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
 import { useStore } from '@store'
 import { resolvePrinterOptions, resolveConfiguredPrinterValue } from '@controleonline/ui-common/src/react/print/selection'
@@ -12,6 +13,7 @@ import {
   fetchPendingShipments,
   LABEL_DESTINATION_BROWSER,
   LABEL_LAYOUT_A4,
+  LABEL_LAYOUT_THERMAL,
   LABEL_SELECTION_UNPRINTED,
   markShipmentPacked,
   requestShipmentLabels,
@@ -19,6 +21,12 @@ import {
 } from './marketplaceShipmentsApi'
 import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import { buildThermalLabelJobs } from './labelEscPos'
+import {
+  LABEL_PRINT_MODE_SERVER,
+  pickServerPrinter,
+  resolveLabelPrintCapability,
+  summarizeLabelPrint,
+} from './labelPrintTarget'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
@@ -51,7 +59,7 @@ export const PACKING_AUTO_CLOSE_MS = 120000
 export const REPEAT_SCAN_DISMISS_MS = 8000
 
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS }) => {
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
@@ -263,6 +271,13 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   // one tap prints without opening the panel (ui-ppc#84). Applied once, the panel can change it.
   const defaultPrinterAppliedRef = useRef(false)
   const configuredPrinterValue = resolveConfiguredPrinterValue(currentDeviceConfig)
+  // Web prints through the browser; the app has no pdf.js, so with a fixed printer the API rasterizes
+  // the labels and queues them for it (ui-ppc#91).
+  const printCapability = resolveLabelPrintCapability({
+    platform: Platform.OS,
+    webPrint: canPrintLabels(),
+    configuredPrinter: configuredPrinterValue,
+  })
   useEffect(() => {
     if (defaultPrinterAppliedRef.current || !configuredPrinterValue) return
     if (!printerOptions.some(option => getPrinterOptionValue(option) === configuredPrinterValue)) return
@@ -275,7 +290,23 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     if (!companyId || printState.loading) return
     setPrintState({ loading: true, printed: 0, failed: 0, error: false })
     let printedOk = false
+    let outcome = { printed: 0, failed: 0, pages: 0, ok: false }
     try {
+      if (printCapability.mode === LABEL_PRINT_MODE_SERVER) {
+        const serverPrinter = pickServerPrinter({
+          printerOptions,
+          selectedValue: printOptions.destination,
+          configuredValue: configuredPrinterValue,
+          getValue: getPrinterOptionValue,
+        })
+        if (!serverPrinter) throw new Error('printer_not_found')
+        const answer = await requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter })
+        outcome = summarizeLabelPrint(answer)
+        setPrintState({ loading: false, printed: outcome.printed, failed: outcome.failed, error: !outcome.ok && !outcome.empty })
+        void reloadSummary(false)
+        onLabelPrintResult?.(outcome)
+        return outcome.ok
+      }
       const response = await requestShipmentLabels(companyId, { ...printOptions, orderIds })
       const printer = printerOptions.find(option => getPrinterOptionValue(option) === printOptions.destination)
       let pages
@@ -303,12 +334,14 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
         error: pages === 0,
       })
       printedOk = pages > 0
+      outcome = { printed: outcome.printed, failed: outcome.failed, pages, ok: printedOk }
     } catch {
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
     }
     void reloadSummary(false)
+    onLabelPrintResult?.(outcome)
     return printedOk
-  }, [companyId, currentDeviceId, printActions, printOptions, printState.loading, printerOptions, reloadSummary])
+  }, [companyId, configuredPrinterValue, currentDeviceId, onLabelPrintResult, printActions, printCapability.mode, printOptions, printState.loading, printerOptions, reloadSummary])
 
   const printLabels = useCallback(() => runLabelPrint(null), [runLabelPrint])
   const printOrderLabels = useCallback(orderIds => {
@@ -318,7 +351,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
-    canPrint: active && labelPrintEnabled && canPrintLabels() && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
+    canPrint: active && labelPrintEnabled && printCapability.canPrint && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
     summary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
@@ -334,7 +367,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     printLabels,
     printOrderLabels,
     // Per-product label button (picking display): needs label printing on, not a pending summary.
-    canPrintOrderLabels: active && labelPrintEnabled && canPrintLabels(),
+    canPrintOrderLabels: active && labelPrintEnabled && printCapability.canPrint,
     labelPrintLoading: printState.loading,
     scanLabel,
     matchesOpenProduct,
