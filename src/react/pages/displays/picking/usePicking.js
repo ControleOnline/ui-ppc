@@ -149,18 +149,18 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
   // The window listener ignores keys typed in a field: the quantity and search fields handle Enter.
   useKeyboardScanner(handleScan, { enabled: Boolean(companyId), ignoreEditableTargets: true })
 
-  const savePicked = useCallback(async amount => {
-    if (!current || saving) return
+  const savePicked = useCallback(async (amount, target = current) => {
+    if (!target || saving) return
     setSaving(true)
     try {
       const result = await recordPicked(companyId, {
-        key: current.key,
+        key: target.key,
         quantity: amount,
         idempotencyKey: newIdempotencyKey(),
         device: deviceId ? String(deviceId) : undefined,
         displayId,
       })
-      const group = result?.group || current
+      const group = result?.group || target
       toast(group.complete
         ? `${group.name} — ${pt('completeToast')}`
         : `${group.name}: ${group.picked} ${pt('of')} ${group.total} ${pt('pickedToast')}`)
@@ -188,6 +188,16 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
     }
     savePicked(amount)
   }, [current?.remaining, handleScan, quantity, savePicked, toast])
+
+  /**
+   * Manual pick (a product without a barcode): one press = one unit of that product, saved through the
+   * same call and with the same beep/toast as the quantity typed after a successful scan.
+   */
+  const pickOne = useCallback(group => {
+    if (!group || saving || Number(group.remaining || 0) <= 0) return
+    onScanResult?.(found)
+    savePicked(1, group)
+  }, [onScanResult, savePicked, saving])
 
   const pickAll = useCallback(() => {
     const remaining = Number(current?.remaining || 0)
@@ -232,6 +242,7 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
     handleScan,
     submitQuantity,
     pickAll,
+    pickOne,
     undoOne,
     linkAndOpen,
     holdAutoClose: clearTimer,
