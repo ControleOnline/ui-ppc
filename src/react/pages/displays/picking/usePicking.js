@@ -10,6 +10,7 @@ import {
   scanPickingCode,
 } from './pickingApi'
 import { looksLikeCode, normalizeBoard, parseQuantity } from './pickingRules'
+import { createBoardPoller } from './pickingPolling'
 import { pt } from './pickingTexts'
 
 export const BOARD_REFRESH_MS = 30000
@@ -41,23 +42,30 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
   const toastRef = useRef(null)
   const queueRef = useRef(Promise.resolve())
 
-  const reload = useCallback(async () => {
-    if (!companyId) return
+  // The display arrives after the company: the poll reads the latest ids when it fires (ui-ppc#91), it
+  // used to keep the first render's `displayId` and ask for `display_id=` empty every 30 s.
+  const boardArgsRef = useRef({ companyId, displayId })
+  boardArgsRef.current = { companyId, displayId }
+
+  const loadBoard = useCallback(async (boardCompanyId, boardDisplayId) => {
     try {
-      setBoard(normalizeBoard(await fetchPickingBoard(companyId, displayId)))
+      setBoard(normalizeBoard(await fetchPickingBoard(boardCompanyId, boardDisplayId)))
       setLoadError(false)
     } catch {
       setLoadError(true)
     } finally {
       setLoading(false)
     }
-  }, [companyId])
+  }, [])
+
+  const reload = useCallback(() => loadBoard(boardArgsRef.current.companyId, boardArgsRef.current.displayId), [loadBoard])
 
   useEffect(() => {
-    reload()
-    const interval = setInterval(reload, BOARD_REFRESH_MS)
-    return () => clearInterval(interval)
-  }, [reload])
+    if (!companyId) return undefined
+    void loadBoard(companyId, displayId)
+    const poller = createBoardPoller({ getArgs: () => boardArgsRef.current, load: loadBoard, intervalMs: BOARD_REFRESH_MS })
+    return poller.stop
+  }, [companyId, displayId, loadBoard])
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -209,6 +217,7 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
     setQuantity,
     saving,
     message,
+    toast,
     openGroup,
     backToList,
     handleScan,

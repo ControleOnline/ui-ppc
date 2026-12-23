@@ -419,9 +419,13 @@ const PickingDisplay = ({ display }) => {
   // Item scan off (default): the label packs the shipment at once (a few seconds to undo) and its
   // units leave the list; on: the package closes after every item is scanned.
   const itemScan = isDisplayPackingItemScanEnabled(currentDeviceConfig)
+  // Result of a label print (all or one line) shows as the same toast as the picking messages (ui-ppc#91).
+  const labelResultRef = useRef(null)
+  const onLabelPrintResult = useCallback(result => labelResultRef.current?.(result), [])
   const shipments = useMarketplaceShipments({
     companyId: currentCompany?.id,
     enabled: true,
+    onLabelPrintResult,
     labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
     scanEnabled: false,
     ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
@@ -442,6 +446,15 @@ const PickingDisplay = ({ display }) => {
     interceptScan,
     resolveUnknown: resolveLabel,
   })
+  labelResultRef.current = result => {
+    if (result?.empty) {
+      picking.toast(pt('labelsNone'))
+    } else if (result?.ok) {
+      picking.toast(`${pt('labelsSent')}${result.pages > 1 ? ` (${result.pages})` : ''}${result.failed ? ` · ${result.failed} ${pt('labelsFailed')}` : ''}`)
+    } else {
+      picking.toast(pt('labelPrintError'), 'danger')
+    }
+  }
   const autoPrint = usePickingAutoPrint({
     companyId: currentCompany?.id,
     enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),
