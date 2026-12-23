@@ -28,6 +28,13 @@ export const resolveDisplayCameraScan = deviceConfig => {
 /** expo-camera `facing` for the mode, or null when the camera stays off. */
 export const cameraFacingForMode = mode => (mode === 'front' || mode === 'back' ? mode : null)
 
+/** Camera of the top button: the display's configured one, back when the scan is off. */
+export const cameraFacingForDeviceConfig = deviceConfig =>
+  cameraFacingForMode(resolveDisplayCameraScan(deviceConfig)) || 'back'
+
+/** The other camera: the flip button of the camera modal switches front <-> back. */
+export const otherCameraFacing = facing => (facing === 'front' ? 'back' : 'front')
+
 /**
  * Debounce of the same code: `accept(code, now)` is true when the code was not accepted in the last
  * `windowMs`. Another code, or the same one after the window, is accepted again.

@@ -10,6 +10,8 @@ import usePicking from './usePicking'
 import { formatQuantity, searchGroups, swatchOf } from './pickingRules'
 import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
+import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
+import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 
 /**
  * Picking (separação) display, ui-ppc#41: before packing, the operator picks every product of the
@@ -318,6 +320,7 @@ const PickingDisplay = ({ display }) => {
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
   const deviceStore = useStore('device')
   const currentDevice = deviceStore?.getters?.item
+  const { item: currentDeviceConfig } = useStore('device_config').getters
   const picking = usePicking({
     companyId: currentCompany?.id,
     deviceId: currentDevice?.device || currentDevice?.id,
@@ -329,6 +332,7 @@ const PickingDisplay = ({ display }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <EmbeddedCameraScanner deviceConfig={currentDeviceConfig} enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
       <View style={styles.header}>
         <View style={styles.headerTitleWrap}>
           <Text accessibilityRole="header" style={styles.headerTitle}>{display?.display || pt('title')}</Text>
@@ -346,7 +350,7 @@ const PickingDisplay = ({ display }) => {
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
         </View>
         {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
-        <CameraScanButton enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
+        <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
       </View>
       {picking.loadError ? <Text style={styles.errorText}>{pt('loadError')}</Text> : null}
 
