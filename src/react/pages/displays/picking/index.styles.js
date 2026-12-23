@@ -35,6 +35,12 @@ const createStyles = ppcColors => {
     sectionTitle: { fontSize: 18, fontWeight: '800', color: text },
     sectionHint: { fontSize: 14, color: muted },
 
+    labelButton: {
+      paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1,
+      borderColor: ppcColors.border, backgroundColor: ppcColors.panelBg,
+    },
+    labelButtonText: { fontSize: 14, fontWeight: '700', color: text },
+
     row: {
       flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, borderRadius: 12,
       backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border,
