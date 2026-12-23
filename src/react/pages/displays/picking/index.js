@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useStore } from '@store'
@@ -12,6 +12,16 @@ import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
 import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
+import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipments'
+import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLabelPrintPanel'
+import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
+import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
+import { isDisplayLabelPrintEnabled } from '../orders/marketplace/labelPrintSetting'
+import { buildPackInfo, labelTargets, packBadgeText } from '../orders/marketplace/labelOrderIds'
+import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAutoPrintDispatcher'
+import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
+import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
+import usePickingAutoPrint from './usePickingAutoPrint'
 
 /**
  * Picking (separação) display, ui-ppc#41: before packing, the operator picks every product of the
@@ -50,7 +60,41 @@ const Thumb = ({ group, coverUrl, styles, big = false }) => (
   </View>
 )
 
-const PendingRow = ({ group, coverUrl, styles, onPress }) => {
+// Small printer button of a product: prints only the labels of the shipments that contain it (ui-ppc#84).
+const LabelButton = ({ group, labels, styles }) => {
+  if (!labels?.canPrintOrderLabels) return null
+  const { orderIds, keys, reprint } = labelTargets(group, labels.printedKeys)
+  if (!orderIds.length) return null
+  const print = async () => {
+    const ok = await labels.printOrderLabels(orderIds)
+    if (ok) labels.markPrinted(keys)
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${pt('printLabelHint')}: ${group.name}`}
+      disabled={labels.labelPrintLoading}
+      onPress={print}
+      style={[styles.labelButton, labels.labelPrintLoading && styles.disabled]}
+    >
+      <Text style={styles.labelButtonText}>{`🖨 ${reprint ? pt('printedAgain') : pt('printLabel')}${orderIds.length > 1 ? ` (${orderIds.length})` : ''}`}</Text>
+    </Pressable>
+  )
+}
+
+// "Pacote com N itens": the products of one shipment go together and share one label.
+const PackBadge = ({ group, groups, styles }) => {
+  const info = buildPackInfo(group, groups)
+  if (!info) return null
+  return (
+    <View style={styles.packBadge}>
+      <Text style={styles.packBadgeText}>{packBadgeText(info)}</Text>
+      <Text style={styles.meta}>{`${pt('together')}: ${info.others.join(', ')}`}</Text>
+    </View>
+  )
+}
+
+const PendingRow = ({ group, groups, coverUrl, styles, onPress, labels }) => {
   const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
   return (
     <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.row}>
@@ -61,6 +105,7 @@ const PendingRow = ({ group, coverUrl, styles, onPress }) => {
           <Variations group={group} styles={styles} />
           <Text style={styles.meta}>{`${pt('sku')} ${group.sku || '—'} · ${group.orders} ${pt('orders')}`}</Text>
         </View>
+        <PackBadge group={group} groups={groups} styles={styles} />
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${percent}%` }]} />
         </View>
@@ -70,11 +115,12 @@ const PendingRow = ({ group, coverUrl, styles, onPress }) => {
         <Text style={styles.rowCountNumber}>{formatQuantity(group.remaining)}</Text>
         <Text style={styles.meta}>{pt('left')}</Text>
       </View>
+      <LabelButton group={group} labels={labels} styles={styles} />
     </Pressable>
   )
 }
 
-const PickedRow = ({ group, styles, onPress }) => (
+const PickedRow = ({ group, styles, onPress, labels }) => (
   <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.doneRow}>
     <View style={styles.doneIcon}><Text style={styles.doneIconText}>✓</Text></View>
     <View style={styles.rowInfo}>
@@ -84,10 +130,11 @@ const PickedRow = ({ group, styles, onPress }) => (
       </Text>
     </View>
     <Text style={styles.doneLabel}>{pt('picked')}</Text>
+    <LabelButton group={group} labels={labels} styles={styles} />
   </Pressable>
 )
 
-const ListScreen = ({ picking, coverUrls, styles }) => {
+const ListScreen = ({ picking, coverUrls, styles, labels }) => {
   const { board, loading } = picking
   const pending = board.groups.filter(group => !group.complete)
   const picked = board.groups.filter(group => group.complete)
@@ -105,9 +152,11 @@ const ListScreen = ({ picking, coverUrls, styles }) => {
           <PendingRow
             key={group.key}
             group={group}
+            groups={board.groups}
             coverUrl={coverUrls[normalizeProductId(group.product_id)]}
             styles={styles}
             onPress={picking.openGroup}
+            labels={labels}
           />
         ))}
         {!pending.length && picked.length ? (
@@ -126,7 +175,7 @@ const ListScreen = ({ picking, coverUrls, styles }) => {
       <View style={styles.pickedColumn}>
         <Text style={styles.sectionTitle}>{pt('pickedTitle')}</Text>
         {picked.map(group => (
-          <PickedRow key={group.key} group={group} styles={styles} onPress={picking.openGroup} />
+          <PickedRow key={group.key} group={group} styles={styles} onPress={picking.openGroup} labels={labels} />
         ))}
       </View>
     </ScrollView>
@@ -321,11 +370,41 @@ const PickingDisplay = ({ display }) => {
   const deviceStore = useStore('device')
   const currentDevice = deviceStore?.getters?.item
   const { item: currentDeviceConfig } = useStore('device_config').getters
+  // Shipping labels (ui-ppc#84) and packing (ui-ppc#85): product code = picking, label = packing.
+  // The scans are routed here, so the hook's own keyboard listener stays off.
+  const shipments = useMarketplaceShipments({
+    companyId: currentCompany?.id,
+    enabled: true,
+    labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
+    scanEnabled: false,
+  })
+  const interceptScan = useCallback(code => {
+    if (!shipments.matchesOpenProduct(code)) return false
+    shipments.scanCode(code)
+    return true
+  }, [shipments.matchesOpenProduct, shipments.scanCode])
   const picking = usePicking({
     companyId: currentCompany?.id,
     deviceId: currentDevice?.device || currentDevice?.id,
     displayId: display?.id,
+    interceptScan,
+    resolveUnknown: shipments.scanLabel,
   })
+  const autoPrint = usePickingAutoPrint({
+    companyId: currentCompany?.id,
+    enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),
+  })
+  // Shipments whose label went out in this session: a pack shared by several lines prints once.
+  const [printedKeys, setPrintedKeys] = useState([])
+  const labels = useMemo(
+    () => ({
+      ...shipments,
+      printedKeys,
+      markPrinted: keys => setPrintedKeys(current => [...new Set([...current, ...keys])]),
+    }),
+    [printedKeys, shipments],
+  )
+  const packingView = picking.screen === 'list' && Boolean(shipments.packing || shipments.scanAlert)
   const productIds = useMemo(() => picking.board.groups.map(group => group.product_id), [picking.board.groups])
   const coverUrls = useProductCoverUrls(productIds)
   const { totals } = picking.board
@@ -350,11 +429,34 @@ const PickingDisplay = ({ display }) => {
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
         </View>
         {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
+        <MarketplaceLabelPrintButton shipments={shipments} />
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
       </View>
       {picking.loadError ? <Text style={styles.errorText}>{pt('loadError')}</Text> : null}
+      <MarketplacePrintPanel shipments={shipments} />
+      {autoPrint.jobs.length > 0 ? (
+        <DisplayConferenceAutoPrintDispatcher
+          display={display}
+          displayId={display?.id}
+          orderIds={autoPrint.jobs}
+          orderFilter={AUTO_PRINT_FILTER_FLEX}
+          onJobSettled={autoPrint.settle}
+        />
+      ) : null}
 
-      {picking.screen === 'list' ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
+      {packingView ? (
+        <View style={{ flex: 1 }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={shipments.packing ? shipments.closePacking : shipments.dismissScanAlert}
+            style={[styles.secondaryButton, { alignSelf: 'flex-start', margin: 12 }]}
+          >
+            <Text style={styles.secondaryButtonText}>{pt('closePacking')}</Text>
+          </Pressable>
+          <ProductConferenceStage shipments={shipments} />
+        </View>
+      ) : null}
+      {picking.screen === 'list' && !packingView ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
       {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
       {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
       {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}

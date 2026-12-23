@@ -18,6 +18,7 @@ module.exports = {
     '<rootDir>/src/tests/react/pages/displays/displayRouting.test.js',
     '<rootDir>/src/tests/react/pages/displays/routingTexts.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/DisplayDeliveryMap.shared.test.js',
+    '<rootDir>/src/tests/react/pages/displays/orders/marketplace/labelOrderIds.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/conferenceAutoPrint.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/displayOrderQuantityPrefix.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/fulfillment.test.js',
