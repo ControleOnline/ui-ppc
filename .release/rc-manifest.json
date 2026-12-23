@@ -13,10 +13,10 @@
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "714f7a70785374481051fe1f129c7655500e5ca6"
+    "ControleOnline/ui-ppc": "f6295fd2746c737b1dfd79d23a78a34f5f6b0acd"
   },
   "sources": {
-    "task-83-84-85": "83885a7,afaa899"
+    "task-83-84-85": "83885a7,afaa899,bee0525,119e828"
   },
   "preservedTasks": [
     77,
