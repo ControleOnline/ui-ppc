@@ -86,6 +86,7 @@ import ProductConferenceStage from './marketplace/ProductConferenceStage'
 import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
+import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
 import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
@@ -988,13 +989,11 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
         />
       ) : null}
 
-      {isConferenceDisplayType(currentDisplayType) ? (
-        <EmbeddedCameraScanner
-          deviceConfig={currentDeviceConfig}
-          enabled={!tvMode && marketplaceShipments.canScan}
-          onScan={marketplaceShipments.scanCode}
-        />
-      ) : null}
+      <EmbeddedCameraScanner
+        deviceConfig={currentDeviceConfig}
+        enabled={!tvMode && marketplaceShipments.canScan}
+        onScan={marketplaceShipments.scanCode}
+      />
 
       {productConferenceMode ? (
         <>
@@ -1005,7 +1004,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
               <>
                 <View style={styles.headerIconActions}>
                   <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-                  <CameraScanButton enabled={marketplaceShipments.canScan} onScan={marketplaceShipments.scanCode} />
+                  <CameraScanButton enabled={marketplaceShipments.canScan} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={marketplaceShipments.scanCode} />
                 </View>
               </>
             )}
@@ -1046,7 +1045,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
 
               <View style={styles.headerIconActions}>
                 <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-                <CameraScanButton enabled={marketplaceShipments.canScan} onScan={marketplaceShipments.scanCode} />
+                <CameraScanButton enabled={marketplaceShipments.canScan} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={marketplaceShipments.scanCode} />
               </View>
             </View>
           </View>

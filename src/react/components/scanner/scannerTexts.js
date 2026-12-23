@@ -13,6 +13,7 @@ const DEFAULTS = {
   },
   button: {
     close: 'Fechar',
+    flipCamera: 'Trocar câmera (frontal/traseira)',
   },
 }
 
