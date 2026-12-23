@@ -1,22 +1,31 @@
 {
-  "version": "1.0.86",
+  "version": "1.0.87",
   "rc": 1,
-  "branch": "rc/1.0.86-rc.1",
+  "branch": "rc/1.0.87-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "fecf9e377140c2ec8bfeda538785051e9572fee2",
+  "baseStaging": "0f66e6dee359b9f445802081e467decd59bf16c6",
   "tasks": [
-    91
+    94
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "9753ddbb6ab085f4a576a4d09cb81e2c0f13c86c"
+    "ControleOnline/ui-ppc": "82bf6f2f0e430cd3e380c66cffb17d416c0d7d1c"
   },
   "sources": {
-    "task-91": "a3bbe31"
+    "task-94": "94e89b9"
   },
   "validation": {
-    "rc1": "Base = staging (1.0.85) + cherry-pick -x da task ui-ppc#91 (PR ui-ppc#92 em dev). Botoes de imprimir etiqueta no app Android com impressora fixa (API rasteriza e enfileira ESC/POS com corte por etiqueta, api-platform-integration#476), display_id correto no polling da separacao, import de LABEL_LAYOUT_THERMAL. jest da suite do CI verde (23 suites)."
-  }
+    "rc1": "Base = staging (1.0.86) + cherry-pick -x da task ui-ppc#94 (PR ui-ppc#95 em dev). Bip a cada leitura na separacao (agudo = achou, grave duplo = nao encontrado/erro), respeitando notification-sound-enabled; WAV gerado + expo-audio ja presente no app. jest da suite do CI verde (24 suites)."
+  },
+  "preservedTasks": [
+    77,
+    80,
+    83,
+    84,
+    85,
+    91,
+    2164
+  ]
 }
