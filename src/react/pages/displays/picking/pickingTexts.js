@@ -3,6 +3,11 @@
 const PT_BR = {
   title: 'Separação',
   printLabel: 'Etiqueta',
+  closePackage: 'Fechar pacote',
+  packageTitle: 'Pacote',
+  items: 'itens',
+  packageAlreadyClosed: 'Este pacote já foi fechado',
+  packageHint: 'Confira os itens e feche o pacote (ou bipe a mesma etiqueta de novo)',
   printedAgain: 'Etiqueta já impressa · reimprimir',
   together: 'Vão juntos',
   printLabelHint: 'Imprimir a etiqueta só deste produto',
