@@ -2,6 +2,7 @@ const {
   formatQuantity,
   looksLikeCode,
   normalizeBoard,
+  packageRows,
   parseQuantity,
   removeShipmentsFromBoard,
   searchGroups,
@@ -72,5 +73,20 @@ describe('picking rules (ui-ppc#41)', () => {
     // nothing to remove: same board; groups without line data are kept
     expect(removeShipmentsFromBoard(board, [])).toBe(board)
     expect(removeShipmentsFromBoard({ groups: [{ key: 'z', total: 1 }], totals: {} }, [7]).groups).toHaveLength(1)
+  })
+})
+
+describe('packageRows (ui-ppc#97)', () => {
+  it('maps shipment items to read-only rows with quantity', () => {
+    expect(packageRows([
+      { key: 'a', product_id: 5, name: 'Camiseta', variation: 'Azul', quantity: 2 },
+      { key: 'b', name: 'Caneca', variation: '', quantity: '1' },
+    ])).toEqual([
+      { key: 'a', product_id: 5, name: 'Camiseta', variations: [{ label: '', value: 'Azul' }], quantity: 2 },
+      { key: 'b', product_id: undefined, name: 'Caneca', variations: [], quantity: 1 },
+    ])
+  })
+  it('tolerates a missing list', () => {
+    expect(packageRows(null)).toEqual([])
   })
 })
