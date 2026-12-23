@@ -102,3 +102,14 @@ export const removeShipmentsFromBoard = (board, orderIds = []) => {
   })
   return { ...board, groups, totals: { ...board.totals, ...recount(groups) } }
 }
+
+// Packing view (ui-ppc#97): shipment products as read-only rows shaped like picking groups
+// (cover photo, name, variation chip, quantity as text, never an input).
+export const packageRows = items =>
+  (Array.isArray(items) ? items : []).map(item => ({
+    key: item.key,
+    product_id: item.product_id,
+    name: item.name || '',
+    variations: item.variation ? [{ label: '', value: String(item.variation) }] : [],
+    quantity: Number(item.quantity || 0),
+  }))

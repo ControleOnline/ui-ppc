@@ -7,7 +7,7 @@ import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayT
 import useProductCoverUrls, { normalizeProductId } from '../orders/marketplace/useProductCoverUrls'
 import createStyles from './index.styles'
 import usePicking from './usePicking'
-import { formatQuantity, searchGroups, swatchOf } from './pickingRules'
+import { formatQuantity, packageRows, searchGroups, swatchOf } from './pickingRules'
 import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
@@ -369,7 +369,21 @@ const NotFoundScreen = ({ picking, styles }) => {
 }
 
 // Label scanned: everything inside the package and one big button to close it (ui-ppc#85).
-const PackageView = ({ shipments, styles, onUndo }) => {
+// Read-only twin of PendingRow: same photo/name/variation layout, quantity shown big as text.
+const PackageRow = ({ row, coverUrl, styles }) => (
+  <View style={styles.row}>
+    <Thumb group={row} coverUrl={coverUrl} styles={styles} />
+    <View style={styles.rowInfo}>
+      <Text style={styles.rowName}>{row.name}</Text>
+      <View style={styles.chips}><Variations group={row} styles={styles} /></View>
+    </View>
+    <Text accessibilityLabel={`${formatItemQuantity(row.quantity)} ${pt('units')}`} style={styles.rowCountNumber}>
+      {`${formatItemQuantity(row.quantity)}×`}
+    </Text>
+  </View>
+)
+
+const PackageView = ({ shipments, styles, onUndo, coverUrls }) => {
   const summary = summarizePackage(shipments.packing)
   return (
     <ScrollView contentContainerStyle={styles.body}>
@@ -385,14 +399,8 @@ const PackageView = ({ shipments, styles, onUndo }) => {
             <Text style={styles.bannerTitleNeutral}>{pt('packageAlreadyClosed')}</Text>
           </View>
         ) : null}
-        {summary.items.map(item => (
-          <View key={item.key} style={styles.row}>
-            <View style={styles.rowInfo}>
-              <Text style={styles.rowName}>{item.name}</Text>
-              {item.variation ? <Text style={styles.meta}>{item.variation}</Text> : null}
-            </View>
-            <Text style={styles.rowCountNumber}>{`${formatItemQuantity(item.quantity)}×`}</Text>
-          </View>
+        {packageRows(summary.items).map(row => (
+          <PackageRow key={row.key} row={row} coverUrl={coverUrls[normalizeProductId(row.product_id)]} styles={styles} />
         ))}
         <Pressable accessibilityRole="button" onPress={shipments.closePacking} style={[styles.primaryButton, { minHeight: 72 }]}>
           <Text style={styles.primaryButtonText}>{summary.packed ? pt('back') : pt('closePackage')}</Text>
@@ -491,7 +499,11 @@ const PickingDisplay = ({ display }) => {
   }, [openOrderId, shipments.cancelPacking])
   const board = useMemo(() => removeShipmentsFromBoard(picking.board, packedOrderIds), [packedOrderIds, picking.board])
   const view = useMemo(() => ({ ...picking, board }), [board, picking])
-  const productIds = useMemo(() => board.groups.map(group => group.product_id), [board.groups])
+  const packingProducts = shipments.packing?.products
+  const productIds = useMemo(
+    () => [...board.groups.map(group => group.product_id), ...(Array.isArray(packingProducts) ? packingProducts.map(product => product?.product_id) : [])],
+    [board.groups, packingProducts],
+  )
   const coverUrls = useProductCoverUrls(productIds)
   const { totals } = board
 
@@ -544,7 +556,7 @@ const PickingDisplay = ({ display }) => {
               <ProductConferenceStage shipments={shipments} />
             </>
           ) : (
-            <PackageView shipments={shipments} styles={styles} onUndo={undoPacking} />
+            <PackageView shipments={shipments} styles={styles} onUndo={undoPacking} coverUrls={coverUrls} />
           )}
         </View>
       ) : null}
