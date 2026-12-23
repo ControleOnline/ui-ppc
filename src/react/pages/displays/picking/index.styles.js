@@ -35,6 +35,8 @@ const createStyles = ppcColors => {
     sectionTitle: { fontSize: 18, fontWeight: '800', color: text },
     sectionHint: { fontSize: 14, color: muted },
 
+    packBadge: { alignSelf: 'flex-start', gap: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: tint(warning, 0.15) },
+    packBadgeText: { fontSize: 13, fontWeight: '800', color: warning },
     labelButton: {
       paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1,
       borderColor: ppcColors.border, backgroundColor: ppcColors.panelBg,

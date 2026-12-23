@@ -17,7 +17,7 @@ import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLa
 import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
 import { isDisplayLabelPrintEnabled } from '../orders/marketplace/labelPrintSetting'
-import { groupOrderIds } from '../orders/marketplace/labelOrderIds'
+import { buildPackInfo, labelTargets, packBadgeText } from '../orders/marketplace/labelOrderIds'
 import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAutoPrintDispatcher'
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
@@ -63,22 +63,38 @@ const Thumb = ({ group, coverUrl, styles, big = false }) => (
 // Small printer button of a product: prints only the labels of the shipments that contain it (ui-ppc#84).
 const LabelButton = ({ group, labels, styles }) => {
   if (!labels?.canPrintOrderLabels) return null
-  const orderIds = groupOrderIds(group)
+  const { orderIds, keys, reprint } = labelTargets(group, labels.printedKeys)
   if (!orderIds.length) return null
+  const print = async () => {
+    const ok = await labels.printOrderLabels(orderIds)
+    if (ok) labels.markPrinted(keys)
+  }
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${pt('printLabelHint')}: ${group.name}`}
       disabled={labels.labelPrintLoading}
-      onPress={() => labels.printOrderLabels(orderIds)}
+      onPress={print}
       style={[styles.labelButton, labels.labelPrintLoading && styles.disabled]}
     >
-      <Text style={styles.labelButtonText}>{`🖨 ${pt('printLabel')}`}</Text>
+      <Text style={styles.labelButtonText}>{`🖨 ${reprint ? pt('printedAgain') : pt('printLabel')}${orderIds.length > 1 ? ` (${orderIds.length})` : ''}`}</Text>
     </Pressable>
   )
 }
 
-const PendingRow = ({ group, coverUrl, styles, onPress, labels }) => {
+// "Pacote com N itens": the products of one shipment go together and share one label.
+const PackBadge = ({ group, groups, styles }) => {
+  const info = buildPackInfo(group, groups)
+  if (!info) return null
+  return (
+    <View style={styles.packBadge}>
+      <Text style={styles.packBadgeText}>{packBadgeText(info)}</Text>
+      <Text style={styles.meta}>{`${pt('together')}: ${info.others.join(', ')}`}</Text>
+    </View>
+  )
+}
+
+const PendingRow = ({ group, groups, coverUrl, styles, onPress, labels }) => {
   const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
   return (
     <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.row}>
@@ -89,6 +105,7 @@ const PendingRow = ({ group, coverUrl, styles, onPress, labels }) => {
           <Variations group={group} styles={styles} />
           <Text style={styles.meta}>{`${pt('sku')} ${group.sku || '—'} · ${group.orders} ${pt('orders')}`}</Text>
         </View>
+        <PackBadge group={group} groups={groups} styles={styles} />
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${percent}%` }]} />
         </View>
@@ -135,6 +152,7 @@ const ListScreen = ({ picking, coverUrls, styles, labels }) => {
           <PendingRow
             key={group.key}
             group={group}
+            groups={board.groups}
             coverUrl={coverUrls[normalizeProductId(group.product_id)]}
             styles={styles}
             onPress={picking.openGroup}
@@ -376,6 +394,16 @@ const PickingDisplay = ({ display }) => {
     companyId: currentCompany?.id,
     enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),
   })
+  // Shipments whose label went out in this session: a pack shared by several lines prints once.
+  const [printedKeys, setPrintedKeys] = useState([])
+  const labels = useMemo(
+    () => ({
+      ...shipments,
+      printedKeys,
+      markPrinted: keys => setPrintedKeys(current => [...new Set([...current, ...keys])]),
+    }),
+    [printedKeys, shipments],
+  )
   const packingView = picking.screen === 'list' && Boolean(shipments.packing || shipments.scanAlert)
   const productIds = useMemo(() => picking.board.groups.map(group => group.product_id), [picking.board.groups])
   const coverUrls = useProductCoverUrls(productIds)
@@ -428,7 +456,7 @@ const PickingDisplay = ({ display }) => {
           <ProductConferenceStage shipments={shipments} />
         </View>
       ) : null}
-      {picking.screen === 'list' && !packingView ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} labels={shipments} /> : null}
+      {picking.screen === 'list' && !packingView ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
       {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
       {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
       {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}
