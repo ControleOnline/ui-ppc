@@ -16,6 +16,7 @@ import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipmen
 import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLabelPrintPanel'
 import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
+import { removeShipmentsFromBoard } from './pickingRules'
 import { formatQuantity as formatItemQuantity, summarizePackage } from '../orders/marketplace/productConference'
 import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled } from '../orders/marketplace/labelPrintSetting'
 import { buildPackInfo, labelTargets, packBadgeText } from '../orders/marketplace/labelOrderIds'
@@ -366,14 +367,14 @@ const NotFoundScreen = ({ picking, styles }) => {
 }
 
 // Label scanned: everything inside the package and one big button to close it (ui-ppc#85).
-const PackageView = ({ shipments, styles }) => {
+const PackageView = ({ shipments, styles, onUndo }) => {
   const summary = summarizePackage(shipments.packing)
   return (
     <ScrollView contentContainerStyle={styles.body}>
       <View style={styles.pendingColumn}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            {`${pt('packageTitle')} · ${summary.itemCount} ${pt('items')} · ${formatItemQuantity(summary.totalUnits)} ${pt('units')}`}
+            {`${summary.packed ? pt('packageTitle') : pt('packedTitle')} · ${summary.itemCount} ${pt('items')} · ${formatItemQuantity(summary.totalUnits)} ${pt('units')}`}
           </Text>
           <Text style={styles.sectionHint}>{pt('packageHint')}</Text>
         </View>
@@ -394,10 +395,18 @@ const PackageView = ({ shipments, styles }) => {
         <Pressable accessibilityRole="button" onPress={shipments.closePacking} style={[styles.primaryButton, { minHeight: 72 }]}>
           <Text style={styles.primaryButtonText}>{summary.packed ? pt('back') : pt('closePackage')}</Text>
         </Pressable>
+        {!summary.packed ? (
+          <Pressable accessibilityRole="button" onPress={onUndo} style={[styles.secondaryButton, { alignSelf: 'flex-start' }]}>
+            <Text style={styles.secondaryButtonText}>{pt('undoPacking')}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </ScrollView>
   )
 }
+
+// Time to undo a label scan before the shipment is marked as packed.
+const PACKED_UNDO_MS = 6000
 
 const PickingDisplay = ({ display }) => {
   const { ppcColors, currentCompany } = useDisplayTheme()
@@ -407,14 +416,16 @@ const PickingDisplay = ({ display }) => {
   const { item: currentDeviceConfig } = useStore('device_config').getters
   // Shipping labels (ui-ppc#84) and packing (ui-ppc#85): product code = picking, label = packing.
   // The scans are routed here, so the hook's own keyboard listener stays off.
+  // Item scan off (default): the label packs the shipment at once (a few seconds to undo) and its
+  // units leave the list; on: the package closes after every item is scanned.
+  const itemScan = isDisplayPackingItemScanEnabled(currentDeviceConfig)
   const shipments = useMarketplaceShipments({
     companyId: currentCompany?.id,
     enabled: true,
     labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
     scanEnabled: false,
+    ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
   })
-  // Item scan off (default): products are only scanned to pick; the label opens the package to close it.
-  const itemScan = isDisplayPackingItemScanEnabled(currentDeviceConfig)
   const interceptScan = useCallback(code => {
     if (!itemScan || !shipments.matchesOpenProduct(code)) return false
     shipments.scanCode(code)
@@ -446,9 +457,21 @@ const PickingDisplay = ({ display }) => {
     [printedKeys, shipments],
   )
   const packingView = picking.screen === 'list' && Boolean(shipments.packing || shipments.scanAlert)
-  const productIds = useMemo(() => picking.board.groups.map(group => group.product_id), [picking.board.groups])
+  // Shipments packed by their label scan leave the list at once (the API drops them on the next load).
+  const [packedOrderIds, setPackedOrderIds] = useState([])
+  const openOrderId = !itemScan && shipments.packing && !shipments.packing.packed ? Number(shipments.packing.order_id) : 0
+  useEffect(() => {
+    if (openOrderId) setPackedOrderIds(current => (current.includes(openOrderId) ? current : [...current, openOrderId]))
+  }, [openOrderId])
+  const undoPacking = useCallback(() => {
+    setPackedOrderIds(current => current.filter(id => id !== openOrderId))
+    shipments.cancelPacking()
+  }, [openOrderId, shipments.cancelPacking])
+  const board = useMemo(() => removeShipmentsFromBoard(picking.board, packedOrderIds), [packedOrderIds, picking.board])
+  const view = useMemo(() => ({ ...picking, board }), [board, picking])
+  const productIds = useMemo(() => board.groups.map(group => group.product_id), [board.groups])
   const coverUrls = useProductCoverUrls(productIds)
-  const { totals } = picking.board
+  const { totals } = board
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
@@ -499,11 +522,11 @@ const PickingDisplay = ({ display }) => {
               <ProductConferenceStage shipments={shipments} />
             </>
           ) : (
-            <PackageView shipments={shipments} styles={styles} />
+            <PackageView shipments={shipments} styles={styles} onUndo={undoPacking} />
           )}
         </View>
       ) : null}
-      {picking.screen === 'list' && !packingView ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
+      {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
       {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
       {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
       {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}

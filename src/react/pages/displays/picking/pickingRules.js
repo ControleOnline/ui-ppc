@@ -1,4 +1,7 @@
 // Pure helpers of the picking display (no React), ui-ppc#41.
+import { groupShipments } from '../orders/marketplace/labelOrderIds'
+
+const LINE_KEYS = ['lines', 'items', 'shipments', 'orders_list', 'order_lines']
 
 /** A burst of 8+ digits (EAN/UPC/GTIN) or any letter is a scanned code, never a typed quantity. */
 export const looksLikeCode = value => {
@@ -52,4 +55,50 @@ export const swatchOf = variation => {
   if (label && !/cor|color/.test(label)) return null
   const first = String(variation?.value || '').toLowerCase().split(/[\s-]+/)[0]
   return SWATCHES[first] || null
+}
+
+const recount = groups => ({
+  pendingGroups: groups.filter(group => !group.complete).length,
+  pendingUnits: groups.filter(group => !group.complete).reduce((sum, group) => sum + Number(group.remaining || 0), 0),
+  pickedGroups: groups.filter(group => group.complete).length,
+})
+
+/**
+ * Board without the shipments already packed (label scanned, ui-ppc#85): their lines leave every group
+ * (the units leave total and picked), and a group left without lines disappears.
+ * Groups that carry no line data are kept: the next board reload from the API settles them.
+ */
+export const removeShipmentsFromBoard = (board, orderIds = []) => {
+  const gone = new Set((Array.isArray(orderIds) ? orderIds : []).map(Number).filter(Boolean))
+  if (!gone.size || !board?.groups?.length) return board
+  const groups = []
+  board.groups.forEach(group => {
+    const key = LINE_KEYS.find(name => Array.isArray(group?.[name]) && group[name].length)
+    if (!key) {
+      groups.push(group)
+      return
+    }
+    const lines = group[key]
+    const kept = lines.filter(line => !gone.has(Number(line?.order_id ?? line?.orderId)))
+    if (kept.length === lines.length) {
+      groups.push(group)
+      return
+    }
+    if (!kept.length) return
+    const removed = lines
+      .filter(line => !kept.includes(line))
+      .reduce((sum, line) => sum + Number(line?.quantity || 0), 0)
+    const total = Math.max(0, Number(group.total || 0) - removed)
+    const picked = Math.min(total, Math.max(0, Number(group.picked || 0) - removed))
+    groups.push({
+      ...group,
+      [key]: kept,
+      total,
+      picked,
+      remaining: total - picked,
+      complete: total > 0 && picked >= total,
+      orders: groupShipments({ [key]: kept }).length || kept.length,
+    })
+  })
+  return { ...board, groups, totals: { ...board.totals, ...recount(groups) } }
 }
