@@ -51,7 +51,7 @@ export const PACKING_AUTO_CLOSE_MS = 120000
 export const REPEAT_SCAN_DISMISS_MS = 8000
 
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, scanEnabled = true }) => {
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
@@ -227,9 +227,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     }
     const timeout = setTimeout(() => {
       void finishPacking().then(() => reloadSummary(false))
-    }, PACKING_AUTO_CLOSE_MS)
+    }, packingAutoCloseMs)
     return () => clearTimeout(timeout)
-  }, [finishPacking, packing, reloadSummary, updatePacking])
+  }, [finishPacking, packing, packingAutoCloseMs, reloadSummary, updatePacking])
 
   // Picking display: a product of the open shipment is packing, any other code stays with the picking.
   const matchesOpenProduct = useCallback(code => {
@@ -247,6 +247,12 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   }, [active, processScan])
 
   useKeyboardScanner(handleScan, { enabled: active && scanEnabled, ignoreEditableTargets: true })
+
+  // Undo of the picking display: the shipment is dropped without being marked as packed.
+  const cancelPacking = useCallback(() => {
+    updatePacking(null)
+    void reloadSummary(false)
+  }, [reloadSummary, updatePacking])
 
   const closePacking = useCallback(async () => {
     await finishPacking()
@@ -335,6 +341,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     packing,
     checkedProductKeys,
     closePacking,
+    cancelPacking,
     scanAlert,
     dismissScanAlert: () => setScanAlert(null),
     // Camera reading in the app goes through the same flow as the USB scanner.
