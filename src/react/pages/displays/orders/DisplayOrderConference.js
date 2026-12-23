@@ -38,6 +38,7 @@ import {
 import useKeyboardScanner from './useKeyboardScanner'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
+import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 
 const getFirstResponseMember = response => {
   const items = getHydraItems(response)
@@ -363,7 +364,7 @@ const DisplayOrderConference = () => {
             returnKeyType="done"
             style={[styles.scanInput, styles.scanInputFlex]}
           />
-          <CameraScanButton onScan={handleScan} />
+          <CameraScanButton facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={handleScan} />
         </View>
 
         <TouchableOpacity

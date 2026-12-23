@@ -13,7 +13,7 @@ const stopStream = stream => {
  * Livre agency label) and EAN of the product. Only rendered where `window.BarcodeDetector` exists.
  * `onCode` gets the first code read; `onError` gets the getUserMedia error.
  */
-const WebBarcodeCamera = ({ active, onCode, onError }) => {
+const WebBarcodeCamera = ({ active, onCode, onError, facing = 'back' }) => {
   const videoRef = useRef(null)
   const onCodeRef = useRef(onCode)
   const onErrorRef = useRef(onError)
@@ -33,7 +33,7 @@ const WebBarcodeCamera = ({ active, onCode, onError }) => {
       try {
         stream = await globalThis.navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: { ideal: 'environment' } },
+          video: { facingMode: { ideal: facing === 'front' ? 'user' : 'environment' } },
         })
         if (stopped) {
           stopStream(stream)
@@ -80,7 +80,7 @@ const WebBarcodeCamera = ({ active, onCode, onError }) => {
       if (timer) clearTimeout(timer)
       stopStream(stream)
     }
-  }, [active])
+  }, [active, facing])
 
   // react-native-web renders through react-dom, so a plain <video> works inside the View tree.
   return React.createElement('video', {

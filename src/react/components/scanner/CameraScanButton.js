@@ -11,7 +11,7 @@ import { scannerText } from './scannerTexts'
  * hands it to `onScan`, the same handler the USB/keyboard scanner uses, so both keep working.
  * Hidden where the device has no camera that can read codes (e.g. a TV without a camera).
  */
-const CameraScanButton = ({ onScan, enabled = true }) => {
+const CameraScanButton = ({ onScan, enabled = true, facing = 'back' }) => {
   const [open, setOpen] = useState(false)
   const [available, setAvailable] = useState(() => Platform.OS !== 'web' && Boolean(resolveCameraMode()))
 
@@ -39,7 +39,7 @@ const CameraScanButton = ({ onScan, enabled = true }) => {
         label={scannerText('title', 'scanWithCamera')}
         onPress={() => setOpen(true)}
       />
-      {open ? <CameraScanModal visible={open} onClose={close} onScan={handleScan} /> : null}
+      {open ? <CameraScanModal visible={open} onClose={close} onScan={handleScan} facing={facing} /> : null}
     </>
   )
 }

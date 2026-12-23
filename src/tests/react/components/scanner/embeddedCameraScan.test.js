@@ -1,6 +1,8 @@
 const { describe, expect, it } = global
 
 const {
+  otherCameraFacing,
+  cameraFacingForDeviceConfig,
   cameraFacingForMode,
   createScanDebouncer,
   EMBEDDED_BARCODE_TYPES,
@@ -52,5 +54,25 @@ describe('createScanDebouncer', () => {
 describe('barcode types', () => {
   it('lists the common formats', () => {
     expect(EMBEDDED_BARCODE_TYPES).toEqual(['ean13', 'ean8', 'code128', 'code39', 'qr', 'upc_a', 'upc_e', 'itf14', 'datamatrix'])
+  })
+})
+
+describe('cameraFacingForDeviceConfig (ui-ppc#80)', () => {
+  it('uses the camera configured on the display, on any display type', () => {
+    expect(cameraFacingForDeviceConfig({ configs: '{"display-camera-scan":"front"}' })).toBe('front')
+    expect(cameraFacingForDeviceConfig({ configs: { 'display-camera-scan': 'back' } })).toBe('back')
+  })
+
+  it('falls back to the back camera when the scan is off or not configured', () => {
+    expect(cameraFacingForDeviceConfig(null)).toBe('back')
+    expect(cameraFacingForDeviceConfig({ configs: '{"display-camera-scan":"off"}' })).toBe('back')
+  })
+})
+
+describe('otherCameraFacing (ui-ppc#80)', () => {
+  it('flips front and back', () => {
+    expect(otherCameraFacing('front')).toBe('back')
+    expect(otherCameraFacing('back')).toBe('front')
+    expect(otherCameraFacing(undefined)).toBe('front')
   })
 })

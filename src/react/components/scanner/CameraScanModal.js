@@ -5,6 +5,7 @@ import { useDisplayTheme } from '../../theme/displayTheme'
 import { browserHasBarcodeDetector } from './cameraSupport'
 import { scannerText } from './scannerTexts'
 import WebBarcodeCamera from './WebBarcodeCamera'
+import { otherCameraFacing } from './embeddedCameraScan'
 
 // Camera reading of product codes and marketplace labels (app-community#2057). In the app it is
 // expo-camera (every barcode type); on the web the browser's BarcodeDetector when it exists, otherwise
@@ -27,7 +28,7 @@ export const resolveCameraMode = () => {
   return hasExpoCamera() ? 'web-qr' : null
 }
 
-const ExpoCameraReader = ({ visible, onCode, styles }) => {
+const ExpoCameraReader = ({ visible, onCode, styles, facing }) => {
   const { CameraView, useCameraPermissions } = expoCamera
   const [permission, requestPermission] = useCameraPermissions()
 
@@ -43,7 +44,7 @@ const ExpoCameraReader = ({ visible, onCode, styles }) => {
     <CameraView
       active={visible}
       barcodeScannerSettings={{ barcodeTypes: NATIVE_BARCODE_TYPES }}
-      facing="back"
+      facing={facing}
       onBarcodeScanned={result => onCode(result?.data)}
       style={{ flex: 1 }}
     />
@@ -51,10 +52,11 @@ const ExpoCameraReader = ({ visible, onCode, styles }) => {
 }
 
 /** Full screen camera. Reads one code, hands it to `onScan` (same path as the USB scanner) and closes. */
-const CameraScanModal = ({ visible, onClose, onScan }) => {
+const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'back' }) => {
   const { ppcColors } = useDisplayTheme()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
   const [error, setError] = useState(null)
+  const [facing, setFacing] = useState(initialFacing)
   const lockedRef = useRef(false)
   const mode = resolveCameraMode()
 
@@ -62,8 +64,9 @@ const CameraScanModal = ({ visible, onClose, onScan }) => {
     if (visible) {
       lockedRef.current = false
       setError(null)
+      setFacing(initialFacing)
     }
-  }, [visible])
+  }, [visible, initialFacing])
 
   const handleCode = useCallback(rawCode => {
     const code = String(rawCode || '').trim()
@@ -80,10 +83,10 @@ const CameraScanModal = ({ visible, onClose, onScan }) => {
   const renderReader = () => {
     if (error) return <Text style={styles.message}>{scannerText('message', error)}</Text>
     if (mode === 'web-detector') {
-      return <WebBarcodeCamera active={visible} onCode={handleCode} onError={handleError} />
+      return <WebBarcodeCamera key={facing} active={visible} facing={facing} onCode={handleCode} onError={handleError} />
     }
     if (mode === 'native' || mode === 'web-qr') {
-      return <ExpoCameraReader visible={visible} onCode={handleCode} styles={styles} />
+      return <ExpoCameraReader key={facing} facing={facing} visible={visible} onCode={handleCode} styles={styles} />
     }
     return <Text style={styles.message}>{scannerText('message', 'cameraUnavailable')}</Text>
   }
@@ -95,6 +98,14 @@ const CameraScanModal = ({ visible, onClose, onScan }) => {
         <Text style={styles.hint}>{scannerText('message', 'pointCamera')}</Text>
         <View style={styles.frame}>{visible ? renderReader() : null}</View>
         {mode === 'web-qr' ? <Text style={styles.hint}>{scannerText('message', 'onlyQrOnThisBrowser')}</Text> : null}
+        <Pressable
+          accessibilityLabel={scannerText('button', 'flipCamera')}
+          accessibilityRole="button"
+          onPress={() => setFacing(current => otherCameraFacing(current))}
+          style={styles.flipButton}
+        >
+          <Text style={styles.closeText}>{scannerText('button', 'flipCamera')}</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
           <Text style={styles.closeText}>{scannerText('button', 'close')}</Text>
         </Pressable>
@@ -116,6 +127,15 @@ const createStyles = ppcColors =>
       justifyContent: 'center',
     },
     message: { color: ppcColors.textPrimary, fontSize: 15, textAlign: 'center', padding: 16 },
+    flipButton: {
+      minHeight: 48,
+      borderRadius: 10,
+      backgroundColor: ppcColors.cardBg,
+      borderWidth: 1,
+      borderColor: ppcColors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     closeButton: {
       minHeight: 48,
       borderRadius: 10,
