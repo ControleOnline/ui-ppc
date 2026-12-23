@@ -3,6 +3,8 @@
 const PT_BR = {
   title: 'Separação',
   printLabel: 'Etiqueta',
+  printedAgain: 'Etiqueta já impressa · reimprimir',
+  together: 'Vão juntos',
   printLabelHint: 'Imprimir a etiqueta só deste produto',
   closePacking: 'Voltar para a separação',
   subtitle: 'Produtos de todos os pedidos pendentes de envio (sem Full)',

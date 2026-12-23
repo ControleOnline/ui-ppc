@@ -261,6 +261,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const runLabelPrint = useCallback(async (orderIds = null) => {
     if (!companyId || printState.loading) return
     setPrintState({ loading: true, printed: 0, failed: 0, error: false })
+    let printedOk = false
     try {
       const response = await requestShipmentLabels(companyId, { ...printOptions, orderIds })
       const printer = printerOptions.find(option => getPrinterOptionValue(option) === printOptions.destination)
@@ -288,10 +289,12 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
         failed: Array.isArray(response?.failed) ? response.failed.length : 0,
         error: pages === 0,
       })
+      printedOk = pages > 0
     } catch {
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
     }
     void reloadSummary(false)
+    return printedOk
   }, [companyId, currentDeviceId, printActions, printOptions, printState.loading, printerOptions, reloadSummary])
 
   const printLabels = useCallback(() => runLabelPrint(null), [runLabelPrint])

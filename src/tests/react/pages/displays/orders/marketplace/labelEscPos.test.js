@@ -76,6 +76,28 @@ describe('Mercado Livre label on an 80 mm thermal printer (app-community#2164)',
     })
   })
 
+  it('cuts after every label: one cut per label, never a single cut at the end of the batch', async () => {
+    const single = async () => {
+      const document = await PDFDocument.create()
+      document.addPage([283, 425])
+      return document.saveAsBase64()
+    }
+    const jobs = await buildThermalLabelJobs(
+      [{ content_base64: await twoPageLabel() }, { content_base64: await single() }],
+      { pdfJs: fakePdfJs(3), createCanvas },
+    )
+
+    const cuts = job => {
+      let count = 0
+      for (let index = 0; index + 2 < job.length; index += 1) {
+        if (job[index] === 0x1d && job[index + 1] === 0x56 && job[index + 2] === 0x00) count += 1
+      }
+      return count
+    }
+    expect(jobs).toHaveLength(3)
+    expect(jobs.map(cuts)).toEqual([1, 1, 1])
+  })
+
   it('returns no job when there is no label document', async () => {
     expect(await buildThermalLabelJobs([], { pdfJs: fakePdfJs(0), createCanvas })).toEqual([])
   })
