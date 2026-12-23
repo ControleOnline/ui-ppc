@@ -7,6 +7,7 @@ import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayT
 import useProductCoverUrls, { normalizeProductId } from '../orders/marketplace/useProductCoverUrls'
 import createStyles from './index.styles'
 import usePicking from './usePicking'
+import HiddenScannerInput from '../orders/HiddenScannerInput'
 import { formatQuantity, packageRows, searchGroups, swatchOf } from './pickingRules'
 import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
@@ -509,6 +510,7 @@ const PickingDisplay = ({ display }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <HiddenScannerInput enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
       <EmbeddedCameraScanner deviceConfig={currentDeviceConfig} enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
       <View style={styles.header}>
         <View style={styles.headerTitleWrap}>
