@@ -1,26 +1,29 @@
 {
-  "version": "1.0.84",
+  "version": "1.0.85",
   "rc": 1,
-  "branch": "rc/1.0.84-rc.1",
+  "branch": "rc/1.0.85-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "bc7fe9b01d500d56d327cf844877da299591e7f7",
+  "baseStaging": "dc73ea2d26d42d12f93cae5f56133e6787b4163a",
   "tasks": [
-    80
+    83,
+    84,
+    85
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "e1e84bec97ad8e4815db4e773e79cabe554c7585"
+    "ControleOnline/ui-ppc": "714f7a70785374481051fe1f129c7655500e5ca6"
   },
   "sources": {
-    "task-80": "4d6bc9b"
+    "task-83-84-85": "83885a7,afaa899"
   },
   "preservedTasks": [
     77,
+    80,
     2164
   ],
   "validation": {
-    "rc1": "Base = staging (1.0.83, com a task ui-ppc#77 preservada) + cherry-pick -x apenas da task ui-ppc#80 (PR ui-ppc#81 em dev) e package.json 1.0.84. Camera de leitura por display (nao por tipo), botao do topo com a camera configurada e troca frontal/traseira. jest da suite do CI verde."
+    "rc1": "Base = staging (1.0.84) + cherry-pick -x das tasks ui-ppc#83, #84, #85 (PR ui-ppc#87 em dev). Display de separação: imprimir todas/por produto (etiqueta de envio ML, uma por envio), bipar etiqueta = embalar, pacote com vários itens, auto-print so Flex/agencia. jest da suite do CI verde."
   }
 }
