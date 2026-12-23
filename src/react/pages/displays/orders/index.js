@@ -72,6 +72,7 @@ import {
 } from './tvTicketGrid'
 import { resolveOrderItemsTotal } from './orderItemsTotal'
 import {
+  AUTO_PRINT_FILTER_NOT_FULL,
   appendPendingConferenceAutoPrintJob,
   buildConferenceAutoPrintMessageFingerprint,
   isConferenceOrderPrinted,
@@ -981,6 +982,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           display={display}
           displayId={selectedDisplayId || display?.id || displayId}
           orderIds={pendingConferenceAutoPrintOrderIds}
+          orderFilter={AUTO_PRINT_FILTER_NOT_FULL}
           onJobSettled={orderId => {
             setPendingConferenceAutoPrintOrderIds(currentJobs =>
               removePendingConferenceAutoPrintJob(currentJobs, orderId),

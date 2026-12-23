@@ -2,6 +2,18 @@
 // company); until a key is translated the pt-BR text below is shown instead of the raw key.
 const PT_BR = {
   title: 'Separação',
+  printLabel: 'Etiqueta',
+  closePackage: 'OK',
+  packedTitle: 'Pacote embalado',
+  undoPacking: 'Desfazer',
+  packageTitle: 'Pacote',
+  items: 'itens',
+  packageAlreadyClosed: 'Este pacote já foi fechado',
+  packageHint: 'Embalado ao bipar a etiqueta. Desfaça em alguns segundos se for engano.',
+  printedAgain: 'Etiqueta já impressa · reimprimir',
+  together: 'Vão juntos',
+  printLabelHint: 'Imprimir a etiqueta só deste produto',
+  closePacking: 'Voltar para a separação',
   subtitle: 'Produtos de todos os pedidos pendentes de envio (sem Full)',
   toPick: 'a separar',
   units: 'un.',

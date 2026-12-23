@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useStore } from '@store'
-import { resolvePrinterOptions } from '@controleonline/ui-common/src/react/print/selection'
+import { resolvePrinterOptions, resolveConfiguredPrinterValue } from '@controleonline/ui-common/src/react/print/selection'
 import { sendRawPrintJob, resolvePrinterWidthDots } from '@controleonline/ui-common/src/react/print/rawPrint'
 import {
   describePrinterOption,
@@ -23,6 +23,7 @@ import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
 import { findProductByCode, pendingProducts } from './productConference'
+import { normalizeOrderIds } from './labelOrderIds'
 
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
 
@@ -49,7 +50,8 @@ export const PACKING_AUTO_CLOSE_MS = 120000
 // A shipment scanned again ("já separado antes") stays red for a few seconds or until the next scan.
 export const REPEAT_SCAN_DISMISS_MS = 8000
 
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false }) => {
+// `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
@@ -66,6 +68,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const { items: companyPrinters = [] } = printerStore.getters
   const { items: companyDeviceConfigs = [] } = deviceConfigStore.getters
   const { item: currentDevice } = deviceStore.getters
+  const { item: currentDeviceConfig } = deviceConfigStore.getters
   const [printPanelOpen, setPrintPanelOpen] = useState(false)
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
   const [packing, setPacking] = useState(null)
@@ -130,6 +133,46 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     }
   }, [companyId, updatePacking])
 
+  // A shipment already resolved by the API becomes the open one; the previous one is packed first.
+  const openShipment = useCallback(async result => {
+    if (Number(packingRef.current?.order_id) !== Number(result.order_id)) {
+      await finishPacking()
+    }
+    updatePacking(result)
+    void reloadSummary(false)
+  }, [finishPacking, reloadSummary, updatePacking])
+
+  /**
+   * Picking display (ui-ppc#85): a code that is not a product is tried as a shipment label.
+   * Resolves true when it was handled (shipment opened or a label warning shown), false when it is
+   * not a marketplace label at all, so the caller can show its own "unknown code" screen.
+   */
+  const scanLabel = useCallback(async (code, { closeOnRescan = false } = {}) => {
+    let result = null
+    try {
+      result = await scanShipmentCode(companyId, code)
+    } catch {
+      result = null
+    }
+    if (result?.found) {
+      setScanAlert(null)
+      const open = packingRef.current
+      if (closeOnRescan && open && !open.packed && Number(open.order_id) === Number(result.order_id)) {
+        // The same label again closes the package.
+        await finishPacking()
+        void reloadSummary(false)
+        return true
+      }
+      await openShipment(result)
+      return true
+    }
+    if (result && result.reason && result.reason !== 'unknown_code') {
+      setScanAlert(toScanAlert(code, result))
+      return true
+    }
+    return false
+  }, [companyId, finishPacking, openShipment, reloadSummary])
+
   const processScan = useCallback(async code => {
     setScanAlert(null)
 
@@ -161,12 +204,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       return
     }
 
-    if (Number(packingRef.current?.order_id) !== Number(result.order_id)) {
-      await finishPacking()
-    }
-    updatePacking(result)
-    void reloadSummary(false)
-  }, [companyId, finishPacking, reloadSummary, updatePacking])
+    await openShipment(result)
+  }, [companyId, finishPacking, openShipment, reloadSummary])
 
   // The conference display runs on a TV with a Bluetooth scanner and nobody touches the screen
   // (ui-ppc#35): warnings go away by themselves and an open check is closed (packed, as the next
@@ -188,9 +227,16 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     }
     const timeout = setTimeout(() => {
       void finishPacking().then(() => reloadSummary(false))
-    }, PACKING_AUTO_CLOSE_MS)
+    }, packingAutoCloseMs)
     return () => clearTimeout(timeout)
-  }, [finishPacking, packing, reloadSummary, updatePacking])
+  }, [finishPacking, packing, packingAutoCloseMs, reloadSummary, updatePacking])
+
+  // Picking display: a product of the open shipment is packing, any other code stays with the picking.
+  const matchesOpenProduct = useCallback(code => {
+    const current = packingRef.current
+    if (!current || current.packed) return false
+    return Boolean(findProductByCode(pendingProducts(current, checkedRef.current), normalizeScanCode(code)))
+  }, [])
 
   // Scans are chained so a fast second scan never packs the wrong shipment.
   const handleScan = useCallback(code => {
@@ -200,18 +246,37 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       .catch(() => {})
   }, [active, processScan])
 
-  useKeyboardScanner(handleScan, { enabled: active, ignoreEditableTargets: true })
+  useKeyboardScanner(handleScan, { enabled: active && scanEnabled, ignoreEditableTargets: true })
+
+  // Undo of the picking display: the shipment is dropped without being marked as packed.
+  const cancelPacking = useCallback(() => {
+    updatePacking(null)
+    void reloadSummary(false)
+  }, [reloadSummary, updatePacking])
 
   const closePacking = useCallback(async () => {
     await finishPacking()
     void reloadSummary(false)
   }, [finishPacking, reloadSummary])
 
-  const printLabels = useCallback(async () => {
+  // The printer fixed for this device (device config `printer`) is the default destination, so
+  // one tap prints without opening the panel (ui-ppc#84). Applied once, the panel can change it.
+  const defaultPrinterAppliedRef = useRef(false)
+  const configuredPrinterValue = resolveConfiguredPrinterValue(currentDeviceConfig)
+  useEffect(() => {
+    if (defaultPrinterAppliedRef.current || !configuredPrinterValue) return
+    if (!printerOptions.some(option => getPrinterOptionValue(option) === configuredPrinterValue)) return
+    defaultPrinterAppliedRef.current = true
+    setPrintOptions(options => ({ ...options, destination: configuredPrinterValue, layout: LABEL_LAYOUT_THERMAL }))
+  }, [configuredPrinterValue, printerOptions])
+
+  // `orderIds`: only the labels of those shipments, printed again even if already printed.
+  const runLabelPrint = useCallback(async (orderIds = null) => {
     if (!companyId || printState.loading) return
     setPrintState({ loading: true, printed: 0, failed: 0, error: false })
+    let printedOk = false
     try {
-      const response = await requestShipmentLabels(companyId, printOptions)
+      const response = await requestShipmentLabels(companyId, { ...printOptions, orderIds })
       const printer = printerOptions.find(option => getPrinterOptionValue(option) === printOptions.destination)
       let pages
       if (printer) {
@@ -237,11 +302,19 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
         failed: Array.isArray(response?.failed) ? response.failed.length : 0,
         error: pages === 0,
       })
+      printedOk = pages > 0
     } catch {
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
     }
     void reloadSummary(false)
+    return printedOk
   }, [companyId, currentDeviceId, printActions, printOptions, printState.loading, printerOptions, reloadSummary])
+
+  const printLabels = useCallback(() => runLabelPrint(null), [runLabelPrint])
+  const printOrderLabels = useCallback(orderIds => {
+    const ids = normalizeOrderIds(orderIds)
+    return ids.length ? runLabelPrint(ids) : undefined
+  }, [runLabelPrint])
 
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
@@ -259,9 +332,16 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     setPrintOptions,
     printState,
     printLabels,
+    printOrderLabels,
+    // Per-product label button (picking display): needs label printing on, not a pending summary.
+    canPrintOrderLabels: active && labelPrintEnabled && canPrintLabels(),
+    labelPrintLoading: printState.loading,
+    scanLabel,
+    matchesOpenProduct,
     packing,
     checkedProductKeys,
     closePacking,
+    cancelPacking,
     scanAlert,
     dismissScanAlert: () => setScanAlert(null),
     // Camera reading in the app goes through the same flow as the USB scanner.

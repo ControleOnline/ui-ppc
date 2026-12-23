@@ -24,7 +24,9 @@ const EMPTY_BOARD = { groups: [], totals: { pendingGroups: 0, pendingUnits: 0, p
  * warnings. Screens: 'list' | 'product' | 'choose' | 'notFound'. The scanner works without focus (the
  * window listener); inside the quantity field a typed burst of 8+ digits counts as a scan as well.
  */
-const usePicking = ({ companyId, deviceId, displayId }) => {
+// interceptScan(code) → true when the code belongs to the open shipment (packing); resolveUnknown(code)
+// → Promise<true> when a code that is not a product was a Mercado Livre label (ui-ppc#85).
+const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, resolveUnknown = null }) => {
   const [board, setBoard] = useState(EMPTY_BOARD)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -101,6 +103,8 @@ const usePicking = ({ companyId, deviceId, displayId }) => {
   const handleScan = useCallback(rawCode => {
     const code = normalizeScanCode(rawCode)
     if (!code || !companyId) return
+    // Product of the shipment being packed: that is packing, not picking.
+    if (interceptScan && interceptScan(code)) return
     queueRef.current = queueRef.current.then(async () => {
       try {
         const result = await scanPickingCode(companyId, code, displayId)
@@ -110,6 +114,9 @@ const usePicking = ({ companyId, deviceId, displayId }) => {
           clearTimer()
           setChoices(result.choices)
           setScreen('choose')
+        } else if (result?.reason === 'unknown_code' && resolveUnknown && await resolveUnknown(code)) {
+          // A shipment label: the packing view takes over, the picking screens close.
+          backToList()
         } else {
           clearTimer()
           setNotFound({ code, reason: result?.reason || 'unknown_code', product: result?.product || null })
@@ -120,7 +127,7 @@ const usePicking = ({ companyId, deviceId, displayId }) => {
         toast(pt('saveError'), 'danger')
       }
     })
-  }, [autoClose, clearTimer, companyId, openGroup, toast])
+  }, [autoClose, backToList, clearTimer, companyId, interceptScan, openGroup, resolveUnknown, toast])
 
   // The window listener ignores keys typed in a field: the quantity and search fields handle Enter.
   useKeyboardScanner(handleScan, { enabled: Boolean(companyId), ignoreEditableTargets: true })
