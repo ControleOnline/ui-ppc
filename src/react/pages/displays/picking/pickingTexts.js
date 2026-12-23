@@ -38,6 +38,8 @@ const PT_BR = {
   leftBox: 'Falta',
   howMany: 'Quantos você separou agora?',
   confirm: 'Confirmar (Enter)',
+  pickOne: Separar,
+  pickOneHint: Separar 1 un. sem bipar,
   pickAll: 'Separei todos',
   quantityHint: 'Vazio + Enter = todos os que faltam. Bipar outro produto troca a tela.',
   back: 'Voltar à lista',

@@ -99,7 +99,7 @@ const PackBadge = ({ group, groups, styles }) => {
   )
 }
 
-const PendingRow = ({ group, groups, coverUrl, styles, onPress, labels }) => {
+const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, saving, labels }) => {
   const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
   return (
     <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.row}>
@@ -120,7 +120,18 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, labels }) => {
         <Text style={styles.rowCountNumber}>{formatQuantity(group.remaining)}</Text>
         <Text style={styles.meta}>{pt('left')}</Text>
       </View>
-      <LabelButton group={group} labels={labels} styles={styles} />
+      <View style={styles.rowActions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${pt(pickOneHint)}: ${group.name}`}
+          disabled={saving}
+          onPress={() => onPickOne?.(group)}
+          style={[styles.pickButton, saving && styles.disabled]}
+        >
+          <Text style={styles.pickButtonText}>{`✓ ${pt(pickOne)}`}</Text>
+        </Pressable>
+        <LabelButton group={group} labels={labels} styles={styles} />
+      </View>
     </Pressable>
   )
 }
@@ -161,6 +172,8 @@ const ListScreen = ({ picking, coverUrls, styles, labels }) => {
             coverUrl={coverUrls[normalizeProductId(group.product_id)]}
             styles={styles}
             onPress={picking.openGroup}
+            onPickOne={picking.pickOne}
+            saving={picking.saving}
             labels={labels}
           />
         ))}
