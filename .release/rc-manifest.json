@@ -1,23 +1,23 @@
 {
-  "version": "1.0.89",
+  "version": "1.0.90",
   "rc": 1,
-  "branch": "rc/1.0.89-rc.1",
+  "branch": "rc/1.0.90-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "e1c38d4ab45ab0290929154074af0cbcac0842c8",
+  "baseStaging": "090f98ed2b76161223407865712549d822d10d84",
   "tasks": [
-    100
+    103
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "a077f41145bd1dd448cb0e53213bfa0c8436a8ae"
+    "ControleOnline/ui-ppc": "5e5da3801d46c25bb09e91d7734cbfd6dae27140"
   },
   "sources": {
-    "task-100": "3180233dae3a71ba1dfb4d7b729cf33204f4c2dd"
+    "task-103": "988751f12144571e54b971f62f8b529766e2ef05"
   },
   "validation": {
-    "rc1": "Base = staging (1.0.88) + cherry-pick -x da task ui-ppc#100 (PR #101 em dev). Input oculto que mantem o foco e le o leitor de codigo de barras tipo teclado no tablet (nativo), sem roubar foco de campos visiveis. jest do CI verde (24 suites)."
+    "rc1": "Base = staging (1.0.89) + cherry-pick -x da task ui-ppc#103 (PR #103 em dev). Botao Separar manual (1 un., mesma gravacao/bip do bip) e layout da separacao cabendo em tela estreita. jest do CI verde (24 suites)."
   },
   "preservedTasks": [
     77,
@@ -28,6 +28,7 @@
     91,
     94,
     97,
+    100,
     2164
   ]
 }
