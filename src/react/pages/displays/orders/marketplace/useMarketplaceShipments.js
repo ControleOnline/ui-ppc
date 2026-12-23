@@ -147,7 +147,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
    * Resolves true when it was handled (shipment opened or a label warning shown), false when it is
    * not a marketplace label at all, so the caller can show its own "unknown code" screen.
    */
-  const scanLabel = useCallback(async code => {
+  const scanLabel = useCallback(async (code, { closeOnRescan = false } = {}) => {
     let result = null
     try {
       result = await scanShipmentCode(companyId, code)
@@ -156,6 +156,13 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     }
     if (result?.found) {
       setScanAlert(null)
+      const open = packingRef.current
+      if (closeOnRescan && open && !open.packed && Number(open.order_id) === Number(result.order_id)) {
+        // The same label again closes the package.
+        await finishPacking()
+        void reloadSummary(false)
+        return true
+      }
       await openShipment(result)
       return true
     }
@@ -164,7 +171,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       return true
     }
     return false
-  }, [companyId, openShipment])
+  }, [companyId, finishPacking, openShipment, reloadSummary])
 
   const processScan = useCallback(async code => {
     setScanAlert(null)

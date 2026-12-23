@@ -16,7 +16,8 @@ import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipmen
 import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLabelPrintPanel'
 import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
-import { isDisplayLabelPrintEnabled } from '../orders/marketplace/labelPrintSetting'
+import { formatQuantity as formatItemQuantity, summarizePackage } from '../orders/marketplace/productConference'
+import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled } from '../orders/marketplace/labelPrintSetting'
 import { buildPackInfo, labelTargets, packBadgeText } from '../orders/marketplace/labelOrderIds'
 import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAutoPrintDispatcher'
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
@@ -364,6 +365,40 @@ const NotFoundScreen = ({ picking, styles }) => {
   )
 }
 
+// Label scanned: everything inside the package and one big button to close it (ui-ppc#85).
+const PackageView = ({ shipments, styles }) => {
+  const summary = summarizePackage(shipments.packing)
+  return (
+    <ScrollView contentContainerStyle={styles.body}>
+      <View style={styles.pendingColumn}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            {`${pt('packageTitle')} · ${summary.itemCount} ${pt('items')} · ${formatItemQuantity(summary.totalUnits)} ${pt('units')}`}
+          </Text>
+          <Text style={styles.sectionHint}>{pt('packageHint')}</Text>
+        </View>
+        {summary.packed ? (
+          <View accessibilityRole="alert" style={[styles.banner, styles.bannerNeutral]}>
+            <Text style={styles.bannerTitleNeutral}>{pt('packageAlreadyClosed')}</Text>
+          </View>
+        ) : null}
+        {summary.items.map(item => (
+          <View key={item.key} style={styles.row}>
+            <View style={styles.rowInfo}>
+              <Text style={styles.rowName}>{item.name}</Text>
+              {item.variation ? <Text style={styles.meta}>{item.variation}</Text> : null}
+            </View>
+            <Text style={styles.rowCountNumber}>{`${formatItemQuantity(item.quantity)}×`}</Text>
+          </View>
+        ))}
+        <Pressable accessibilityRole="button" onPress={shipments.closePacking} style={[styles.primaryButton, { minHeight: 72 }]}>
+          <Text style={styles.primaryButtonText}>{summary.packed ? pt('back') : pt('closePackage')}</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  )
+}
+
 const PickingDisplay = ({ display }) => {
   const { ppcColors, currentCompany } = useDisplayTheme()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
@@ -378,17 +413,23 @@ const PickingDisplay = ({ display }) => {
     labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
     scanEnabled: false,
   })
+  // Item scan off (default): products are only scanned to pick; the label opens the package to close it.
+  const itemScan = isDisplayPackingItemScanEnabled(currentDeviceConfig)
   const interceptScan = useCallback(code => {
-    if (!shipments.matchesOpenProduct(code)) return false
+    if (!itemScan || !shipments.matchesOpenProduct(code)) return false
     shipments.scanCode(code)
     return true
-  }, [shipments.matchesOpenProduct, shipments.scanCode])
+  }, [itemScan, shipments.matchesOpenProduct, shipments.scanCode])
+  const resolveLabel = useCallback(
+    code => shipments.scanLabel(code, { closeOnRescan: !itemScan }),
+    [itemScan, shipments.scanLabel],
+  )
   const picking = usePicking({
     companyId: currentCompany?.id,
     deviceId: currentDevice?.device || currentDevice?.id,
     displayId: display?.id,
     interceptScan,
-    resolveUnknown: shipments.scanLabel,
+    resolveUnknown: resolveLabel,
   })
   const autoPrint = usePickingAutoPrint({
     companyId: currentCompany?.id,
@@ -446,14 +487,20 @@ const PickingDisplay = ({ display }) => {
 
       {packingView ? (
         <View style={{ flex: 1 }}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={shipments.packing ? shipments.closePacking : shipments.dismissScanAlert}
-            style={[styles.secondaryButton, { alignSelf: 'flex-start', margin: 12 }]}
-          >
-            <Text style={styles.secondaryButtonText}>{pt('closePacking')}</Text>
-          </Pressable>
-          <ProductConferenceStage shipments={shipments} />
+          {itemScan || shipments.scanAlert ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                onPress={shipments.packing ? shipments.closePacking : shipments.dismissScanAlert}
+                style={[styles.secondaryButton, { alignSelf: 'flex-start', margin: 12 }]}
+              >
+                <Text style={styles.secondaryButtonText}>{pt('closePacking')}</Text>
+              </Pressable>
+              <ProductConferenceStage shipments={shipments} />
+            </>
+          ) : (
+            <PackageView shipments={shipments} styles={styles} />
+          )}
         </View>
       ) : null}
       {picking.screen === 'list' && !packingView ? <ListScreen picking={picking} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}

@@ -2,7 +2,7 @@ const { describe, expect, it } = global
 
 const base = '../../../../../../react/pages/displays/orders/marketplace/'
 const { parseVariations, resolveColorSwatch } = require(`${base}productVariations`)
-const { findProductByCode, pendingProducts, resolveStageScale } = require(`${base}productConference`)
+const { findProductByCode, pendingProducts, resolveStageScale, summarizePackage } = require(`${base}productConference`)
 
 describe('product conference (ui-ppc#43)', () => {
   it('splits the Mercado Livre variation into blocks with a colour swatch', () => {
@@ -29,5 +29,16 @@ describe('product conference (ui-ppc#43)', () => {
   it('scales the stage from the 1080p TV', () => {
     expect(resolveStageScale(1920)).toBe(1)
     expect(resolveStageScale(390)).toBe(0.42)
+  })
+
+  it('summarizes the open package for the "Fechar pacote" view (no per-item scan)', () => {
+    const summary = summarizePackage({
+      order_id: 5,
+      packed: false,
+      products: [{ order_product_id: 1, name: 'Camiseta', quantity: 2 }, { product_id: 9, name: 'Boné', quantity: '1' }],
+    })
+    expect(summary).toMatchObject({ orderId: 5, packed: false, itemCount: 2, totalUnits: 3 })
+    expect(summary.items.map(item => item.key)).toEqual(['1', '9-1'])
+    expect(summarizePackage(null)).toMatchObject({ itemCount: 0, totalUnits: 0, orderId: null })
   })
 })

@@ -25,6 +25,25 @@ export const findProductByCode = (products, code) => {
   ) || null
 }
 
+/** Everything inside the open shipment, for the "Fechar pacote" view of the picking display (ui-ppc#85). */
+export const summarizePackage = packing => {
+  const products = Array.isArray(packing?.products) ? packing.products : []
+  const items = products.map((product, index) => ({
+    key: productKey(product, index),
+    name: product?.name || '',
+    variation: product?.variation || '',
+    product_id: product?.product_id,
+    quantity: Number(product?.quantity || 0),
+  }))
+  return {
+    orderId: packing?.order_id ?? null,
+    packed: Boolean(packing?.packed),
+    items,
+    itemCount: items.length,
+    totalUnits: items.reduce((sum, item) => sum + item.quantity, 0),
+  }
+}
+
 export const formatQuantity = value => {
   const quantity = Number(value || 0)
   return Number.isInteger(quantity) ? String(quantity) : quantity.toLocaleString('pt-BR')
