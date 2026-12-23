@@ -13,6 +13,16 @@ const parseConfigs = configs => {
   }
 }
 
+// Device option "Conferir item por item ao embalar" (ui-ppc#85). Off (default): scanning the label shows the
+// package and "Fechar pacote" closes it. On: the package closes only after every item was scanned.
+export const DISPLAY_PACKING_ITEM_SCAN_CONFIG_KEY = 'display-packing-item-scan'
+
+const isTruthyConfig = value =>
+  ['1', 'true', 'yes', 'on'].includes(String(value ?? '').trim().toLowerCase()) || value === true || value === 1
+
+export const isDisplayPackingItemScanEnabled = deviceConfig =>
+  isTruthyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_PACKING_ITEM_SCAN_CONFIG_KEY])
+
 export const isDisplayLabelPrintEnabled = deviceConfig => {
   const value = parseConfigs(deviceConfig?.configs)?.[DISPLAY_LABEL_PRINT_CONFIG_KEY]
   return ['1', 'true', 'yes', 'on'].includes(String(value ?? '').trim().toLowerCase()) || value === true || value === 1
