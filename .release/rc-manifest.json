@@ -1,25 +1,26 @@
 {
-  "version": "1.0.83",
+  "version": "1.0.84",
   "rc": 1,
-  "branch": "rc/1.0.83-rc.1",
+  "branch": "rc/1.0.84-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "eec06cdac1db1f3c17769b9bb05afaebbdcba961",
+  "baseStaging": "bc7fe9b01d500d56d327cf844877da299591e7f7",
   "tasks": [
-    77
+    80
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "efd73a2b03d943a4091e0c87f9c4293c53beaa91"
+    "ControleOnline/ui-ppc": "e1e84bec97ad8e4815db4e773e79cabe554c7585"
   },
   "sources": {
-    "task-77": "102ae9c"
+    "task-80": "4d6bc9b"
   },
   "preservedTasks": [
+    77,
     2164
   ],
   "validation": {
-    "rc1": "Base = staging (1.0.82, com a task app-community#2164 preservada) + cherry-pick -x apenas da task ui-ppc#77 (PR ui-ppc#78 em dev) e package.json 1.0.83. Camera embutida da conferencia (display-camera-scan off|front|back). jest embeddedCameraScan e suite do CI 20/20 verdes."
+    "rc1": "Base = staging (1.0.83, com a task ui-ppc#77 preservada) + cherry-pick -x apenas da task ui-ppc#80 (PR ui-ppc#81 em dev) e package.json 1.0.84. Camera de leitura por display (nao por tipo), botao do topo com a camera configurada e troca frontal/traseira. jest da suite do CI verde."
   }
 }
