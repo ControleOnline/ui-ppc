@@ -1,23 +1,23 @@
 {
-  "version": "1.0.87",
+  "version": "1.0.88",
   "rc": 1,
-  "branch": "rc/1.0.87-rc.1",
+  "branch": "rc/1.0.88-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "0f66e6dee359b9f445802081e467decd59bf16c6",
+  "baseStaging": "619ff8e17def6479ecca96675099d03f1006827b",
   "tasks": [
-    94
+    97
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "82bf6f2f0e430cd3e380c66cffb17d416c0d7d1c"
+    "ControleOnline/ui-ppc": "31b4ed4e1cf6aaa95330ad75d2fa1f8f236d0df6"
   },
   "sources": {
-    "task-94": "94e89b9"
+    "task-97": "208767c"
   },
   "validation": {
-    "rc1": "Base = staging (1.0.86) + cherry-pick -x da task ui-ppc#94 (PR ui-ppc#95 em dev). Bip a cada leitura na separacao (agudo = achou, grave duplo = nao encontrado/erro), respeitando notification-sound-enabled; WAV gerado + expo-audio ja presente no app. jest da suite do CI verde (24 suites)."
+    "rc1": "Base = staging (1.0.87) + cherry-pick -x da task ui-ppc#97 (PR #98 em dev). Itens da embalagem com foto, nome, variacao e quantidade em texto, somente leitura. jest do CI verde."
   },
   "preservedTasks": [
     77,
@@ -26,6 +26,7 @@
     84,
     85,
     91,
+    94,
     2164
   ]
 }
