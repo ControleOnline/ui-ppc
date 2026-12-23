@@ -24,6 +24,8 @@ import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAut
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
 import usePickingAutoPrint from './usePickingAutoPrint'
+import { decideScanSound, isScanSoundEnabled } from './scanSound'
+import { playScanSound } from './scanSoundPlayer'
 
 /**
  * Picking (separação) display, ui-ppc#41: before packing, the operator picks every product of the
@@ -439,10 +441,17 @@ const PickingDisplay = ({ display }) => {
     code => shipments.scanLabel(code, { closeOnRescan: !itemScan }),
     [itemScan, shipments.scanLabel],
   )
+  // Beep on every scan (camera or USB scanner): high = found, low double = not found / error (ui-ppc#94).
+  const scanSoundEnabled = isScanSoundEnabled(currentDeviceConfig)
+  const onScanResult = useCallback(
+    outcome => playScanSound(decideScanSound({ enabled: scanSoundEnabled, outcome })),
+    [scanSoundEnabled],
+  )
   const picking = usePicking({
     companyId: currentCompany?.id,
     deviceId: currentDevice?.device || currentDevice?.id,
     displayId: display?.id,
+    onScanResult,
     interceptScan,
     resolveUnknown: resolveLabel,
   })
