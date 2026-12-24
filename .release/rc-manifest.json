@@ -1,23 +1,23 @@
 {
-  "version": "1.0.91",
+  "version": "1.0.92",
   "rc": 1,
-  "branch": "rc/1.0.91-rc.1",
+  "branch": "rc/1.0.92-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "090f98ed2b76161223407865712549d822d10d84",
+  "baseStaging": "258cbdf0df8145310bdd8667c3e9685543ffe1e9",
   "tasks": [
-    103
+    109
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "5e5da3801d46c25bb09e91d7734cbfd6dae27140"
+    "ControleOnline/ui-ppc": "d4d04a425d30cb65798a9ff590e7bd80515ba1d8"
   },
   "sources": {
-    "task-103-fix": "0f78d3c018c0167c750c43e12420b180eaef9808"
+    "task-109": "72586416b3e7bb085acb136fc6068d8018f15b3d"
   },
   "validation": {
-    "rc1": "Base = staging (1.0.90) + cherry-pick -x do fix da task ui-ppc#103 (PR #106): aspas em pickOne/pickOneHint, que quebravam o bundle Android. esbuild ok nos 4 arquivos da #103; jest do CI verde."
+    "rc1": "Base = staging (1.0.91) + cherry-pick -x da task ui-ppc#109 (PR #110): botao de impressao por configuracao (padrao ligado) e Imprimir etiquetas no topo da Separacao. jest do CI verde (127)."
   },
   "preservedTasks": [
     77,
@@ -30,6 +30,7 @@
     97,
     100,
     103,
+    109,
     2164
   ]
 }
