@@ -3,6 +3,7 @@
 const PT_BR = {
   title: 'Separação',
   printLabel: 'Etiqueta',
+  printLabelsTop: 'Imprimir etiquetas',
   closePackage: 'OK',
   packedTitle: 'Pacote embalado',
   undoPacking: 'Desfazer',
