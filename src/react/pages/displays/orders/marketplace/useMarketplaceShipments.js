@@ -351,6 +351,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
+    // Print enabled for this display and a printer path exists: the top button stays even with nothing to print (ui-ppc#109).
+    printEnabled: active && labelPrintEnabled && printCapability.canPrint,
     canPrint: active && labelPrintEnabled && printCapability.canPrint && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
     summary,
     packedCount: countPacked(summary, packing?.order_id),

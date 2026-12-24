@@ -545,6 +545,18 @@ const PickingDisplay = ({ display }) => {
         <MarketplaceLabelPrintButton shipments={shipments} />
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
       </View>
+      {shipments.printEnabled ? (
+        <View style={styles.topActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pt('printLabelsTop')}
+            onPress={shipments.printPanelOpen ? shipments.closePrintPanel : shipments.openPrintPanel}
+            style={styles.topPrintButton}
+          >
+            <Text style={styles.topPrintButtonText}>{`🖨 ${pt('printLabelsTop')}${shipments.summary.unprinted ? ` (${shipments.summary.unprinted})` : ''}`}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {picking.loadError ? <Text style={styles.errorText}>{pt('loadError')}</Text> : null}
       <MarketplacePrintPanel shipments={shipments} />
       {autoPrint.jobs.length > 0 ? (
