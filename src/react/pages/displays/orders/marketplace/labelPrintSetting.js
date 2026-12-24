@@ -1,5 +1,5 @@
-// Device option "Mostrar opções de impressão de etiquetas" (ui-ppc#39). On by default (ui-ppc#109): without
-// a stored value the print button shows on every display type; only an explicit false-ish value turns it off.
+// Device option "Mostrar opções de impressão de etiquetas" (ui-ppc#39). Off by default (Kim, 24/12 on ui-ppc#109:
+// "pode deixar assim, é só arrumar no banco"): only a stored truthy value turns it on, on any display type.
 export const DISPLAY_LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled'
 
 const parseConfigs = configs => {
@@ -27,4 +27,4 @@ const isFalsyConfig = value =>
   ['0', 'false', 'no', 'off'].includes(String(value ?? '').trim().toLowerCase()) || value === false || value === 0
 
 export const isDisplayLabelPrintEnabled = deviceConfig =>
-  !isFalsyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_LABEL_PRINT_CONFIG_KEY])
+  isTruthyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_LABEL_PRINT_CONFIG_KEY])

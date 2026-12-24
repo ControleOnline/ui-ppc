@@ -1,23 +1,23 @@
 {
-  "version": "1.0.92",
+  "version": "1.0.93",
   "rc": 1,
-  "branch": "rc/1.0.92-rc.1",
+  "branch": "rc/1.0.93-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "258cbdf0df8145310bdd8667c3e9685543ffe1e9",
+  "baseStaging": "b9d3c40e7f3efc7a3a5bef58df8af4995482bdfe",
   "tasks": [
     109
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "d4d04a425d30cb65798a9ff590e7bd80515ba1d8"
+    "ControleOnline/ui-ppc": "ae65cdd3422a106b50396f106a9957fb7fc867bd"
   },
   "sources": {
-    "task-109": "72586416b3e7bb085acb136fc6068d8018f15b3d"
+    "task-109": "6f42b440b826d9da197ff8a1cdb65afdd8b4b59a"
   },
   "validation": {
-    "rc1": "Base = staging (1.0.91) + cherry-pick -x da task ui-ppc#109 (PR #110): botao de impressao por configuracao (padrao ligado) e Imprimir etiquetas no topo da Separacao. jest do CI verde (127)."
+    "rc1": "Base = staging (1.0.92) + cherry-pick -x da task ui-ppc#109 (PR #112): padrao da impressao de etiquetas volta a desligado (Kim: arrumar no banco). jest do CI verde (126)."
   },
   "preservedTasks": [
     77,
