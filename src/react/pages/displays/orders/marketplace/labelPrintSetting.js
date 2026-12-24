@@ -1,5 +1,5 @@
-// Device option "Mostrar opções de impressão de etiquetas" (ui-ppc#39). Off by default: the shipping
-// conference display usually runs on a TV with only a scanner, and the labels are printed elsewhere.
+// Device option "Mostrar opções de impressão de etiquetas" (ui-ppc#39). On by default (ui-ppc#109): without
+// a stored value the print button shows on every display type; only an explicit false-ish value turns it off.
 export const DISPLAY_LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled'
 
 const parseConfigs = configs => {
@@ -23,7 +23,8 @@ const isTruthyConfig = value =>
 export const isDisplayPackingItemScanEnabled = deviceConfig =>
   isTruthyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_PACKING_ITEM_SCAN_CONFIG_KEY])
 
-export const isDisplayLabelPrintEnabled = deviceConfig => {
-  const value = parseConfigs(deviceConfig?.configs)?.[DISPLAY_LABEL_PRINT_CONFIG_KEY]
-  return ['1', 'true', 'yes', 'on'].includes(String(value ?? '').trim().toLowerCase()) || value === true || value === 1
-}
+const isFalsyConfig = value =>
+  ['0', 'false', 'no', 'off'].includes(String(value ?? '').trim().toLowerCase()) || value === false || value === 0
+
+export const isDisplayLabelPrintEnabled = deviceConfig =>
+  !isFalsyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_LABEL_PRINT_CONFIG_KEY])

@@ -41,6 +41,15 @@ const createStyles = ppcColors => {
       paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1,
       borderColor: ppcColors.border, backgroundColor: ppcColors.panelBg,
     },
+    topActions: {
+      flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 8, maxWidth: '100%',
+      backgroundColor: ppcColors.panelBg, borderBottomWidth: 1, borderBottomColor: ppcColors.border,
+    },
+    topPrintButton: {
+      minHeight: 44, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: tint(accent, 0.1), borderWidth: 1, borderColor: accent, maxWidth: '100%',
+    },
+    topPrintButtonText: { fontSize: 15, fontWeight: '700', color: accent, flexShrink: 1 },
     labelButtonText: { fontSize: 14, fontWeight: '700', color: text },
 
     row: {
