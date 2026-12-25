@@ -26,16 +26,22 @@ const LAYOUT_OPTIONS = [
   { key: LABEL_LAYOUT_THERMAL, labelKey: 'thermalRoll' },
 ]
 
-/** Small printer button (app-community#2057): opens the print options in a modal; badge = not printed yet. */
+/**
+ * Small printer button (app-community#2057): opens the print options in a modal; badge = not printed yet.
+ * It stays visible whenever this display prints labels (ui-ppc#72): with nothing to print the tap opens the
+ * "Nenhuma etiqueta pendente" notice instead of the button vanishing. Disabled only while the count loads.
+ */
 export const MarketplaceLabelPrintButton = ({ shipments }) => {
-  if (!shipments.canPrint) return null
+  if (!shipments.printEnabled) return null
 
+  const loading = Boolean(shipments.printButtonLoading)
   return (
     <HeaderIconButton
       active={shipments.printPanelOpen}
-      badge={shipments.summary.unprinted}
+      badge={loading ? null : shipments.summary.unprinted}
+      disabled={loading}
       icon="printer-outline"
-      label={`${scannerText('title', 'printLabels')} (${shipments.summary.unprinted})`}
+      label={loading ? t('label', 'updating') : `${scannerText('title', 'printLabels')} (${shipments.summary.unprinted})`}
       onPress={shipments.printPanelOpen ? shipments.closePrintPanel : shipments.openPrintPanel}
     />
   )
@@ -172,6 +178,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             <View accessibilityRole="alert" style={styles.emptyNotice}>
               <Text style={styles.emptyNoticeTitle}>{t('message', 'noPendingLabels')}</Text>
               <Text style={styles.emptyNoticeText}>{t('message', 'allLabelsPrintedToday')}</Text>
+              <Text style={styles.emptyNoticeText}>{t('message', 'noPendingLabelsHint')}</Text>
             </View>
           ) : null}
           {empty ? null : (
@@ -184,7 +191,8 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
               onPress={shipments.closePrintPanel}
               style={styles.secondaryButton}
             >
-              <Text style={styles.secondaryButtonText}>{t('button', 'cancel')}</Text>
+              {/* Empty notice is acknowledged with "Entendi" (ui-ppc#72); with labels it stays "Fechar". */}
+              <Text style={styles.secondaryButtonText}>{t('button', empty ? 'understood' : 'cancel')}</Text>
             </Pressable>
             {empty ? null : (
             <Pressable

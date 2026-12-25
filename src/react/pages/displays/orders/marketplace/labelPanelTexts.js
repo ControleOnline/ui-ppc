@@ -14,6 +14,11 @@ export const LABEL_PANEL_DEFAULTS = {
     printOn: 'Imprimir em',
     browserPrint: 'Navegador (PDF)',
     printerOfDevice: 'Impressora deste aparelho',
+    // Header counter of the conference (ui-ppc#72).
+    shipmentsToPack: 'envios para embalar',
+    shipmentToPack: 'envio para embalar',
+    nothingToPack: 'Nada para embalar',
+    updating: 'Atualizando…',
   },
   message: {
     labelsLayoutHint: 'A4 com 4 etiquetas por folha ou térmica contínua, na ordem de postagem.',
@@ -24,9 +29,16 @@ export const LABEL_PANEL_DEFAULTS = {
     noPendingLabels: 'Nenhuma etiqueta pendente',
     allLabelsPrintedToday: 'Todas as etiquetas de hoje já foram impressas.',
     noPrinterConfigured: 'Este aparelho não tem impressora configurada. Peça ao gestor para escolher a impressora no cadastro do aparelho.',
+    // ui-ppc#72. Each text stays under the 255 characters of the translation column.
+    counterHelp: 'O número mostra os envios do Mercado Livre que ainda precisam ser embalados hoje, os mesmos das etiquetas. Envios já enviados, cancelados ou Full saem da conta sozinhos.',
+    noPendingLabelsHint: 'Quando chegar um envio novo, a etiqueta aparece aqui para imprimir.',
+    unableRefreshShipments: 'Não foi possível atualizar os envios. O leitor continua funcionando.',
   },
   button: {
     cancel: 'Fechar',
+    tryAgain: 'Tentar de novo',
+    understood: 'Entendi',
+    counterHelpLabel: 'O que este número conta?',
     print: 'Imprimir',
     nothingToPrint: 'Nenhuma etiqueta pendente',
   },
