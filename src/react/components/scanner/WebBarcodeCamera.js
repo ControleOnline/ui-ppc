@@ -40,17 +40,21 @@ const createFrameReader = async () => {
 /**
  * Web camera (app-community#2057): reads QR, Code 128 (Mercado Livre agency label) and EAN of the product
  * with BarcodeDetector, or ZXing in JavaScript where the browser has none (iPhone, ui-ppc#74).
- * `onCode` gets the first code read; `onError` gets the getUserMedia error.
+ * `onCode` gets the first code read; `onError` gets the getUserMedia error; `onReady` fires once the
+ * stream plays and the frame reader (BarcodeDetector or ZXing) is loaded, so the modal keeps its
+ * "preparing camera" state until then (ui-ppc#74).
  */
-const WebBarcodeCamera = ({ active, onCode, onError, facing = 'back' }) => {
+const WebBarcodeCamera = ({ active, onCode, onError, onReady, facing = 'back' }) => {
   const videoRef = useRef(null)
   const onCodeRef = useRef(onCode)
   const onErrorRef = useRef(onError)
+  const onReadyRef = useRef(onReady)
 
   useEffect(() => {
     onCodeRef.current = onCode
     onErrorRef.current = onError
-  }, [onCode, onError])
+    onReadyRef.current = onReady
+  }, [onCode, onError, onReady])
 
   useEffect(() => {
     if (!active) return undefined
@@ -80,6 +84,8 @@ const WebBarcodeCamera = ({ active, onCode, onError, facing = 'back' }) => {
 
         const readFrame = await createFrameReader()
         if (!readFrame) throw new Error('barcode_reader_unavailable')
+        if (stopped) return
+        onReadyRef.current?.()
 
         const tick = async () => {
           if (stopped) return
