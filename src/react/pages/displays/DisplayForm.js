@@ -429,7 +429,7 @@ export default function DisplayForm() {
         {type === DISPLAY_TYPE_PRODUCTION && (
           <View style={styles.hintBox}>
             <Text style={styles.hintText}>
-              Dica: displays de produtos dependem de fila/status vinculados para liberar o botao de adicionar produtos.
+              Dica: displays de produtos dependem de fila/status vinculados para liberar o botão de adicionar produtos.
             </Text>
           </View>
         )}
