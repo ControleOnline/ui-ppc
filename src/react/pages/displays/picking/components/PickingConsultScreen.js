@@ -1,10 +1,13 @@
 import React from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
 import { formatQuantity } from '../pickingRules'
 import { pt } from '../pickingTexts'
 import { Thumb } from './PickingParts'
+
+// Phone width: the photo is capped (Design/UX, ui-ppc#116) so price, stock and "Voltar" show without scrolling.
+const COMPACT_WIDTH = 600
 
 const formatMoney = value => {
   const amount = Number(value)
@@ -18,15 +21,24 @@ const formatMoney = value => {
  * warehouse and Full; nothing is recorded. Closes by itself or on the next scan.
  */
 const ConsultScreen = ({ picking, coverUrls, styles }) => {
+  const { width } = useWindowDimensions()
   const info = picking.notFound
   const product = info?.product
   if (!product) return null
   const stock = product.stock || { warehouses: [], own: 0, full: null }
   const barcodes = Array.isArray(product.barcodes) && product.barcodes.length ? product.barcodes.join(', ') : info.code
+  const compact = width < COMPACT_WIDTH
 
   return (
-    <ScrollView contentContainerStyle={styles.productWrap}>
-      <Thumb group={product} coverUrl={coverUrls[normalizeProductId(product.product_id)]} styles={styles} big />
+    <ScrollView contentContainerStyle={[styles.productWrap, compact && styles.productWrapCompact]}>
+      <Thumb
+        group={product}
+        coverUrl={coverUrls[normalizeProductId(product.product_id)]}
+        styles={styles}
+        big
+        photoStyle={compact ? styles.consultPhotoCompact : null}
+        initialStyle={compact ? styles.consultInitialCompact : null}
+      />
       <View style={styles.productInfo}>
         <View accessibilityRole="alert" style={styles.consultBanner}>
           <Text style={styles.consultBannerText}>{`${pt('consultTitle')} · ${pt('consultHint')}`}</Text>
@@ -64,7 +76,7 @@ const ConsultScreen = ({ picking, coverUrls, styles }) => {
 }
 
 // Neither a product nor a label (ui-ppc#115). No search here (ui-ppc#71): the magnifier in the header
-// opens it, and right after this screen the product chosen there learns the code.
+// opens it (the prototype never puts a search button inside a result), and right after this screen the product chosen there learns the code.
 const NotFoundScreen = ({ picking, styles }) => {
   const info = picking.notFound
   if (!info) return null
@@ -79,9 +91,6 @@ const NotFoundScreen = ({ picking, styles }) => {
         <View style={styles.footerActions}>
           <Pressable accessibilityRole="button" onPress={picking.backToList} style={styles.secondaryButton}>
             <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={picking.openSearch} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>{`🔍 ${pt('searchLabel')}`}</Text>
           </Pressable>
         </View>
       </View>

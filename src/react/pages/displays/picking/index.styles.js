@@ -108,6 +108,10 @@ const createStyles = ppcColors => {
       backgroundColor: tint(accent, 0.1), alignItems: 'center', justifyContent: 'center',
     },
     productPhotoImage: { width: '100%', height: '100%' },
+    // Product lookup on a phone: small photo, info above the fold.
+    productWrapCompact: { gap: 14, padding: 14 },
+    consultPhotoCompact: { flexGrow: 0, flexBasis: 'auto', width: '100%', maxWidth: '100%', minHeight: 0, height: 160 },
+    consultInitialCompact: { fontSize: 72 },
     productInitial: { fontSize: 160, fontWeight: '800', color: accent },
     productInfo: { flexGrow: 1, flexBasis: 420, minWidth: 0, gap: 16 },
     alreadyBanner: { padding: 16, borderRadius: 12, backgroundColor: tint(danger, 0.12), borderWidth: 2, borderColor: danger },
