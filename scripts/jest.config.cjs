@@ -12,6 +12,9 @@ module.exports = {
   rootDir: path.resolve(__dirname, '..'),
   testEnvironment: 'node',
   testMatch: [
+    '<rootDir>/src/tests/react/components/scanner/cameraSupport.test.js',
+    '<rootDir>/src/tests/react/components/scanner/embeddedCameraScan.test.js',
+    '<rootDir>/src/tests/react/components/scanner/jsBarcodeDecoder.test.js',
     '<rootDir>/src/tests/react/pages/displayListDefaultTable.test.js',
     '<rootDir>/src/tests/react/pages/displays/displayRouting.test.js',
     '<rootDir>/src/tests/react/pages/displays/routingTexts.test.js',
