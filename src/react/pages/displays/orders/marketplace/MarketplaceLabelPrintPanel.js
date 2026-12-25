@@ -1,5 +1,5 @@
 import React from 'react'
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native'
 
 import {
   LABEL_DESTINATION_BROWSER,
@@ -47,7 +47,13 @@ export const MarketplaceLabelPrintButton = ({ shipments }) => {
   )
 }
 
-const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabels = false }) => (
+// Below this window width (phones) each option takes the whole row, stacked (Design/UX, ui-ppc#114).
+export const OPTION_STACK_MAX_WIDTH = 600
+export const shouldStackOptions = windowWidth => Number(windowWidth) > 0 && Number(windowWidth) < OPTION_STACK_MAX_WIDTH
+
+const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabels = false }) => {
+  const stacked = shouldStackOptions(useWindowDimensions().width)
+  return (
   <View style={styles.optionGroup}>
     <Text style={styles.caption}>{caption}</Text>
     <View style={styles.optionRow}>
@@ -59,7 +65,7 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabel
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(option.key)}
-            style={[styles.option, active && styles.optionActive]}
+            style={[styles.option, stacked && styles.optionStacked, active && styles.optionActive]}
           >
             <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.optionText, active && styles.optionTextActive]}>
               {rawLabels ? option.label : t('label', option.labelKey)}
@@ -69,7 +75,8 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabel
       })}
     </View>
   </View>
-)
+  )
+}
 
 const resolveStatusMessage = printState => {
   if (printState.error) return t('message', 'unableGenerateLabels')
@@ -115,7 +122,11 @@ const PrintOptionFields = ({ shipments, canChoose, toThermal, styles }) => {
         />
       ) : null}
       {!canChoose && shipments.devicePrinterLabel ? (
-        <Text style={styles.caption}>{`${t('label', 'printerOfDevice')}: ${shipments.devicePrinterLabel}`}</Text>
+        <View style={styles.devicePrinterCard}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={styles.caption}>
+            {`${t('label', 'printerOfDevice')}: ${shipments.devicePrinterLabel}`}
+          </Text>
+        </View>
       ) : null}
       {shipments.noPrinter ? (
         <View accessibilityRole="alert" style={[styles.statusBox, styles.statusBoxError]}>
@@ -141,8 +152,8 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   if (!shipments.canPrint || !shipments.printPanelOpen) return null
 
   const { summary, printOptions, printState } = shipments
-  // The operator only picks a printer when the device allows it (display-allow-printer-change, default
-  // off, ui-ppc#114): otherwise the labels go straight to the device printer, no question asked. DANFE is
+  // The operator only picks a printer when the company allows it in the Manager (label-print-allow-printer-change,
+  // default off, ui-ppc#114): otherwise the labels go straight to the device printer, no question asked. DANFE is
   // a Manager setting and is not shown here.
   const canChoose = Boolean(shipments.printerChangeAllowed)
   const toThermal = printOptions.destination !== LABEL_DESTINATION_BROWSER
@@ -171,7 +182,6 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             </Text>
             {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
             {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
-            {canChoose ? <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text> : null}
           </View>
 
           {empty ? (
