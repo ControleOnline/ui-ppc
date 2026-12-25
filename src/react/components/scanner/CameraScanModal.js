@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useDisplayTheme } from '../../theme/displayTheme'
-import { browserHasBarcodeDetector, browserHasCameraApi } from './cameraSupport'
+import { browserHasBarcodeDetector, browserHasCameraApi, webCameraFrameState } from './cameraSupport'
 import { scannerText } from './scannerTexts'
 import WebBarcodeCamera from './WebBarcodeCamera'
 import { otherCameraFacing } from './embeddedCameraScan'
 
 // Camera reading of product codes and marketplace labels (app-community#2057). In the app it is
-// expo-camera (every barcode type); on the web the browser's BarcodeDetector when it exists, otherwise
-// expo-camera's web camera, which reads QR codes only.
+// expo-camera (every barcode type); on the web WebBarcodeCamera (BarcodeDetector, or ZXing where the
+// browser has none, ui-ppc#74), and expo-camera's QR-only web reader only without getUserMedia.
 let expoCamera = null
 try {
   expoCamera = require('expo-camera')
@@ -59,6 +59,7 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
   const [error, setError] = useState(null)
   const [facing, setFacing] = useState(initialFacing)
+  const [webReady, setWebReady] = useState(false)
   const lockedRef = useRef(false)
   const mode = resolveCameraMode()
 
@@ -69,6 +70,13 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
       setFacing(initialFacing)
     }
   }, [visible, initialFacing])
+
+  // A new stream starts on open and on every camera flip: back to "preparing" until it reads (ui-ppc#74).
+  useEffect(() => {
+    setWebReady(false)
+  }, [visible, facing])
+
+  const handleWebReady = useCallback(() => setWebReady(true), [])
 
   const handleCode = useCallback(rawCode => {
     const code = String(rawCode || '').trim()
@@ -85,7 +93,25 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
   const renderReader = () => {
     if (error) return <Text style={styles.message}>{scannerText('message', error)}</Text>
     if (mode === 'web-detector') {
-      return <WebBarcodeCamera key={facing} active={visible} facing={facing} onCode={handleCode} onError={handleError} />
+      // The <video> stays mounted under the overlay: it needs its element to receive the stream.
+      return (
+        <View style={styles.webReader}>
+          <WebBarcodeCamera
+            key={facing}
+            active={visible}
+            facing={facing}
+            onCode={handleCode}
+            onError={handleError}
+            onReady={handleWebReady}
+          />
+          {webCameraFrameState({ error, ready: webReady }) === 'preparing' ? (
+            <View style={styles.preparing}>
+              <ActivityIndicator color={ppcColors.accent} />
+              <Text style={styles.message}>{scannerText('message', 'preparingCamera')}</Text>
+            </View>
+          ) : null}
+        </View>
+      )
     }
     if (mode === 'native' || mode === 'web-qr') {
       return <ExpoCameraReader key={facing} facing={facing} visible={visible} onCode={handleCode} styles={styles} />
@@ -129,6 +155,14 @@ const createStyles = ppcColors =>
       justifyContent: 'center',
     },
     message: { color: ppcColors.textPrimary, fontSize: 15, textAlign: 'center', padding: 16 },
+    webReader: { flex: 1 },
+    // Opaque cover over the video until the decoder is ready, same card colour as the frame.
+    preparing: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: ppcColors.cardBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     flipButton: {
       minHeight: 48,
       borderRadius: 10,
