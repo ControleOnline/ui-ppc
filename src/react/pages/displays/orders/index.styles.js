@@ -142,6 +142,13 @@ const createStyles = ppcColors =>
       alignItems: 'stretch',
       gap: 8,
     },
+    // Small printer and camera buttons, side by side (app-community#2057).
+    headerIconActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'center',
+      gap: 8,
+    },
     filterPeriodColumn: {
       flex: 1.35,
       minWidth: 0,

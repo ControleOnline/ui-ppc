@@ -1,18 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 
+import { useStore } from '@store'
+import { resolvePrinterOptions, resolveConfiguredPrinterValue } from '@controleonline/ui-common/src/react/print/selection'
+import { sendRawPrintJob, resolvePrinterWidthDots } from '@controleonline/ui-common/src/react/print/rawPrint'
+import {
+  describePrinterOption,
+  getPrinterLabel,
+  getPrinterOptionValue,
+} from '@controleonline/ui-common/src/react/utils/printerDevices'
 import {
   fetchPendingShipments,
+  LABEL_DESTINATION_BROWSER,
   LABEL_LAYOUT_A4,
+  LABEL_LAYOUT_THERMAL,
   LABEL_SELECTION_UNPRINTED,
   markShipmentPacked,
   requestShipmentLabels,
   scanShipmentCode,
 } from './marketplaceShipmentsApi'
 import { canPrintLabels, printLabelDocuments } from './labelPrint'
+import { buildThermalLabelJobs } from './labelEscPos'
+import {
+  LABEL_PRINT_MODE_SERVER,
+  pickServerPrinter,
+  resolveLabelPrintCapability,
+  summarizeLabelPrint,
+} from './labelPrintTarget'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
 import { findProductByCode, pendingProducts } from './productConference'
+import { normalizeOrderIds } from './labelOrderIds'
+import { isDisplayPrinterChangeAllowed } from './labelPrintSetting'
+import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } from './shipmentCounter'
+
+// The label count is read again every minute (ui-ppc#72): it used to load once, so the badge kept
+// counting shipments that had already left until one of them was scanned.
+export const SUMMARY_REFRESH_MS = 60000
 
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
 
@@ -39,12 +64,28 @@ export const PACKING_AUTO_CLOSE_MS = 120000
 // A shipment scanned again ("já separado antes") stays red for a few seconds or until the next scan.
 export const REPEAT_SCAN_DISMISS_MS = 8000
 
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false }) => {
+// `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
+// `countEnabled`: the screen shows the pending count in its header (product conference, ui-ppc#72), so the
+// summary is read even when this device does not print labels.
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
+  const [summaryStatus, setSummaryStatus] = useState(SUMMARY_STATUS_LOADING)
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
     layout: LABEL_LAYOUT_A4,
+    destination: LABEL_DESTINATION_BROWSER,
   })
+  // Thermal printers of the company (IP, or plugged into a tablet by Bluetooth/USB): the printer
+  // button of the panel chooses between the browser dialog and one of them (app-community#2164).
+  const printStore = useStore('print')
+  const printerStore = useStore('printer')
+  const deviceStore = useStore('device')
+  const deviceConfigStore = useStore('device_config')
+  const printActions = printStore.actions
+  const { items: companyPrinters = [] } = printerStore.getters
+  const { items: companyDeviceConfigs = [] } = deviceConfigStore.getters
+  const { item: currentDevice } = deviceStore.getters
+  const { item: currentDeviceConfig } = deviceConfigStore.getters
   const [printPanelOpen, setPrintPanelOpen] = useState(false)
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
   const [packing, setPacking] = useState(null)
@@ -56,20 +97,49 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   const active = Boolean(enabled && companyId)
 
+  useEffect(() => {
+    if (!active || !labelPrintEnabled) return
+    printActions.ensurePrintDependenciesLoaded({ companyId }).catch(() => {})
+  }, [active, companyId, labelPrintEnabled, printActions])
+
+  const printerOptions = resolvePrinterOptions({
+    printers: companyPrinters,
+    companyDeviceConfigs,
+    currentCompanyId: companyId,
+  }).filter(printer => ['PRINT', 'PRINTER'].includes(String(printer?.type || '').toUpperCase()))
+  const currentDeviceId = currentDevice?.id || currentDevice?.device
+  const destinations = printerOptions.map(printer => ({
+    key: getPrinterOptionValue(printer),
+    label: `${getPrinterLabel(printer)} • ${
+      describePrinterOption({ printer, deviceConfigs: companyDeviceConfigs, currentDeviceId }).label
+    }`,
+  }))
+
+  const summaryWanted = labelPrintEnabled || countEnabled
   const reloadSummary = useCallback(async (refresh = false) => {
-    // Without the print options the display is only the conference: no label summary to fetch.
-    if (!companyId || !labelPrintEnabled) return
+    // Without the print options nor the header count the display is only the conference: nothing to fetch.
+    if (!companyId || !summaryWanted) return
     try {
       setSummary(normalizeSummary(await fetchPendingShipments(companyId, { refresh })))
+      setSummaryStatus(SUMMARY_STATUS_READY)
     } catch {
-      setSummary(EMPTY_SUMMARY)
+      // The last summary is kept for the modal, but the header shows "—" and the retry notice (ui-ppc#72):
+      // an old number never looks current. It used to fall back to an empty summary, i.e. a fake 0.
+      setSummaryStatus(SUMMARY_STATUS_ERROR)
     }
-  }, [companyId, labelPrintEnabled])
+  }, [companyId, summaryWanted])
+
+  const retrySummary = useCallback(() => {
+    setSummaryStatus(SUMMARY_STATUS_LOADING)
+    void reloadSummary(true)
+  }, [reloadSummary])
 
   // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
   useEffect(() => {
-    if (!active) return
+    if (!active) return undefined
     void reloadSummary(false).then(() => reloadSummary(true))
+    const interval = setInterval(() => { void reloadSummary(false) }, SUMMARY_REFRESH_MS)
+    return () => clearInterval(interval)
   }, [active, reloadSummary])
 
   const updatePacking = useCallback(next => {
@@ -90,6 +160,46 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       // The shipment stays unpacked and shows up again on the next scan of its label.
     }
   }, [companyId, updatePacking])
+
+  // A shipment already resolved by the API becomes the open one; the previous one is packed first.
+  const openShipment = useCallback(async result => {
+    if (Number(packingRef.current?.order_id) !== Number(result.order_id)) {
+      await finishPacking()
+    }
+    updatePacking(result)
+    void reloadSummary(false)
+  }, [finishPacking, reloadSummary, updatePacking])
+
+  /**
+   * Picking display (ui-ppc#85): a code that is not a product is tried as a shipment label.
+   * Resolves true when it was handled (shipment opened or a label warning shown), false when it is
+   * not a marketplace label at all, so the caller can show its own "unknown code" screen.
+   */
+  const scanLabel = useCallback(async (code, { closeOnRescan = false } = {}) => {
+    let result = null
+    try {
+      result = await scanShipmentCode(companyId, code)
+    } catch {
+      result = null
+    }
+    if (result?.found) {
+      setScanAlert(null)
+      const open = packingRef.current
+      if (closeOnRescan && open && !open.packed && Number(open.order_id) === Number(result.order_id)) {
+        // The same label again closes the package.
+        await finishPacking()
+        void reloadSummary(false)
+        return true
+      }
+      await openShipment(result)
+      return true
+    }
+    if (result && result.reason && result.reason !== 'unknown_code') {
+      setScanAlert(toScanAlert(code, result))
+      return true
+    }
+    return false
+  }, [companyId, finishPacking, openShipment, reloadSummary])
 
   const processScan = useCallback(async code => {
     setScanAlert(null)
@@ -122,12 +232,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       return
     }
 
-    if (Number(packingRef.current?.order_id) !== Number(result.order_id)) {
-      await finishPacking()
-    }
-    updatePacking(result)
-    void reloadSummary(false)
-  }, [companyId, finishPacking, reloadSummary, updatePacking])
+    await openShipment(result)
+  }, [companyId, finishPacking, openShipment, reloadSummary])
 
   // The conference display runs on a TV with a Bluetooth scanner and nobody touches the screen
   // (ui-ppc#35): warnings go away by themselves and an open check is closed (packed, as the next
@@ -149,9 +255,16 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     }
     const timeout = setTimeout(() => {
       void finishPacking().then(() => reloadSummary(false))
-    }, PACKING_AUTO_CLOSE_MS)
+    }, packingAutoCloseMs)
     return () => clearTimeout(timeout)
-  }, [finishPacking, packing, reloadSummary, updatePacking])
+  }, [finishPacking, packing, packingAutoCloseMs, reloadSummary, updatePacking])
+
+  // Picking display: a product of the open shipment is packing, any other code stays with the picking.
+  const matchesOpenProduct = useCallback(code => {
+    const current = packingRef.current
+    if (!current || current.packed) return false
+    return Boolean(findProductByCode(pendingProducts(current, checkedRef.current), normalizeScanCode(code)))
+  }, [])
 
   // Scans are chained so a fast second scan never packs the wrong shipment.
   const handleScan = useCallback(code => {
@@ -161,49 +274,143 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       .catch(() => {})
   }, [active, processScan])
 
-  useKeyboardScanner(handleScan, { enabled: active, ignoreEditableTargets: true })
+  useKeyboardScanner(handleScan, { enabled: active && scanEnabled, ignoreEditableTargets: true })
+
+  // Undo of the picking display: the shipment is dropped without being marked as packed.
+  const cancelPacking = useCallback(() => {
+    updatePacking(null)
+    void reloadSummary(false)
+  }, [reloadSummary, updatePacking])
 
   const closePacking = useCallback(async () => {
     await finishPacking()
     void reloadSummary(false)
   }, [finishPacking, reloadSummary])
 
-  const printLabels = useCallback(async () => {
+  // The printer fixed for this device (device config `printer`) is the default destination, so
+  // one tap prints without opening the panel (ui-ppc#84). Applied once, the panel can change it.
+  const defaultPrinterAppliedRef = useRef(false)
+  const configuredPrinterValue = resolveConfiguredPrinterValue(currentDeviceConfig)
+  const printerChangeAllowed = isDisplayPrinterChangeAllowed(currentDeviceConfig)
+  const devicePrinter = configuredPrinterValue
+    ? printerOptions.find(option => getPrinterOptionValue(option) === configuredPrinterValue)
+    : null
+  // Web prints through the browser; the app has no pdf.js, so with a fixed printer the API rasterizes
+  // the labels and queues them for it (ui-ppc#91).
+  const printCapability = resolveLabelPrintCapability({
+    platform: Platform.OS,
+    webPrint: canPrintLabels(),
+    configuredPrinter: configuredPrinterValue,
+  })
+  useEffect(() => {
+    if (defaultPrinterAppliedRef.current || !configuredPrinterValue) return
+    if (!printerOptions.some(option => getPrinterOptionValue(option) === configuredPrinterValue)) return
+    defaultPrinterAppliedRef.current = true
+    setPrintOptions(options => ({ ...options, destination: configuredPrinterValue, layout: LABEL_LAYOUT_THERMAL }))
+  }, [configuredPrinterValue, printerOptions])
+
+  // `orderIds`: only the labels of those shipments, printed again even if already printed.
+  const runLabelPrint = useCallback(async (orderIds = null) => {
     if (!companyId || printState.loading) return
     setPrintState({ loading: true, printed: 0, failed: 0, error: false })
+    let printedOk = false
+    let outcome = { printed: 0, failed: 0, pages: 0, ok: false }
     try {
-      const response = await requestShipmentLabels(companyId, printOptions)
-      const pages = await printLabelDocuments(response?.documents, printOptions.layout)
+      if (printCapability.mode === LABEL_PRINT_MODE_SERVER) {
+        const serverPrinter = pickServerPrinter({
+          printerOptions,
+          selectedValue: printOptions.destination,
+          configuredValue: configuredPrinterValue,
+          getValue: getPrinterOptionValue,
+        })
+        if (!serverPrinter) throw new Error('printer_not_found')
+        const answer = await requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter })
+        outcome = summarizeLabelPrint(answer)
+        setPrintState({ loading: false, printed: outcome.printed, failed: outcome.failed, error: !outcome.ok && !outcome.empty })
+        void reloadSummary(false)
+        onLabelPrintResult?.(outcome)
+        return outcome.ok
+      }
+      const response = await requestShipmentLabels(companyId, { ...printOptions, orderIds })
+      const printer = printerOptions.find(option => getPrinterOptionValue(option) === printOptions.destination)
+      let pages
+      if (printer) {
+        // One ESC/POS job per label: stays local when the printer is plugged into this device,
+        // otherwise goes to the tablet that owns it through the spool and the WebSocket.
+        const jobs = await buildThermalLabelJobs(response?.documents, { widthDots: resolvePrinterWidthDots(printer) })
+        for (const bytes of jobs) {
+          await sendRawPrintJob({
+            printActions,
+            printer,
+            bytes,
+            companyId,
+            currentDeviceId,
+          })
+        }
+        pages = jobs.length
+      } else {
+        pages = await printLabelDocuments(response?.documents, printOptions.layout)
+      }
       setPrintState({
         loading: false,
         printed: Array.isArray(response?.printed) ? response.printed.length : 0,
         failed: Array.isArray(response?.failed) ? response.failed.length : 0,
         error: pages === 0,
       })
+      printedOk = pages > 0
+      outcome = { printed: outcome.printed, failed: outcome.failed, pages, ok: printedOk }
     } catch {
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
     }
     void reloadSummary(false)
-  }, [companyId, printOptions, printState.loading, reloadSummary])
+    onLabelPrintResult?.(outcome)
+    return printedOk
+  }, [companyId, configuredPrinterValue, currentDeviceId, onLabelPrintResult, printActions, printCapability.mode, printOptions, printState.loading, printerOptions, reloadSummary])
+
+  const printLabels = useCallback(() => runLabelPrint(null), [runLabelPrint])
+  const printOrderLabels = useCallback(orderIds => {
+    const ids = normalizeOrderIds(orderIds)
+    return ids.length ? runLabelPrint(ids) : undefined
+  }, [runLabelPrint])
 
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
-    canPrint: active && labelPrintEnabled && canPrintLabels() && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
+    // Print enabled for this display and a printer path exists: the top button stays even with nothing to print (ui-ppc#109).
+    // Without a printer path the button and the modal still open, with the "sem impressora" warning (ui-ppc#114).
+    printEnabled: active && labelPrintEnabled,
+    // The printer button is disabled only while the first count loads ("Atualizando…", ui-ppc#72).
+    printButtonLoading: active && labelPrintEnabled && summaryStatus === SUMMARY_STATUS_LOADING,
+    canPrint: active && labelPrintEnabled && (!printCapability.canPrint || summary.total > 0 || Object.values(summary.waiting).some(Number) || printPanelOpen),
+    noPrinter: active && labelPrintEnabled && !printCapability.canPrint,
+    printerChangeAllowed,
+    devicePrinterLabel: devicePrinter ? getPrinterLabel(devicePrinter) : '',
     summary,
+    summaryStatus,
+    retrySummary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
     openPrintPanel: () => {
       setPrintState({ loading: false, printed: 0, failed: 0, error: false })
       setPrintPanelOpen(true)
+      // The modal shows the same count the print uses, synced with Mercado Livre (ui-ppc#72).
+      void reloadSummary(true)
     },
     closePrintPanel: () => setPrintPanelOpen(false),
     printOptions,
+    destinations,
     setPrintOptions,
     printState,
     printLabels,
+    printOrderLabels,
+    // Per-product label button (picking display): needs label printing on, not a pending summary.
+    canPrintOrderLabels: active && labelPrintEnabled && printCapability.canPrint,
+    labelPrintLoading: printState.loading,
+    scanLabel,
+    matchesOpenProduct,
     packing,
     checkedProductKeys,
     closePacking,
+    cancelPacking,
     scanAlert,
     dismissScanAlert: () => setScanAlert(null),
     // Camera reading in the app goes through the same flow as the USB scanner.

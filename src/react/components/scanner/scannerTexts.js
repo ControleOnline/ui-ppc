@@ -7,7 +7,7 @@ const DEFAULTS = {
   },
   message: {
     preparingCamera: 'Preparando a câmera...',
-    pointCamera:'Aponte para o QR code ou o código de barras do produto ou da etiqueta',
+    pointCamera: 'Aponte para o QR code ou o código de barras do produto ou da etiqueta',
     cameraPermissionNeeded: 'Permita o uso da câmera para ler os códigos',
     cameraUnavailable: 'Não foi possível abrir a câmera neste aparelho',
     onlyQrOnThisBrowser: 'Neste navegador a câmera lê só QR code. Para código de barras, use o app ou o Chrome.',

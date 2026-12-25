@@ -25,6 +25,25 @@ export const findProductByCode = (products, code) => {
   ) || null
 }
 
+/** Everything inside the open shipment, for the "Fechar pacote" view of the picking display (ui-ppc#85). */
+export const summarizePackage = packing => {
+  const products = Array.isArray(packing?.products) ? packing.products : []
+  const items = products.map((product, index) => ({
+    key: productKey(product, index),
+    name: product?.name || '',
+    variation: product?.variation || '',
+    product_id: product?.product_id,
+    quantity: Number(product?.quantity || 0),
+  }))
+  return {
+    orderId: packing?.order_id ?? null,
+    packed: Boolean(packing?.packed),
+    items,
+    itemCount: items.length,
+    totalUnits: items.reduce((sum, item) => sum + item.quantity, 0),
+  }
+}
+
 export const formatQuantity = value => {
   const quantity = Number(value || 0)
   return Number.isInteger(quantity) ? String(quantity) : quantity.toLocaleString('pt-BR')
@@ -34,4 +53,18 @@ export const formatQuantity = value => {
 export const resolveStageScale = width => {
   const value = Number(width || 0) / 1920
   return Math.min(1.25, Math.max(0.42, value || 1))
+}
+
+// Shipment details of a label scan (ui-ppc#73): order number, shipping type, recipient and zip, shown on
+// every scan result, including the red "Pacote já enviado". Empty fields are left out.
+export const shipmentDetails = result => {
+  if (!result || typeof result !== 'object') return []
+  const order = String(result.external_code || '').trim() || (result.order_id ? `#${result.order_id}` : '')
+  const zip = String(result.zip_code || '').replace(/\D/g, '')
+  return [
+    { key: 'order', value: order },
+    { key: 'mode', value: String(result.mode || '').trim() },
+    { key: 'receiver', value: String(result.receiver_name || '').trim() },
+    { key: 'zip', value: zip.length === 8 ? `${zip.slice(0, 5)}-${zip.slice(5)}` : String(result.zip_code || '').trim() },
+  ].filter(row => row.value)
 }

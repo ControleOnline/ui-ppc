@@ -1,0 +1,51 @@
+const {
+  LABEL_PRINT_MODE_BROWSER,
+  LABEL_PRINT_MODE_SERVER,
+  pickServerPrinter,
+  resolveLabelPrintCapability,
+  summarizeLabelPrint,
+} = require('../../../../../../react/pages/displays/orders/marketplace/labelPrintTarget')
+const { buildLabelsBody } = require('../../../../../../react/pages/displays/orders/marketplace/labelOrderIds')
+const { describe, expect, it } = global
+
+describe('where labels print (ui-ppc#91)', () => {
+  it('web keeps the browser PDF path, only when the browser can print', () => {
+    expect(resolveLabelPrintCapability({ platform: 'web', webPrint: true })).toEqual({ mode: LABEL_PRINT_MODE_BROWSER, canPrint: true })
+    expect(resolveLabelPrintCapability({ platform: 'web', webPrint: false, configuredPrinter: 'x' }).canPrint).toBe(false)
+  })
+
+  it('the Android app can print as soon as a printer is fixed on the device', () => {
+    expect(resolveLabelPrintCapability({ platform: 'android', configuredPrinter: '66:32:0F:E0:D3:49' }))
+      .toEqual({ mode: LABEL_PRINT_MODE_SERVER, canPrint: true })
+    expect(resolveLabelPrintCapability({ platform: 'ios', configuredPrinter: '/device_configs/7' }).canPrint).toBe(true)
+  })
+
+  it('the app shows no print button without a fixed printer, even if the browser check passes', () => {
+    expect(resolveLabelPrintCapability({ platform: 'android', webPrint: true, configuredPrinter: '' }))
+      .toEqual({ mode: null, canPrint: false })
+    expect(resolveLabelPrintCapability({ platform: 'android', configuredPrinter: '   ' }).canPrint).toBe(false)
+  })
+
+  it('finds the printer device: the chosen one first, then the fixed one', () => {
+    const options = [{ device: 'AA', configIri: '/device_configs/1' }, { device: '66:32:0F:E0:D3:49', configIri: '/device_configs/2' }]
+    const getValue = option => option.configIri
+    expect(pickServerPrinter({ printerOptions: options, selectedValue: '/device_configs/1', configuredValue: '/device_configs/2', getValue }).device).toBe('AA')
+    expect(pickServerPrinter({ printerOptions: options, selectedValue: 'browser', configuredValue: '/device_configs/2', getValue }).device).toBe('66:32:0F:E0:D3:49')
+    expect(pickServerPrinter({ printerOptions: options, configuredValue: 'none', getValue })).toBe(null)
+    expect(pickServerPrinter({ printerOptions: [], configuredValue: 'x' })).toBe(null)
+  })
+
+  it('asks the API for a device print only when a printer is given', () => {
+    expect(buildLabelsBody(1, { selection: 'unprinted' })).toEqual({ provider_id: 1, only_unprinted: true, format: 'pdf' })
+    expect(buildLabelsBody(1, { selection: 'unprinted', orderIds: [5, 6], printer: { device: '66:32:0F:E0:D3:49' } })).toEqual({
+      provider_id: 1, only_unprinted: false, order_ids: [5, 6], format: 'pdf', target: 'device', device: '66:32:0F:E0:D3:49',
+    })
+  })
+
+  it('reads the API answer', () => {
+    expect(summarizeLabelPrint({ pages: 3, printed: [1, 2], failed: [] })).toEqual({ printed: 2, failed: 0, pages: 3, ok: true, empty: false })
+    expect(summarizeLabelPrint({ pages: 0, printed: [], failed: [{ order_id: 1 }] })).toMatchObject({ ok: false, empty: false })
+    expect(summarizeLabelPrint({ documents: [{}, {}], printed: [1] }).pages).toBe(2)
+    expect(summarizeLabelPrint(null)).toEqual({ printed: 0, failed: 0, pages: 0, ok: false, empty: true })
+  })
+})

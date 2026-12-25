@@ -2,7 +2,9 @@ const {
   formatQuantity,
   looksLikeCode,
   normalizeBoard,
+  packageRows,
   parseQuantity,
+  removeShipmentsFromBoard,
   searchGroups,
   swatchOf,
 } = require('../../../../../react/pages/displays/picking/pickingRules')
@@ -51,5 +53,40 @@ describe('picking rules (ui-ppc#41)', () => {
     expect(swatchOf({ label: 'Cor', value: 'Preto' })).toBe('#1F1F1F')
     expect(swatchOf({ label: 'Voltagem', value: 'Preto' })).toBe(null)
     expect(swatchOf({ label: 'Cor', value: 'Dourado-escuro' })).toBe('#B8892E')
+  })
+
+  it('label scan of a 4-item shipment: it is packed and its 4 lines leave the board', () => {
+    const board = {
+      groups: [
+        { key: 'a', name: 'A', total: 2, picked: 2, remaining: 0, complete: true, lines: [{ order_id: 7, shipment_id: 's7', quantity: 1 }, { order_id: 8, shipment_id: 's8', quantity: 1 }] },
+        { key: 'b', name: 'B', total: 1, picked: 1, remaining: 0, complete: true, lines: [{ order_id: 7, shipment_id: 's7', quantity: 1 }] },
+        { key: 'c', name: 'C', total: 3, picked: 3, remaining: 0, complete: true, lines: [{ order_id: 7, shipment_id: 's7', quantity: 3 }] },
+        { key: 'd', name: 'D', total: 1, picked: 0, remaining: 1, complete: false, lines: [{ order_id: 7, shipment_id: 's7', quantity: 1 }] },
+        { key: 'e', name: 'E', total: 2, picked: 0, remaining: 2, complete: false, lines: [{ order_id: 9, quantity: 2 }] },
+      ],
+      totals: { pendingGroups: 2, pendingUnits: 3, pickedGroups: 3, shipments: 3 },
+    }
+    const next = removeShipmentsFromBoard(board, [7])
+    expect(next.groups.map(group => group.key)).toEqual(['a', 'e'])
+    expect(next.groups[0]).toMatchObject({ total: 1, picked: 1, remaining: 0, complete: true, orders: 1 })
+    expect(next.totals).toMatchObject({ pendingGroups: 1, pendingUnits: 2, pickedGroups: 1 })
+    // nothing to remove: same board; groups without line data are kept
+    expect(removeShipmentsFromBoard(board, [])).toBe(board)
+    expect(removeShipmentsFromBoard({ groups: [{ key: 'z', total: 1 }], totals: {} }, [7]).groups).toHaveLength(1)
+  })
+})
+
+describe('packageRows (ui-ppc#97)', () => {
+  it('maps shipment items to read-only rows with quantity', () => {
+    expect(packageRows([
+      { key: 'a', product_id: 5, name: 'Camiseta', variation: 'Azul', quantity: 2 },
+      { key: 'b', name: 'Caneca', variation: '', quantity: '1' },
+    ])).toEqual([
+      { key: 'a', product_id: 5, name: 'Camiseta', variations: [{ label: '', value: 'Azul' }], quantity: 2 },
+      { key: 'b', product_id: undefined, name: 'Caneca', variations: [], quantity: 1 },
+    ])
+  })
+  it('tolerates a missing list', () => {
+    expect(packageRows(null)).toEqual([])
   })
 })

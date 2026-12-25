@@ -72,6 +72,7 @@ import {
 } from './tvTicketGrid'
 import { resolveOrderItemsTotal } from './orderItemsTotal'
 import {
+  AUTO_PRINT_FILTER_NOT_FULL,
   appendPendingConferenceAutoPrintJob,
   buildConferenceAutoPrintMessageFingerprint,
   isConferenceOrderPrinted,
@@ -83,8 +84,11 @@ import useMarketplaceShipments from './marketplace/useMarketplaceShipments'
 import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrintPanel'
 import MarketplaceShipmentsPanels, { MarketplacePrintPanel } from './marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from './marketplace/ProductConferenceStage'
+import ShipmentHeaderCounter, { ShipmentCounterErrorNotice } from './marketplace/ShipmentHeaderCounter'
 import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
-import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
+import CameraScanButton from '../../../components/scanner/CameraScanButton'
+import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
+import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
 import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
@@ -273,16 +277,18 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
   )
   const tvMode = Boolean(isTvDisplay) || isTrackingDisplayType(currentDisplayType)
   const { item: currentDeviceConfig } = useStore('device_config').getters
-  const marketplaceShipments = useMarketplaceShipments({
-    companyId: currentCompany?.id,
-    enabled: !tvMode && isFocused,
-    labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
-  })
   // Companies with Mercado Livre see the shipping conference by products only (ui-ppc#43).
   const productConferenceMode = useMercadoLivreConnected(
     currentCompany?.id,
     !tvMode && isConferenceDisplayType(currentDisplayType),
   )
+  const marketplaceShipments = useMarketplaceShipments({
+    companyId: currentCompany?.id,
+    enabled: !tvMode && isFocused,
+    labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
+    // The conference header counts the pending shipments, not the display orders (ui-ppc#72).
+    countEnabled: Boolean(productConferenceMode),
+  })
 
   const effectiveWidth = useMemo(() => {
     const screenWidth = Number(Dimensions.get('screen')?.width || 0)
@@ -634,13 +640,18 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           <Text numberOfLines={1} style={styles.headerTitleText}>
             {headerDisplayTitle}
           </Text>
-          <View style={styles.headerCountBubble}>
-            {isInitialOrdersLoading && listCount === 0 ? (
-              <View style={styles.headerCountSkeleton} />
-            ) : (
-              <Text style={styles.headerCountText}>{topCounterValue}</Text>
-            )}
-          </View>
+          {productConferenceMode ? (
+            // Same source as the labels modal: shipped/cancelled/Full shipments leave without a scan (ui-ppc#72).
+            <ShipmentHeaderCounter shipments={marketplaceShipments} />
+          ) : (
+            <View style={styles.headerCountBubble}>
+              {isInitialOrdersLoading && listCount === 0 ? (
+                <View style={styles.headerCountSkeleton} />
+              ) : (
+                <Text style={styles.headerCountText}>{topCounterValue}</Text>
+              )}
+            </View>
+          )}
         </View>
       ),
     })
@@ -650,7 +661,11 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     headerDisplayTitle,
     isInitialOrdersLoading,
     listCount,
+    marketplaceShipments.summary,
+    marketplaceShipments.summaryStatus,
+    marketplaceShipments.retrySummary,
     navigation,
+    productConferenceMode,
     styles,
     topCounterValue,
     tvMode,
@@ -979,6 +994,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           display={display}
           displayId={selectedDisplayId || display?.id || displayId}
           orderIds={pendingConferenceAutoPrintOrderIds}
+          orderFilter={AUTO_PRINT_FILTER_NOT_FULL}
           onJobSettled={orderId => {
             setPendingConferenceAutoPrintOrderIds(currentJobs =>
               removePendingConferenceAutoPrintJob(currentJobs, orderId),
@@ -987,15 +1003,24 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
         />
       ) : null}
 
+      <EmbeddedCameraScanner
+        deviceConfig={currentDeviceConfig}
+        enabled={!tvMode && marketplaceShipments.canScan}
+        onScan={marketplaceShipments.scanCode}
+      />
+
       {productConferenceMode ? (
         <>
           <MarketplacePrintPanel shipments={marketplaceShipments} />
+          <ShipmentCounterErrorNotice shipments={marketplaceShipments} />
           <ProductConferenceStage
             shipments={marketplaceShipments}
             actions={(
               <>
-                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-                <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+                <View style={styles.headerIconActions}>
+                  <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                  <CameraScanButton enabled={marketplaceShipments.canScan} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={marketplaceShipments.scanCode} />
+                </View>
               </>
             )}
           />
@@ -1033,8 +1058,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
                 />
               </View>
 
-              <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-              <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+              <View style={styles.headerIconActions}>
+                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                <CameraScanButton enabled={marketplaceShipments.canScan} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={marketplaceShipments.scanCode} />
+              </View>
             </View>
           </View>
 
