@@ -17,20 +17,8 @@ import useDisplayRouting from './routing/useDisplayRouting';
 import DisplayRoutingSection from './routing/DisplayRoutingSection';
 import { routingText } from './routing/routingTexts';
 import createStyles from './DisplayForm.styles';
+import { displayFormText } from './displayFormTexts';
 
-// Texts of the form through the translation store (display/form), pt-BR default while a key has no revised
-// translation (ui-ppc#70: "produção" with accent, nothing in English).
-const DISPLAY_FORM_DEFAULTS = {
-  subtitle: 'Configure nome e tipo do painel de produção',
-  createQueueError: 'Não foi possível criar a fila padrão do display',
-  companyNotFound: 'Empresa não encontrada.',
-  saveError: 'Não foi possível salvar o display.',
-};
-const squashText = value => String(value ?? '').replace(/[\s_-]+/g, '').toLowerCase();
-const displayFormText = key => {
-  const value = global.t?.t?.('display', 'form', key);
-  return !value || squashText(value) === squashText(key) ? DISPLAY_FORM_DEFAULTS[key] || key : value;
-};
 import {
   QUEUE_IDENTIFICATION_OPTIONS,
   STATUS_INDICATOR_OPTIONS,
@@ -305,7 +293,7 @@ export default function DisplayForm() {
 
         {!isProductionDisplayType(type) && (
           <View>
-            <Text style={styles.label}>Apresentação operacional</Text>
+            <Text style={styles.sectionTitle}>{displayFormText('presentationSection')}</Text>
             <Text style={styles.label}>Identificação da fila</Text>
             <View style={styles.typesWrapper}>
               {QUEUE_IDENTIFICATION_OPTIONS.map(option => (
@@ -428,9 +416,7 @@ export default function DisplayForm() {
 
         {type === DISPLAY_TYPE_PRODUCTION && (
           <View style={styles.hintBox}>
-            <Text style={styles.hintText}>
-              Dica: displays de produtos dependem de fila/status vinculados para liberar o botão de adicionar produtos.
-            </Text>
+            <Text style={styles.hintText}>{displayFormText('productionHint')}</Text>
           </View>
         )}
       </View>
