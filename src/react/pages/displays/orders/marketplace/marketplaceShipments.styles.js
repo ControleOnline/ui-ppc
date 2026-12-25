@@ -61,6 +61,12 @@ const createMarketplaceStyles = ppcColors =>
       flexBasis: 260,
       gap: 4,
     },
+    // Inside the column-direction modal card, flexBasis would become a 260 px height and leave
+    // a blank gap above the empty-state notice (ui-ppc#116 QA retest), so the summary keeps its content size.
+    printModalSummary: {
+      flexGrow: 0,
+      flexBasis: 'auto',
+    },
     title: {
       fontSize: 16,
       fontWeight: '700',
