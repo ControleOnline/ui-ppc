@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useStore } from '@store'
 
@@ -11,6 +11,7 @@ import HiddenScannerInput from '../orders/HiddenScannerInput'
 import { formatQuantity, packageRows, searchGroups, swatchOf } from './pickingRules'
 import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
+import HeaderIconButton from '../../../components/HeaderIconButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
 import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipments'
@@ -19,7 +20,8 @@ import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipment
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
 import { removeShipmentsFromBoard } from './pickingRules'
 import { formatQuantity as formatItemQuantity, summarizePackage } from '../orders/marketplace/productConference'
-import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled } from '../orders/marketplace/labelPrintSetting'
+import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled, isDisplayPickingScanPicksAll } from '../orders/marketplace/labelPrintSetting'
+import { formatShipmentDetails } from '../orders/marketplace/ProductConferenceStage'
 import { buildPackInfo, labelTargets, packBadgeText } from '../orders/marketplace/labelOrderIds'
 import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAutoPrintDispatcher'
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
@@ -123,12 +125,12 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, savin
       <View style={styles.rowActions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${pt(pickOneHint)}: ${group.name}`}
+          accessibilityLabel={`${pt('pickOneHint')}: ${group.name}`}
           disabled={saving}
           onPress={() => onPickOne?.(group)}
           style={[styles.pickButton, saving && styles.disabled]}
         >
-          <Text style={styles.pickButtonText}>{`✓ ${pt(pickOne)}`}</Text>
+          <Text style={styles.pickButtonText}>{`✓ ${pt('pickOne')}`}</Text>
         </Pressable>
         <LabelButton group={group} labels={labels} styles={styles} />
       </View>
@@ -327,58 +329,144 @@ const ChooseScreen = ({ picking, styles }) => (
   </ScrollView>
 )
 
-const NotFoundScreen = ({ picking, styles }) => {
-  const [query, setQuery] = useState('')
+const formatMoney = value => {
+  const amount = Number(value)
+  return Number.isFinite(amount) && amount > 0
+    ? amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    : '—'
+}
+
+/**
+ * Product lookup (ui-ppc#115): a product scanned with nothing to pick. Shows photo, price, stock per
+ * warehouse and Full; nothing is recorded. Closes by itself or on the next scan.
+ */
+const ConsultScreen = ({ picking, coverUrls, styles }) => {
   const info = picking.notFound
-  const results = useMemo(() => searchGroups(picking.board.groups, query).slice(0, 6), [picking.board.groups, query])
-  if (!info) return null
-  const known = info.reason === 'not_in_list'
-  const canLink = !known && /^\d{8,14}$/.test(info.code)
+  const product = info?.product
+  if (!product) return null
+  const stock = product.stock || { warehouses: [], own: 0, full: null }
+  const barcodes = Array.isArray(product.barcodes) && product.barcodes.length ? product.barcodes.join(', ') : info.code
 
   return (
-    <ScrollView contentContainerStyle={styles.centerWrap}>
-      <View accessibilityRole="alert" style={styles.alertCard}>
-        <Text style={styles.alertTitle}>{known ? pt('notInList') : pt('unknownCode')}</Text>
-        <Text style={styles.alertText}>
-          {known && info.product?.name ? `${info.product.name} (${info.code}) ` : `${info.code} `}
-          {pt('notInListText')}
-        </Text>
-        <Text style={styles.alertHint}>{known ? pt('notInListHint') : pt('unknownCodeHint')}</Text>
-        <Text style={styles.fieldLabel}>{pt('searchLabel')}</Text>
-        <TextInput
-          accessibilityLabel={pt('searchLabel')}
-          placeholder={pt('searchPlaceholder')}
-          value={query}
-          onFocus={picking.holdAutoClose}
-          onChangeText={text => {
-            picking.holdAutoClose()
-            setQuery(text)
-          }}
-          onSubmitEditing={() => {
-            // A scan typed into the search field is a new scan.
-            if (/^\d{8,}$/.test(query.trim())) picking.handleScan(query)
-          }}
-          style={styles.searchInput}
-        />
-        {results.map(group => (
-          <View key={group.key} style={styles.resultRow}>
-            <View style={styles.rowInfo}>
-              <Text style={styles.doneName}>{group.name}</Text>
-              <Text style={styles.meta}>
-                {[group.variations?.map(v => v.value).join(' · '), `${pt('sku')} ${group.sku || '—'}`].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => picking.linkAndOpen(group)} style={styles.secondaryButton}>
-              <Text style={styles.secondaryButtonText}>{canLink ? pt('linkCode') : pt('open')}</Text>
-            </Pressable>
+    <ScrollView contentContainerStyle={styles.productWrap}>
+      <Thumb group={product} coverUrl={coverUrls[normalizeProductId(product.product_id)]} styles={styles} big />
+      <View style={styles.productInfo}>
+        <View accessibilityRole="alert" style={styles.consultBanner}>
+          <Text style={styles.consultBannerText}>{`${pt('consultTitle')} · ${pt('consultHint')}`}</Text>
+        </View>
+        <Text style={styles.productName}>{product.name}</Text>
+        <Text style={styles.meta}>{`${pt('sku')} ${product.sku || '—'} · ${pt('ean')} ${barcodes}`}</Text>
+        <View style={styles.statGrid}>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>{pt('price')}</Text>
+            <Text style={styles.statValue}>{formatMoney(product.price)}</Text>
           </View>
-        ))}
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>{pt('stockOwn')}</Text>
+            <Text style={styles.statValue}>{formatQuantity(stock.own)}</Text>
+          </View>
+          <View style={[styles.stat, styles.statLeft]}>
+            <Text style={styles.statLabel}>{pt('stockFull')}</Text>
+            <Text style={[styles.statValue, styles.statValueAccent]}>{stock.full === null || stock.full === undefined ? '—' : formatQuantity(stock.full)}</Text>
+          </View>
+        </View>
+        <Text style={styles.fieldLabel}>{pt('stockByWarehouse')}</Text>
+        {stock.warehouses?.length ? stock.warehouses.map(warehouse => (
+          <View key={warehouse.id || warehouse.name} style={styles.resultRow}>
+            <Text style={[styles.doneName, { flex: 1 }]}>{warehouse.name || '—'}</Text>
+            <Text style={styles.rowCountNumberSmall}>{formatQuantity(warehouse.available)}</Text>
+          </View>
+        )) : <Text style={styles.meta}>{pt('noStock')}</Text>}
         <Text style={styles.alertHint}>{pt('autoClose')}</Text>
         <Pressable accessibilityRole="button" onPress={picking.backToList} style={[styles.secondaryButton, { alignSelf: 'flex-start' }]}>
           <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
         </Pressable>
       </View>
     </ScrollView>
+  )
+}
+
+// Neither a product nor a label (ui-ppc#115). No search here (ui-ppc#71): the magnifier in the header
+// opens it, and right after this screen the product chosen there learns the code.
+const NotFoundScreen = ({ picking, styles }) => {
+  const info = picking.notFound
+  if (!info) return null
+
+  return (
+    <ScrollView contentContainerStyle={styles.centerWrap}>
+      <View accessibilityRole="alert" style={styles.alertCard}>
+        <Text style={styles.alertTitle}>{pt('unknownCode')}</Text>
+        <Text style={styles.alertText}>{info.code}</Text>
+        <Text style={styles.alertHint}>{pt('unknownCodeHint')}</Text>
+        <Text style={styles.alertHint}>{pt('autoClose')}</Text>
+        <View style={styles.footerActions}>
+          <Pressable accessibilityRole="button" onPress={picking.backToList} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={picking.openSearch} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>{`🔍 ${pt('searchLabel')}`}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </ScrollView>
+  )
+}
+
+// Manual search by SKU or name (magnifier next to the camera, ui-ppc#71).
+const SearchModal = ({ picking, styles }) => {
+  const [query, setQuery] = useState('')
+  const open = Boolean(picking.search)
+  const results = useMemo(() => searchGroups(picking.board.groups, query).slice(0, 8), [picking.board.groups, query])
+  useEffect(() => {
+    if (!open) setQuery('')
+  }, [open])
+  if (!open) return null
+  const code = picking.search?.code
+
+  return (
+    <Modal animationType="fade" transparent visible onRequestClose={picking.closeSearch}>
+      <View style={styles.modalBackdrop}>
+        <Pressable accessibilityLabel={pt('back')} onPress={picking.closeSearch} style={styles.modalDismissArea} />
+        <View accessibilityViewIsModal style={styles.searchCard}>
+          <Text style={styles.sectionTitle}>{pt('searchLabel')}</Text>
+          {code ? <Text style={styles.meta}>{`${pt('linkCodeHint')} ${code}`}</Text> : null}
+          <TextInput
+            accessibilityLabel={pt('searchLabel')}
+            autoFocus
+            placeholder={pt('searchPlaceholder')}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => {
+              // A code typed or scanned into the field is a new scan.
+              if (/^\d{8,}$/.test(query.trim())) {
+                picking.closeSearch()
+                picking.handleScan(query)
+              }
+            }}
+            style={styles.searchInput}
+          />
+          <ScrollView style={{ maxHeight: 360 }}>
+            {results.map(group => (
+              <View key={group.key} style={styles.resultRow}>
+                <View style={styles.rowInfo}>
+                  <Text numberOfLines={2} style={styles.doneName}>{group.name}</Text>
+                  <Text style={styles.meta}>
+                    {[group.variations?.map(v => v.value).join(' · '), `${pt('sku')} ${group.sku || '—'}`].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+                <Pressable accessibilityRole="button" onPress={() => picking.linkAndOpen(group)} style={styles.secondaryButton}>
+                  <Text style={styles.secondaryButtonText}>{code ? pt('linkCode') : pt('open')}</Text>
+                </Pressable>
+              </View>
+            ))}
+            {query.trim() && !results.length ? <Text style={styles.meta}>{pt('searchEmpty')}</Text> : null}
+          </ScrollView>
+          <Pressable accessibilityRole="button" onPress={picking.closeSearch} style={[styles.secondaryButton, { alignSelf: 'flex-end' }]}>
+            <Text style={styles.secondaryButtonText}>{pt('back')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   )
 }
 
@@ -406,6 +494,9 @@ const PackageView = ({ shipments, styles, onUndo, coverUrls }) => {
           <Text style={styles.sectionTitle}>
             {`${summary.packed ? pt('packageTitle') : pt('packedTitle')} · ${summary.itemCount} ${pt('items')} · ${formatItemQuantity(summary.totalUnits)} ${pt('units')}`}
           </Text>
+          {formatShipmentDetails(shipments.packing) ? (
+            <Text style={styles.packageDetails}>{formatShipmentDetails(shipments.packing)}</Text>
+          ) : null}
           <Text style={styles.sectionHint}>{pt('packageHint')}</Text>
         </View>
         {summary.packed ? (
@@ -476,6 +567,7 @@ const PickingDisplay = ({ display }) => {
     onScanResult,
     interceptScan,
     resolveUnknown: resolveLabel,
+    scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
   labelResultRef.current = result => {
     if (result?.empty) {
@@ -515,8 +607,12 @@ const PickingDisplay = ({ display }) => {
   const view = useMemo(() => ({ ...picking, board }), [board, picking])
   const packingProducts = shipments.packing?.products
   const productIds = useMemo(
-    () => [...board.groups.map(group => group.product_id), ...(Array.isArray(packingProducts) ? packingProducts.map(product => product?.product_id) : [])],
-    [board.groups, packingProducts],
+    () => [
+      ...board.groups.map(group => group.product_id),
+      ...(Array.isArray(packingProducts) ? packingProducts.map(product => product?.product_id) : []),
+      ...(picking.notFound?.product?.product_id ? [picking.notFound.product.product_id] : []),
+    ],
+    [board.groups, packingProducts, picking.notFound],
   )
   const coverUrls = useProductCoverUrls(productIds)
   const { totals } = board
@@ -544,6 +640,8 @@ const PickingDisplay = ({ display }) => {
         {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
         <MarketplaceLabelPrintButton shipments={shipments} />
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
+        {/* Manual search lives here, never inside a scan result (ui-ppc#71). */}
+        <HeaderIconButton icon="magnify" label={pt('searchLabel')} onPress={picking.openSearch} active={Boolean(picking.search)} />
       </View>
       {shipments.printEnabled ? (
         <View style={styles.topActions}>
@@ -590,7 +688,9 @@ const PickingDisplay = ({ display }) => {
       {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
       {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
       {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
+      {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
       {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}
+      <SearchModal picking={view} styles={styles} />
 
       {picking.message ? (
         <View accessibilityRole="alert" style={[styles.toast, picking.message.tone === 'danger' && styles.toastDanger]}>

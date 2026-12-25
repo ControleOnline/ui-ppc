@@ -1,6 +1,5 @@
 import React from 'react'
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
-import { useNavigation } from '@react-navigation/native'
 
 import {
   LABEL_DESTINATION_BROWSER,
@@ -10,16 +9,12 @@ import {
   LABEL_SELECTION_UNPRINTED,
 } from './marketplaceShipmentsApi'
 import { useMarketplaceStyles } from './marketplaceShipments.styles'
-import { resolveDanfeCaption, resolveWaitingCaption } from './scanAlert'
+import { resolveWaitingCaption } from './scanAlert'
 import { conferenceText } from './conferenceTexts'
 import HeaderIconButton from '../../../../components/HeaderIconButton'
 import { scannerText } from '../../../../components/scanner/scannerTexts'
 
-const t = (type, key) => global.t?.t('display', type, key)
-
-// Printer chooser of the print button: the browser dialog (A4/10x15 PDF) or a thermal printer
-// (remote tablet, local USB/Bluetooth or IP), which receives the label as an 80 mm ESC/POS image.
-const tl = (type, key, fallback) => t(type, key) || fallback
+import { labelPanelText as t } from './labelPanelTexts'
 
 const SELECTION_OPTIONS = [
   { key: LABEL_SELECTION_UNPRINTED, labelKey: 'unprintedLabels' },
@@ -60,7 +55,7 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabel
             onPress={() => onSelect(option.key)}
             style={[styles.option, active && styles.optionActive]}
           >
-            <Text style={[styles.optionText, active && styles.optionTextActive]}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.optionText, active && styles.optionTextActive]}>
               {rawLabels ? option.label : t('label', option.labelKey)}
             </Text>
           </Pressable>
@@ -69,29 +64,6 @@ const OptionGroup = ({ caption, options, selectedKey, onSelect, styles, rawLabel
     </View>
   </View>
 )
-
-// Read-only here: the option lives in the company's Mercado Livre settings, one tap away.
-const DanfeOption = ({ printDanfe, styles, onLeave }) => {
-  const navigation = useNavigation()
-  const caption = resolveDanfeCaption(printDanfe)
-  if (!caption) return null
-
-  return (
-    <View style={styles.optionGroup}>
-      <Text style={styles.caption}>{t('label', 'danfe')}</Text>
-      <Text style={styles.optionText}>{caption}</Text>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => {
-          onLeave?.()
-          navigation.navigate('MarketplaceIntegrationPage', { providerKey: 'mercadolivre' })
-        }}
-      >
-        <Text style={styles.linkText}>{t('button', 'changeInMercadoLivreSettings')}</Text>
-      </Pressable>
-    </View>
-  )
-}
 
 const resolveStatusMessage = printState => {
   if (printState.error) return t('message', 'unableGenerateLabels')
@@ -115,9 +87,13 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   if (!shipments.canPrint || !shipments.printPanelOpen) return null
 
   const { summary, printOptions, setPrintOptions, printState, destinations = [] } = shipments
+  // The operator only picks a printer when the device allows it (display-allow-printer-change, default
+  // off, ui-ppc#114): otherwise the labels go straight to the device printer, no question asked. DANFE is
+  // a Manager setting and is not shown here.
+  const canChoose = Boolean(shipments.printerChangeAllowed)
   const toThermal = printOptions.destination !== LABEL_DESTINATION_BROWSER
   const count = printOptions.selection === LABEL_SELECTION_ALL ? summary.total : summary.unprinted
-  const disabled = count === 0 || printState.loading
+  const disabled = count === 0 || printState.loading || Boolean(shipments.noPrinter)
   const statusMessage = resolveStatusMessage(printState)
   const waitingCaption = resolveWaitingCaption(summary.waiting)
   const cachedCaption = resolveCachedCaption(summary.shipments)
@@ -138,7 +114,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             </Text>
             {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
             {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
-            <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text>
+            {canChoose ? <Text style={styles.caption}>{t('message', 'labelsLayoutHint')}</Text> : null}
           </View>
 
           <OptionGroup
@@ -148,11 +124,11 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             onSelect={selection => setPrintOptions(current => ({ ...current, selection }))}
             styles={styles}
           />
-          {destinations.length > 0 ? (
+          {canChoose && destinations.length > 0 ? (
             <OptionGroup
-              caption={tl('label', 'printOn', 'Imprimir em')}
+              caption={t('label', 'printOn')}
               options={[
-                { key: LABEL_DESTINATION_BROWSER, label: tl('label', 'browserPrint', 'Navegador (PDF)') },
+                { key: LABEL_DESTINATION_BROWSER, label: t('label', 'browserPrint') },
                 ...destinations,
               ]}
               selectedKey={printOptions.destination}
@@ -161,11 +137,17 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
               rawLabels
             />
           ) : null}
+          {!canChoose && shipments.devicePrinterLabel ? (
+            <Text style={styles.caption}>{`${t('label', 'printerOfDevice')}: ${shipments.devicePrinterLabel}`}</Text>
+          ) : null}
+          {shipments.noPrinter ? (
+            <View accessibilityRole="alert" style={[styles.statusBox, styles.statusBoxError]}>
+              <Text style={[styles.statusText, styles.statusTextError]}>{t('message', 'noPrinterConfigured')}</Text>
+            </View>
+          ) : null}
           {toThermal ? (
-            <Text style={styles.caption}>
-              {tl('message', 'thermal80Hint', 'A etiqueta vai como imagem ESC/POS de 80 mm (576 pontos), sem margem em branco.')}
-            </Text>
-          ) : (
+            canChoose ? <Text style={styles.caption}>{t('message', 'thermal80Hint')}</Text> : null
+          ) : !canChoose ? null : (
             <OptionGroup
               caption={t('label', 'labelFormat')}
               options={LAYOUT_OPTIONS}
@@ -174,7 +156,6 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
               styles={styles}
             />
           )}
-          <DanfeOption printDanfe={summary.printDanfe} styles={styles} onLeave={shipments.closePrintPanel} />
 
           <View style={styles.actionsRow}>
             <Pressable
@@ -193,7 +174,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
               {printState.loading ? (
                 <ActivityIndicator size="small" color={ppcColors.onAccent} />
               ) : (
-                <Text style={styles.primaryButtonText}>
+                <Text numberOfLines={1} style={styles.primaryButtonText}>
                   {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}
                 </Text>
               )}

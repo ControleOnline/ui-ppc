@@ -42,3 +42,21 @@ describe('product conference (ui-ppc#43)', () => {
     expect(summarizePackage(null)).toMatchObject({ itemCount: 0, totalUnits: 0, orderId: null })
   })
 })
+
+const { shipmentDetails } = require('../../../../../../react/pages/displays/orders/marketplace/productConference')
+
+describe('shipmentDetails (ui-ppc#73)', () => {
+  it('lists order, shipping type, recipient and zip of the scanned label', () => {
+    expect(shipmentDetails({ order_id: 7, external_code: '2000012345', mode: 'Flex', receiver_name: 'Maria', zip_code: '07010000' })).toEqual([
+      { key: 'order', value: '2000012345' },
+      { key: 'mode', value: 'Flex' },
+      { key: 'receiver', value: 'Maria' },
+      { key: 'zip', value: '07010-000' },
+    ])
+  })
+
+  it('falls back to the order id and leaves empty fields out', () => {
+    expect(shipmentDetails({ order_id: 7 })).toEqual([{ key: 'order', value: '#7' }])
+    expect(shipmentDetails(null)).toEqual([])
+  })
+})
