@@ -95,6 +95,19 @@ const createMarketplaceStyles = ppcColors =>
       justifyContent: 'center',
       maxWidth: '100%',
     },
+    // Phone: one option per row, full width (ui-ppc#114); the text is still cut inside the button.
+    optionStacked: {
+      width: '100%',
+    },
+    // "Impressora deste aparelho: <nome>" is information only, never a button (ui-ppc#114).
+    devicePrinterCard: {
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: ppcColors.borderSoft,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      maxWidth: '100%',
+    },
     optionActive: {
       borderColor: ppcColors.accent,
       backgroundColor: ppcColors.accent,

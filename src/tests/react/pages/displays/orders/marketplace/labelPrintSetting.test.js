@@ -52,3 +52,23 @@ describe('isDisplayPrinterChangeAllowed (ui-ppc#114)', () => {
     expect(isDisplayPrinterChangeAllowed({ configs: { 'display-allow-printer-change': '1' } })).toBe(true)
   })
 })
+
+const { isCompanyPrinterChangeAllowed } = require('../../../../../../react/pages/displays/orders/marketplace/labelPrintSetting')
+
+describe('isCompanyPrinterChangeAllowed (ui-ppc#114, company rule from the Manager)', () => {
+  it('is off by default: no printer choice, the labels go to the device printer', () => {
+    expect(isCompanyPrinterChangeAllowed(null)).toBe(false)
+    expect(isCompanyPrinterChangeAllowed({})).toBe(false)
+    expect(isCompanyPrinterChangeAllowed('{"label-print-allow-printer-change":"0"}')).toBe(false)
+    expect(isCompanyPrinterChangeAllowed({ 'label-print-allow-printer-change': false })).toBe(false)
+  })
+
+  it('ignores the old device key: the rule is the company one', () => {
+    expect(isCompanyPrinterChangeAllowed({ 'display-allow-printer-change': '1' })).toBe(false)
+  })
+
+  it('is on only when the company allows changing the printer', () => {
+    expect(isCompanyPrinterChangeAllowed({ 'label-print-allow-printer-change': '1' })).toBe(true)
+    expect(isCompanyPrinterChangeAllowed('{"label-print-allow-printer-change":true}')).toBe(true)
+  })
+})
