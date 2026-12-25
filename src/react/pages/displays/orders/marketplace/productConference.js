@@ -54,3 +54,17 @@ export const resolveStageScale = width => {
   const value = Number(width || 0) / 1920
   return Math.min(1.25, Math.max(0.42, value || 1))
 }
+
+// Shipment details of a label scan (ui-ppc#73): order number, shipping type, recipient and zip, shown on
+// every scan result, including the red "Pacote já enviado". Empty fields are left out.
+export const shipmentDetails = result => {
+  if (!result || typeof result !== 'object') return []
+  const order = String(result.external_code || '').trim() || (result.order_id ? `#${result.order_id}` : '')
+  const zip = String(result.zip_code || '').replace(/\D/g, '')
+  return [
+    { key: 'order', value: order },
+    { key: 'mode', value: String(result.mode || '').trim() },
+    { key: 'receiver', value: String(result.receiver_name || '').trim() },
+    { key: 'zip', value: zip.length === 8 ? `${zip.slice(0, 5)}-${zip.slice(5)}` : String(result.zip_code || '').trim() },
+  ].filter(row => row.value)
+}

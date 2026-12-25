@@ -28,3 +28,27 @@ describe('isDisplayPackingItemScanEnabled (ui-ppc#85)', () => {
     expect(isDisplayPackingItemScanEnabled({ configs: '{"display-packing-item-scan":"on"}' })).toBe(true)
   })
 })
+
+const { isDisplayPickingScanPicksAll, isDisplayPrinterChangeAllowed } = require('../../../../../../react/pages/displays/orders/marketplace/labelPrintSetting')
+
+describe('isDisplayPickingScanPicksAll (ui-ppc#115)', () => {
+  it('is off by default: the scan opens the quantity box', () => {
+    expect(isDisplayPickingScanPicksAll(null)).toBe(false)
+    expect(isDisplayPickingScanPicksAll({ configs: '{"display-picking-scan-picks-all":"0"}' })).toBe(false)
+  })
+
+  it('is on with the device option: one scan picks everything left', () => {
+    expect(isDisplayPickingScanPicksAll({ configs: '{"display-picking-scan-picks-all":"1"}' })).toBe(true)
+  })
+})
+
+describe('isDisplayPrinterChangeAllowed (ui-ppc#114)', () => {
+  it('is off by default: the label goes straight to the device printer', () => {
+    expect(isDisplayPrinterChangeAllowed(null)).toBe(false)
+    expect(isDisplayPrinterChangeAllowed({ configs: '{"display-allow-printer-change":"0"}' })).toBe(false)
+  })
+
+  it('is on only when the device allows changing the printer', () => {
+    expect(isDisplayPrinterChangeAllowed({ configs: { 'display-allow-printer-change': '1' } })).toBe(true)
+  })
+})

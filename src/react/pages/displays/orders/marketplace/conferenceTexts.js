@@ -12,6 +12,10 @@ const DEFAULTS = {
     ofShipment: 'do envio',
     labelsCached: 'etiquetas já guardadas',
     picked: 'Separado',
+    detailOrder: 'Pedido',
+    detailMode: 'Envio',
+    detailReceiver: 'Para',
+    detailZip: 'CEP',
   },
   message: {
     scanTheLabel: 'Bipe a etiqueta',

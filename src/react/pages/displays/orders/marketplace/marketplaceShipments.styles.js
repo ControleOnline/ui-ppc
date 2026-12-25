@@ -73,8 +73,10 @@ const createMarketplaceStyles = ppcColors =>
     optionGroup: {
       gap: 4,
     },
+    // Options wrap on a 360 px phone and a long printer name is cut inside its button (ui-ppc#114).
     optionRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 6,
     },
     option: {
@@ -85,6 +87,7 @@ const createMarketplaceStyles = ppcColors =>
       borderColor: ppcColors.borderSoft,
       backgroundColor: ppcColors.cardBg,
       justifyContent: 'center',
+      maxWidth: '100%',
     },
     optionActive: {
       borderColor: ppcColors.accent,
@@ -93,6 +96,7 @@ const createMarketplaceStyles = ppcColors =>
     optionText: {
       color: ppcColors.textPrimary,
       fontSize: 14,
+      flexShrink: 1,
     },
     optionTextActive: {
       color: ppcColors.onAccent,
@@ -100,6 +104,7 @@ const createMarketplaceStyles = ppcColors =>
     },
     actionsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 6,
     },
     secondaryButton: {
