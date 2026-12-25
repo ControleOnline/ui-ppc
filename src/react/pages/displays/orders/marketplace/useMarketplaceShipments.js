@@ -33,6 +33,7 @@ import { toScanAlert } from './scanAlert'
 import { findProductByCode, pendingProducts } from './productConference'
 import { normalizeOrderIds } from './labelOrderIds'
 import { isDisplayPrinterChangeAllowed } from './labelPrintSetting'
+import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } from './shipmentCounter'
 
 // The label count is read again every minute (ui-ppc#72): it used to load once, so the badge kept
 // counting shipments that had already left until one of them was scanned.
@@ -64,8 +65,11 @@ export const PACKING_AUTO_CLOSE_MS = 120000
 export const REPEAT_SCAN_DISMISS_MS = 8000
 
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null }) => {
+// `countEnabled`: the screen shows the pending count in its header (product conference, ui-ppc#72), so the
+// summary is read even when this device does not print labels.
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
+  const [summaryStatus, setSummaryStatus] = useState(SUMMARY_STATUS_LOADING)
   const [printOptions, setPrintOptions] = useState({
     selection: LABEL_SELECTION_UNPRINTED,
     layout: LABEL_LAYOUT_A4,
@@ -111,15 +115,24 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     }`,
   }))
 
+  const summaryWanted = labelPrintEnabled || countEnabled
   const reloadSummary = useCallback(async (refresh = false) => {
-    // Without the print options the display is only the conference: no label summary to fetch.
-    if (!companyId || !labelPrintEnabled) return
+    // Without the print options nor the header count the display is only the conference: nothing to fetch.
+    if (!companyId || !summaryWanted) return
     try {
       setSummary(normalizeSummary(await fetchPendingShipments(companyId, { refresh })))
+      setSummaryStatus(SUMMARY_STATUS_READY)
     } catch {
-      setSummary(EMPTY_SUMMARY)
+      // The last summary is kept for the modal, but the header shows "—" and the retry notice (ui-ppc#72):
+      // an old number never looks current. It used to fall back to an empty summary, i.e. a fake 0.
+      setSummaryStatus(SUMMARY_STATUS_ERROR)
     }
-  }, [companyId, labelPrintEnabled])
+  }, [companyId, summaryWanted])
+
+  const retrySummary = useCallback(() => {
+    setSummaryStatus(SUMMARY_STATUS_LOADING)
+    void reloadSummary(true)
+  }, [reloadSummary])
 
   // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
   useEffect(() => {
@@ -365,11 +378,15 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     // Print enabled for this display and a printer path exists: the top button stays even with nothing to print (ui-ppc#109).
     // Without a printer path the button and the modal still open, with the "sem impressora" warning (ui-ppc#114).
     printEnabled: active && labelPrintEnabled,
+    // The printer button is disabled only while the first count loads ("Atualizando…", ui-ppc#72).
+    printButtonLoading: active && labelPrintEnabled && summaryStatus === SUMMARY_STATUS_LOADING,
     canPrint: active && labelPrintEnabled && (!printCapability.canPrint || summary.total > 0 || Object.values(summary.waiting).some(Number) || printPanelOpen),
     noPrinter: active && labelPrintEnabled && !printCapability.canPrint,
     printerChangeAllowed,
     devicePrinterLabel: devicePrinter ? getPrinterLabel(devicePrinter) : '',
     summary,
+    summaryStatus,
+    retrySummary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
     openPrintPanel: () => {
