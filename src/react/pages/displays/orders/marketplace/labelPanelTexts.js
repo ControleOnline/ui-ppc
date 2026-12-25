@@ -22,6 +22,7 @@ export const LABEL_PANEL_DEFAULTS = {
     labelsSentToPrinter: 'etiquetas enviadas para a impressora.',
     labelsFailed: 'com falha.',
     noPendingLabels: 'Nenhuma etiqueta pendente',
+    allLabelsPrintedToday: 'Todas as etiquetas de hoje já foram impressas.',
     noPrinterConfigured: 'Este aparelho não tem impressora configurada. Peça ao gestor para escolher a impressora no cadastro do aparelho.',
   },
   button: {

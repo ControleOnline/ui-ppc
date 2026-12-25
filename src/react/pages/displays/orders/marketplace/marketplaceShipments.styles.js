@@ -131,6 +131,27 @@ const createMarketplaceStyles = ppcColors =>
     primaryButtonDisabled: {
       backgroundColor: ppcColors.border,
     },
+    // Readable disabled label (contrast >= 4.5:1 on the border grey): primary text, not onAccent.
+    primaryButtonTextDisabled: {
+      color: ppcColors.textPrimary,
+    },
+    emptyNotice: {
+      borderRadius: 10,
+      padding: 14,
+      gap: 4,
+      backgroundColor: ppcColors.cardBg,
+      borderWidth: 1,
+      borderColor: ppcColors.border,
+    },
+    emptyNoticeTitle: {
+      color: ppcColors.textPrimary,
+      fontSize: 16,
+      fontWeight: '700',
+    },
+    emptyNoticeText: {
+      color: ppcColors.textSecondary,
+      fontSize: 14,
+    },
     primaryButtonText: {
       color: ppcColors.onAccent,
       fontWeight: '700',

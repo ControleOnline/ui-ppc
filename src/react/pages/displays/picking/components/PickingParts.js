@@ -21,8 +21,9 @@ export const Variations = ({ group, styles, big = false }) => {
   })
 }
 
-export const Thumb = ({ group, coverUrl, styles, big = false }) => (
-  <View style={big ? styles.productPhoto : styles.thumb}>
+// photoStyle lets a screen cap the big photo (e.g. the phone lookup) without touching the pick screen.
+export const Thumb = ({ group, coverUrl, styles, big = false, photoStyle = null, initialStyle = null }) => (
+  <View style={[big ? styles.productPhoto : styles.thumb, photoStyle]}>
     {coverUrl ? (
       <Image
         accessibilityLabel={group.name}
@@ -31,7 +32,7 @@ export const Thumb = ({ group, coverUrl, styles, big = false }) => (
         resizeMode={big ? 'contain' : 'cover'}
       />
     ) : (
-      <Text style={big ? styles.productInitial : styles.thumbInitial}>{String(group.name || '?').charAt(0).toUpperCase()}</Text>
+      <Text style={[big ? styles.productInitial : styles.thumbInitial, initialStyle]}>{String(group.name || '?').charAt(0).toUpperCase()}</Text>
     )}
   </View>
 )

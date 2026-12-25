@@ -17,6 +17,8 @@ describe('labelPanelText (ui-ppc#114)', () => {
 
   it('shows the default without a translation store and keeps a revised translation', () => {
     expect(labelPanelText('button', 'nothingToPrint')).toBe('Nenhuma etiqueta pendente')
+    // Empty state of the modal (Design/UX, ui-ppc#116).
+    expect(labelPanelText('message', 'allLabelsPrintedToday')).toBe('Todas as etiquetas de hoje já foram impressas.')
     global.t = { t: () => 'Imprimir na' }
     expect(labelPanelText('label', 'printOn')).toBe('Imprimir na')
   })
