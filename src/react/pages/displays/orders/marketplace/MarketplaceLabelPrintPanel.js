@@ -158,7 +158,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
           style={styles.modalDismissArea}
         />
         <View accessibilityLabel={t('title', 'shippingLabelsToday')} accessibilityViewIsModal style={[styles.printPanel, styles.printModalCard]}>
-          <View style={styles.printSummary}>
+          <View style={[styles.printSummary, styles.printModalSummary]}>
             <Text style={styles.title}>{t('title', 'shippingLabelsToday')}</Text>
             <Text style={styles.caption}>
               {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
