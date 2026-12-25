@@ -1,3 +1,5 @@
+import { isFulfillmentOrder } from './marketplace/fulfillment'
+
 const CONFERENCE_PRINT_OTHER_INFORMATION_KEY = 'conference_print'
 const ORDER_CREATED_EVENT = 'order.created'
 
@@ -106,3 +108,40 @@ export const removePendingConferenceAutoPrintJob = (jobs = [], orderId = null) =
   (Array.isArray(jobs) ? jobs : [])
     .map(normalizeConferenceAutoPrintOrderId)
     .filter(jobId => jobId && jobId !== normalizeConferenceAutoPrintOrderId(orderId))
+
+// Automatic printing by logistic type (ui-ppc#83): Mercado Livre Flex/agência (coleta/drop-off) prints,
+// Full (fulfillment) never does.
+export const FLEX_LOGISTIC_TYPES = ['self_service', 'xd_drop_off', 'cross_docking', 'drop_off']
+export const AUTO_PRINT_FILTER_FLEX = 'flex'
+export const AUTO_PRINT_FILTER_NOT_FULL = 'not-full'
+
+export const getOrderLogisticType = order => {
+  const shipment = decodeOrderOtherInformations(order)?.MercadoLivreShipment
+  return normalizeText(shipment?.logistic_type).toLowerCase()
+}
+
+export const isFlexOrAgencyOrder = order =>
+  !isFulfillmentOrder(order) && FLEX_LOGISTIC_TYPES.includes(getOrderLogisticType(order))
+
+/**
+ * `flex`: only Flex/agência orders (picking display, Mercado Livre only). `not-full`: every order
+ * except Full (conference display, which also prints orders of other channels). No filter: prints.
+ * An order that could not be read is only printed when the filter just excludes Full.
+ */
+export const shouldAutoPrintOrder = (order, filter = '') => {
+  if (filter === AUTO_PRINT_FILTER_FLEX) return Boolean(order) && isFlexOrAgencyOrder(order)
+  if (filter === AUTO_PRINT_FILTER_NOT_FULL) return !order || !isFulfillmentOrder(order)
+  return true
+}
+
+const entityNumber = value => {
+  const match = String(value?.id ?? value?.['@id'] ?? value ?? '').match(/(\d+)\/?$/)
+  return match ? Number(match[1]) : null
+}
+
+export const isOrdersMessageForCompany = (message, companyId) => {
+  if (!message) return false
+  const expected = entityNumber(companyId)
+  const actual = entityNumber(message.company)
+  return !expected || !actual || expected === actual
+}

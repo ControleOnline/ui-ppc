@@ -4,11 +4,17 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
 import ProductFocusCard from './ProductFocusCard'
 import useProductCoverUrls, { normalizeProductId } from './useProductCoverUrls'
-import { formatQuantity, pendingProducts, resolveStageScale } from './productConference'
+import { formatQuantity, pendingProducts, resolveStageScale, shipmentDetails } from './productConference'
 import { formatPackedAt } from './scanAlert'
 import { conferenceText } from './conferenceTexts'
 
 const STACK_BELOW_WIDTH = 900
+
+const DETAIL_LABELS = { order: 'detailOrder', mode: 'detailMode', receiver: 'detailReceiver', zip: 'detailZip' }
+
+// "Pedido 2000… · Envio Flex · Para Maria · CEP 07010-000" (ui-ppc#73), on alerts and on the open shipment.
+export const formatShipmentDetails = result =>
+  shipmentDetails(result).map(row => `${conferenceText('label', DETAIL_LABELS[row.key])} ${row.value}`).join(' · ')
 
 const ALERTS = {
   cancelled: { title: 'alertCancelledTitle', text: 'alertCancelledText', tone: 'error' },
@@ -49,6 +55,14 @@ const ProductConferenceStage = ({ shipments, actions = null }) => {
         <Text style={[styles.alertText, textTone]}>
           {alert.reason === 'unknown_code' && alert.code ? `${conferenceText('message', config.text)} · ${alert.code}` : conferenceText('message', config.text)}
         </Text>
+        {alert.shipment ? (
+          <Text style={[styles.alertText, textTone]}>{formatShipmentDetails(alert.shipment)}</Text>
+        ) : null}
+        {alert.shipment?.products?.length ? (
+          <Text style={[styles.alertHint, textTone]}>
+            {alert.shipment.products.map(product => `${formatQuantity(product?.quantity)}× ${product?.name || ''}`).join(' · ')}
+          </Text>
+        ) : null}
         <Text style={[styles.alertHint, textTone]}>{conferenceText('message', 'alertAutoDismiss')}</Text>
       </View>
     )
@@ -62,6 +76,9 @@ const ProductConferenceStage = ({ shipments, actions = null }) => {
               {`${conferenceText('message', 'alreadySeparatedBefore')}${packedAt ? ` (em ${packedAt})` : ''}`}
             </Text>
           </View>
+        ) : null}
+        {formatShipmentDetails(packing) ? (
+          <Text style={styles.queueText}>{formatShipmentDetails(packing)}</Text>
         ) : null}
         <ProductFocusCard
           product={focus}

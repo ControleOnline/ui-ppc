@@ -72,6 +72,7 @@ import {
 } from './tvTicketGrid'
 import { resolveOrderItemsTotal } from './orderItemsTotal'
 import {
+  AUTO_PRINT_FILTER_NOT_FULL,
   appendPendingConferenceAutoPrintJob,
   buildConferenceAutoPrintMessageFingerprint,
   isConferenceOrderPrinted,
@@ -84,7 +85,9 @@ import { MarketplaceLabelPrintButton } from './marketplace/MarketplaceLabelPrint
 import MarketplaceShipmentsPanels, { MarketplacePrintPanel } from './marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from './marketplace/ProductConferenceStage'
 import useMercadoLivreConnected from './marketplace/useMercadoLivreConnected'
-import { MarketplaceCameraScanButton } from './marketplace/MarketplaceCameraScanner'
+import CameraScanButton from '../../../components/scanner/CameraScanButton'
+import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
+import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 import { isFulfillmentOrder } from './marketplace/fulfillment'
 import { isDisplayLabelPrintEnabled } from './marketplace/labelPrintSetting'
 
@@ -979,6 +982,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           display={display}
           displayId={selectedDisplayId || display?.id || displayId}
           orderIds={pendingConferenceAutoPrintOrderIds}
+          orderFilter={AUTO_PRINT_FILTER_NOT_FULL}
           onJobSettled={orderId => {
             setPendingConferenceAutoPrintOrderIds(currentJobs =>
               removePendingConferenceAutoPrintJob(currentJobs, orderId),
@@ -987,6 +991,12 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
         />
       ) : null}
 
+      <EmbeddedCameraScanner
+        deviceConfig={currentDeviceConfig}
+        enabled={!tvMode && marketplaceShipments.canScan}
+        onScan={marketplaceShipments.scanCode}
+      />
+
       {productConferenceMode ? (
         <>
           <MarketplacePrintPanel shipments={marketplaceShipments} />
@@ -994,8 +1004,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
             shipments={marketplaceShipments}
             actions={(
               <>
-                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-                <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+                <View style={styles.headerIconActions}>
+                  <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                  <CameraScanButton enabled={marketplaceShipments.canScan} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={marketplaceShipments.scanCode} />
+                </View>
               </>
             )}
           />
@@ -1033,8 +1045,10 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
                 />
               </View>
 
-              <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
-              <MarketplaceCameraScanButton shipments={marketplaceShipments} />
+              <View style={styles.headerIconActions}>
+                <MarketplaceLabelPrintButton shipments={marketplaceShipments} />
+                <CameraScanButton enabled={marketplaceShipments.canScan} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={marketplaceShipments.scanCode} />
+              </View>
             </View>
           </View>
 

@@ -24,6 +24,27 @@ const createMarketplaceStyles = ppcColors =>
       marginHorizontal: 12,
       marginTop: 10,
     },
+    // Print options in a modal (app-community#2057) instead of a panel pushed into the screen.
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: ppcColors.overlay || tint(ppcColors.appBg, 0.85),
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 16,
+    },
+    modalDismissArea: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
+    printModalCard: {
+      width: '100%',
+      maxWidth: 560,
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    },
     printPanel: {
       borderRadius: 12,
       borderWidth: 2,
@@ -40,6 +61,12 @@ const createMarketplaceStyles = ppcColors =>
       flexBasis: 260,
       gap: 4,
     },
+    // Inside the column-direction modal card, flexBasis would become a 260 px height and leave
+    // a blank gap above the empty-state notice (ui-ppc#116 QA retest), so the summary keeps its content size.
+    printModalSummary: {
+      flexGrow: 0,
+      flexBasis: 'auto',
+    },
     title: {
       fontSize: 16,
       fontWeight: '700',
@@ -52,8 +79,10 @@ const createMarketplaceStyles = ppcColors =>
     optionGroup: {
       gap: 4,
     },
+    // Options wrap on a 360 px phone and a long printer name is cut inside its button (ui-ppc#114).
     optionRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 6,
     },
     option: {
@@ -64,6 +93,7 @@ const createMarketplaceStyles = ppcColors =>
       borderColor: ppcColors.borderSoft,
       backgroundColor: ppcColors.cardBg,
       justifyContent: 'center',
+      maxWidth: '100%',
     },
     optionActive: {
       borderColor: ppcColors.accent,
@@ -72,6 +102,7 @@ const createMarketplaceStyles = ppcColors =>
     optionText: {
       color: ppcColors.textPrimary,
       fontSize: 14,
+      flexShrink: 1,
     },
     optionTextActive: {
       color: ppcColors.onAccent,
@@ -79,6 +110,7 @@ const createMarketplaceStyles = ppcColors =>
     },
     actionsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 6,
     },
     secondaryButton: {
@@ -104,6 +136,27 @@ const createMarketplaceStyles = ppcColors =>
     },
     primaryButtonDisabled: {
       backgroundColor: ppcColors.border,
+    },
+    // Readable disabled label (contrast >= 4.5:1 on the border grey): primary text, not onAccent.
+    primaryButtonTextDisabled: {
+      color: ppcColors.textPrimary,
+    },
+    emptyNotice: {
+      borderRadius: 10,
+      padding: 14,
+      gap: 4,
+      backgroundColor: ppcColors.cardBg,
+      borderWidth: 1,
+      borderColor: ppcColors.border,
+    },
+    emptyNoticeTitle: {
+      color: ppcColors.textPrimary,
+      fontSize: 16,
+      fontWeight: '700',
+    },
+    emptyNoticeText: {
+      color: ppcColors.textSecondary,
+      fontSize: 14,
     },
     primaryButtonText: {
       color: ppcColors.onAccent,
@@ -139,12 +192,6 @@ const createMarketplaceStyles = ppcColors =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
-    cameraContainer: { flex: 1, backgroundColor: ppcColors.appBg, padding: 16, gap: 12 },
-    cameraTitle: { color: ppcColors.textPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center' },
-    cameraFrame: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: ppcColors.cardBg, justifyContent: 'center' },
-    cameraMessage: { color: ppcColors.textPrimary, fontSize: 15, textAlign: 'center', padding: 16 },
-    cameraCloseButton: { minHeight: 48, borderRadius: 10, backgroundColor: ppcColors.accent, alignItems: 'center', justifyContent: 'center' },
-    cameraCloseText: { color: ppcColors.onAccent, fontSize: 16, fontWeight: '700' },
     linkText: {
       color: ppcColors.accent,
       fontSize: 13,
