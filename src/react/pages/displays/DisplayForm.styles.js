@@ -47,6 +47,17 @@ const createStyles = (ppcColors) =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
+    // "Apresentação operacional" groups the next fields, so it must not look like a field label (ui-ppc#70).
+    sectionTitle: {
+      marginTop: 4,
+      marginBottom: 12,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: ppcColors.border,
+      color: ppcColors.textPrimary,
+      fontSize: 16,
+      fontWeight: '800',
+    },
     input: {
       backgroundColor: ppcColors.cardBgSoft,
       color: ppcColors.textPrimary,
@@ -56,13 +67,19 @@ const createStyles = (ppcColors) =>
       borderRadius: 12,
       marginBottom: 14,
     },
+    // Options wrap inside the card on a 390 px phone (ui-ppc#70): no horizontal overflow.
     typesWrapper: {
       flexDirection: 'row',
-      gap: 10,
+      flexWrap: 'wrap',
+      gap: 8,
       marginBottom: 18,
     },
     typeButton: {
       minWidth: 120,
+      maxWidth: '100%',
+      flexShrink: 1,
+      minHeight: 44,
+      justifyContent: 'center',
       paddingVertical: 9,
       paddingHorizontal: 16,
       backgroundColor: ppcColors.cardBgSoft,
@@ -81,6 +98,7 @@ const createStyles = (ppcColors) =>
       textTransform: 'uppercase',
       letterSpacing: 0.4,
       fontSize: 12,
+      textAlign: 'center',
     },
     typeTextSelected: {
       color: ppcColors.onAccent,
@@ -88,6 +106,7 @@ const createStyles = (ppcColors) =>
       textTransform: 'uppercase',
       letterSpacing: 0.4,
       fontSize: 12,
+      textAlign: 'center',
     },
     saveButton: {
       backgroundColor: ppcColors.accent,
@@ -122,7 +141,7 @@ const createStyles = (ppcColors) =>
     },
     errorText: {
       marginTop: 10,
-      color: ppcColors.danger,
+      color: ppcColors.dangerText,
       fontSize: 13,
       fontWeight: '700',
     },

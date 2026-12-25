@@ -17,6 +17,8 @@ import useDisplayRouting from './routing/useDisplayRouting';
 import DisplayRoutingSection from './routing/DisplayRoutingSection';
 import { routingText } from './routing/routingTexts';
 import createStyles from './DisplayForm.styles';
+import { displayFormText } from './displayFormTexts';
+
 import {
   QUEUE_IDENTIFICATION_OPTIONS,
   STATUS_INDICATOR_OPTIONS,
@@ -153,7 +155,7 @@ export default function DisplayForm() {
       const createdQueue = await queuesStore.actions.save(queuePayload);
       const queueId = getId(createdQueue);
       if (!queueId) {
-        throw new Error('Nao foi possivel criar a fila padrao do display');
+        throw new Error(displayFormText('createQueueError'));
       }
 
       await displayQueuesStore.actions.save({
@@ -176,7 +178,7 @@ export default function DisplayForm() {
       return;
     }
     if (!currentCompany?.id) {
-      setFormError('Empresa nao encontrada.');
+      setFormError(displayFormText('companyNotFound'));
       return;
     }
 
@@ -229,7 +231,7 @@ export default function DisplayForm() {
 
       navigation.goBack();
     } catch (err) {
-      const message = err?.message || 'Nao foi possivel salvar o display.';
+      const message = err?.message || displayFormText('saveError');
       setFormError(message);
       showErrorToast(message);
     } finally {
@@ -259,7 +261,7 @@ export default function DisplayForm() {
       <View style={styles.formCard}>
         <View style={styles.header}>
           <Text style={styles.title}>{display ? 'Editar Display' : 'Novo Display'}</Text>
-          <Text style={styles.subtitle}>Configure nome e tipo do painel de producao</Text>
+          <Text style={styles.subtitle}>{displayFormText('subtitle')}</Text>
         </View>
 
         <Text style={styles.label}>Display</Text>
@@ -291,7 +293,7 @@ export default function DisplayForm() {
 
         {!isProductionDisplayType(type) && (
           <View>
-            <Text style={styles.label}>Apresentação operacional</Text>
+            <Text style={styles.sectionTitle}>{displayFormText('presentationSection')}</Text>
             <Text style={styles.label}>Identificação da fila</Text>
             <View style={styles.typesWrapper}>
               {QUEUE_IDENTIFICATION_OPTIONS.map(option => (
@@ -414,9 +416,7 @@ export default function DisplayForm() {
 
         {type === DISPLAY_TYPE_PRODUCTION && (
           <View style={styles.hintBox}>
-            <Text style={styles.hintText}>
-              Dica: displays de produtos dependem de fila/status vinculados para liberar o botao de adicionar produtos.
-            </Text>
+            <Text style={styles.hintText}>{displayFormText('productionHint')}</Text>
           </View>
         )}
       </View>
