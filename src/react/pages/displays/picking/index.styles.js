@@ -191,7 +191,7 @@ const createStyles = ppcColors => {
     rowCountNumberSmall: { fontSize: 22, fontWeight: '800', color: text },
     packageDetails: { fontSize: 16, fontWeight: '600', color: text },
     // Search modal of the magnifier (ui-ppc#71): fits a 360 px phone.
-    modalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(0,0,0,0.45)' },
+    modalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: ppcColors.overlay || tint(ppcColors.appBg, 0.85) },
     modalDismissArea: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
     searchCard: {
       width: '100%', maxWidth: 620, maxHeight: '90%', padding: 20, borderRadius: 16, gap: 12,
