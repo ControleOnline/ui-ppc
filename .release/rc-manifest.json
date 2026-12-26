@@ -1,25 +1,17 @@
 {
-  "version": "1.0.108",
+  "version": "1.0.109",
   "rc": 1,
-  "branch": "rc/1.0.108-rc.1",
+  "branch": "rc/1.0.109-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
-  "baseTag": "v1.0.79",
-  "baseStaging": "310ad7d601ff696571de11e54cb6379f468eae6e",
+  "baseStaging": "5714472712f90548b59ed9da6bb6320d9d216e3b",
+  "sourceSnapshot": "5714472712f90548b59ed9da6bb6320d9d216e3b",
   "tasks": [
-    114
+    116,
+    74,
+    70
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
-  "frozen": true,
-  "repositories": {
-    "ControleOnline/ui-ppc": "0abcdaad0924e3a5f2445d1518233bd9e4c08e01"
-  },
-  "sources": {
-    "task-114": "1b6791a+9a52197"
-  },
-  "validation": {
-    "rc1": "Base = staging (rc/1.0.107-rc.1, holds #116 labels-modal bundle) + cherry-pick -x 1b6791a + 9a52197 (ui-ppc#114, PRs #124/#126). Only package.json version conflicted (kept staging, then set 1.0.108; npm latest 1.0.107). The 6 changed src/test files are byte-identical to the QA/Security/Design-UX accepted dev tip 16d3c5c (1.0.103); whole src tree equals dev."
-  },
-  "preservedTasks": [
+  "coveredIssues": [
+    19,
     70,
     72,
     74,
@@ -34,7 +26,14 @@
     100,
     103,
     109,
-    116,
-    2164
-  ]
+    114,
+    116
+  ],
+  "taskRepository": "ControleOnline/ui-ppc",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/ui-ppc": "5714472712f90548b59ed9da6bb6320d9d216e3b"
+  },
+  "policy": "agents-brain-community#649 / CON-1546: publicacao imediata (regra temporaria 22/12), homologacao dispensada (24/12), RC unico congelado com todo o staging (23/12)",
+  "force_deploy": true
 }
