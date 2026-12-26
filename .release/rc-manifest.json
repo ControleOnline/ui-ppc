@@ -1,23 +1,23 @@
 {
-  "version": "1.0.104",
+  "version": "1.0.105",
   "rc": 1,
-  "branch": "rc/1.0.104-rc.1",
+  "branch": "rc/1.0.105-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "974ce40e53ccc631e9d71b8bcf10d4036ab68174",
+  "baseStaging": "843dc7a7f2c1197c6333a09c4b48309f67047a19",
   "tasks": [
-    116
+    70
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "ba89e58bf1dda307b4e0fce6939ea99e9a35c649"
+    "ControleOnline/ui-ppc": "3b7752c45f4d485f3c402c4eb41333301261e48e"
   },
   "sources": {
-    "task-116": "7bec4437d77e1c04bd14d24cb939e0982924f973"
+    "task-70": "31373cb4"
   },
   "validation": {
-    "rc1": "Base = staging (rc/1.0.93-rc.1) + cherry-pick -x 2bf3bcd, f91ec53, 00c5e34, 7bec443 (ui-ppc#116, PRs #117-#120). Tree == origin/task-116 apart from manifest/version. Version 1.0.104 (npm latest 1.0.103 from dev). ui-ppc#70/#72 (dev PRs #121/#122) ship in their own RC; #74/#114 pending Design/UX."
+    "rc1": "Base = staging (rc/1.0.104-rc.1) + cherry-pick -x 31373cb4 (ui-ppc#70, PR #121). Conflicts in DisplayForm.js/.styles.js (partial #70 text change bundled in #116) resolved to the #70 side; the 5 task files are byte-identical to origin/dev (QA/Design-UX accepted on 1.0.98). Version 1.0.105 (npm latest 1.0.104)."
   },
   "preservedTasks": [
     77,
@@ -31,6 +31,7 @@
     100,
     103,
     109,
+    116,
     2164
   ]
 }
