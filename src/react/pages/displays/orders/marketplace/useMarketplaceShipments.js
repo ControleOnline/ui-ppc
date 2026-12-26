@@ -32,7 +32,7 @@ import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
 import { findProductByCode, pendingProducts } from './productConference'
 import { normalizeOrderIds } from './labelOrderIds'
-import { isDisplayPrinterChangeAllowed } from './labelPrintSetting'
+import { isCompanyPrinterChangeAllowed } from './labelPrintSetting'
 import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } from './shipmentCounter'
 
 // The label count is read again every minute (ui-ppc#72): it used to load once, so the badge kept
@@ -81,11 +81,16 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const printerStore = useStore('printer')
   const deviceStore = useStore('device')
   const deviceConfigStore = useStore('device_config')
+  const configsStore = useStore('configs')
+  const peopleStore = useStore('people')
   const printActions = printStore.actions
   const { items: companyPrinters = [] } = printerStore.getters
   const { items: companyDeviceConfigs = [] } = deviceConfigStore.getters
   const { item: currentDevice } = deviceStore.getters
   const { item: currentDeviceConfig } = deviceConfigStore.getters
+  // Company configs as loaded by the app shell; the current company's own `configs` is the fallback.
+  const { items: storedCompanyConfigs } = configsStore?.getters || {}
+  const { currentCompany } = peopleStore?.getters || {}
   const [printPanelOpen, setPrintPanelOpen] = useState(false)
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
   const [packing, setPacking] = useState(null)
@@ -291,7 +296,11 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   // one tap prints without opening the panel (ui-ppc#84). Applied once, the panel can change it.
   const defaultPrinterAppliedRef = useRef(false)
   const configuredPrinterValue = resolveConfiguredPrinterValue(currentDeviceConfig)
-  const printerChangeAllowed = isDisplayPrinterChangeAllowed(currentDeviceConfig)
+  // Changing the printer is a company rule set in the Manager (ui-ppc#114), off by default.
+  const companyConfigs = storedCompanyConfigs && Object.keys(storedCompanyConfigs).length > 0
+    ? storedCompanyConfigs
+    : currentCompany?.configs
+  const printerChangeAllowed = isCompanyPrinterChangeAllowed(companyConfigs)
   const devicePrinter = configuredPrinterValue
     ? printerOptions.find(option => getPrinterOptionValue(option) === configuredPrinterValue)
     : null

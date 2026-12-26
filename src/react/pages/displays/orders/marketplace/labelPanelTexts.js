@@ -21,7 +21,7 @@ export const LABEL_PANEL_DEFAULTS = {
     updating: 'Atualizando…',
   },
   message: {
-    labelsLayoutHint: 'A4 com 4 etiquetas por folha ou térmica contínua, na ordem de postagem.',
+    // The old top hint about A4/thermal layouts is gone (ui-ppc#114): the "Formato" group already says it.
     thermal80Hint: 'A etiqueta vai como imagem ESC/POS de 80 mm (576 pontos), sem margem em branco.',
     unableGenerateLabels: 'Não foi possível gerar as etiquetas. Tente de novo.',
     labelsSentToPrinter: 'etiquetas enviadas para a impressora.',
