@@ -43,6 +43,9 @@ const createMarketplaceStyles = ppcColors =>
       width: '100%',
       maxWidth: 560,
       flexDirection: 'column',
+      // printPanel wraps; a wrapping column sizes each line to its widest child (alignContent flex-start),
+      // so the stacked phone options stopped at the summary width instead of the card (ui-ppc#114 QA).
+      flexWrap: 'nowrap',
       alignItems: 'stretch',
     },
     printPanel: {
@@ -93,6 +96,19 @@ const createMarketplaceStyles = ppcColors =>
       borderColor: ppcColors.borderSoft,
       backgroundColor: ppcColors.cardBg,
       justifyContent: 'center',
+      maxWidth: '100%',
+    },
+    // Phone: one option per row, full width (ui-ppc#114); the text is still cut inside the button.
+    optionStacked: {
+      width: '100%',
+    },
+    // "Impressora deste aparelho: <nome>" is information only, never a button (ui-ppc#114).
+    devicePrinterCard: {
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: ppcColors.borderSoft,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
       maxWidth: '100%',
     },
     optionActive: {

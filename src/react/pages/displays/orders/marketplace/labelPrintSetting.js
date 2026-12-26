@@ -36,9 +36,17 @@ export const DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY = 'display-picking-scan-p
 export const isDisplayPickingScanPicksAll = deviceConfig =>
   isTruthyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY])
 
-// Device option "Pode trocar de impressora?" (display-allow-printer-change, ui-common#289 / ui-ppc#114).
-// Off (default): the label print goes straight to the device printer, the operator never picks one.
+// Legacy device option "Pode trocar de impressora?" (display-allow-printer-change, ui-common#289). Kept
+// readable for compatibility, but the label modal no longer uses it: the rule is the company's (ui-ppc#114).
 export const DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY = 'display-allow-printer-change'
 
 export const isDisplayPrinterChangeAllowed = deviceConfig =>
   isTruthyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY])
+
+// Company option "Operador pode trocar de impressora" (ui-ppc#114, Kim 24/12), set by an admin or manager in
+// the Manager print settings. Off (default): the labels go straight to the printer of the device and the
+// modal never asks where to print. Only a stored truthy value turns the printer choice on.
+export const COMPANY_LABEL_PRINTER_CHANGE_CONFIG_KEY = 'label-print-allow-printer-change'
+
+export const isCompanyPrinterChangeAllowed = companyConfigs =>
+  isTruthyConfig(parseConfigs(companyConfigs)?.[COMPANY_LABEL_PRINTER_CHANGE_CONFIG_KEY])
