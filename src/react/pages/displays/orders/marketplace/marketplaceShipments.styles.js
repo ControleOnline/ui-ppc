@@ -43,6 +43,9 @@ const createMarketplaceStyles = ppcColors =>
       width: '100%',
       maxWidth: 560,
       flexDirection: 'column',
+      // printPanel wraps; a wrapping column sizes each line to its widest child (alignContent flex-start),
+      // so the stacked phone options stopped at the summary width instead of the card (ui-ppc#114 QA).
+      flexWrap: 'nowrap',
       alignItems: 'stretch',
     },
     printPanel: {
