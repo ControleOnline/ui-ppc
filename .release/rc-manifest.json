@@ -1,26 +1,27 @@
 {
-  "version": "1.0.106",
+  "version": "1.0.107",
   "rc": 1,
-  "branch": "rc/1.0.106-rc.1",
+  "branch": "rc/1.0.107-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "4bbfe6916ece7186c1b6793da782d8242e2e51cb",
+  "baseStaging": "575fefacb6bf2445089b525494094edaab06bcc3",
   "tasks": [
-    72
+    74
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "d62688d2a403b9d1ef5018f2557fa7f1f9e3df61"
+    "ControleOnline/ui-ppc": "9edef376106047d3c63d7943716db41ee044cc03"
   },
   "sources": {
-    "task-72": "670627df"
+    "task-74": "c7fd68c6+af11b4c"
   },
   "validation": {
-    "rc1": "Base = staging (rc/1.0.105-rc.1) + cherry-pick -x 670627df (ui-ppc#72, PR #122). Only package.json conflicted (version). src/ tree is byte-identical to the QA/Security/Design-UX accepted dev merge 2563ef4 (1.0.99). Version 1.0.106 (npm latest 1.0.105)."
+    "rc1": "Base = staging (rc/1.0.106-rc.1, already holds #116 camera bundle) + cherry-pick -x c7fd68c6 + af11b4c (ui-ppc#74, PRs #123/#125). Scanner add/add conflicts resolved to the task blobs; the 5 changed src files are byte-identical to the QA/Security/Design-UX accepted dev merge bf2e82c3 (1.0.102). package.json: only version 1.0.107 (npm latest 1.0.106)."
   },
   "preservedTasks": [
     70,
+    72,
     77,
     80,
     83,

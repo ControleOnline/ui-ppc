@@ -31,6 +31,16 @@ export const browserHasBarcodeDetector = (scope = globalThis) =>
   typeof scope?.BarcodeDetector === 'function'
 
 /**
+ * What the web camera frame shows (ui-ppc#74): 'error' first, then 'preparing' until the stream plays and
+ * the decoder (BarcodeDetector or ZXing) is loaded, then 'reading'. The iPhone must never show an open
+ * video that cannot read yet without any indication.
+ */
+export const webCameraFrameState = ({ error, ready } = {}) => {
+  if (error) return 'error'
+  return ready ? 'reading' : 'preparing'
+}
+
+/**
  * Whether the device lists a video input. Browsers that hide the list before the permission is given
  * return entries without a label but still with kind 'videoinput'; with no list at all we assume yes.
  */

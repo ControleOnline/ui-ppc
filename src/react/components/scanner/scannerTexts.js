@@ -6,6 +6,7 @@ const DEFAULTS = {
     printLabels: 'Imprimir etiquetas',
   },
   message: {
+    preparingCamera: 'Preparando a câmera...',
     pointCamera: 'Aponte para o QR code ou o código de barras do produto ou da etiqueta',
     cameraPermissionNeeded: 'Permita o uso da câmera para ler os códigos',
     cameraUnavailable: 'Não foi possível abrir a câmera neste aparelho',
