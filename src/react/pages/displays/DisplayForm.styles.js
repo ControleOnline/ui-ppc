@@ -47,6 +47,17 @@ const createStyles = (ppcColors) =>
       color: ppcColors.textPrimary,
       fontSize: 14,
     },
+    // "Apresentação operacional" groups the next fields, so it must not look like a field label (ui-ppc#70).
+    sectionTitle: {
+      marginTop: 4,
+      marginBottom: 12,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: ppcColors.border,
+      color: ppcColors.textPrimary,
+      fontSize: 16,
+      fontWeight: '800',
+    },
     input: {
       backgroundColor: ppcColors.cardBgSoft,
       color: ppcColors.textPrimary,
@@ -60,13 +71,15 @@ const createStyles = (ppcColors) =>
     typesWrapper: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 10,
+      gap: 8,
       marginBottom: 18,
     },
     typeButton: {
       minWidth: 120,
       maxWidth: '100%',
       flexShrink: 1,
+      minHeight: 44,
+      justifyContent: 'center',
       paddingVertical: 9,
       paddingHorizontal: 16,
       backgroundColor: ppcColors.cardBgSoft,
@@ -128,7 +141,7 @@ const createStyles = (ppcColors) =>
     },
     errorText: {
       marginTop: 10,
-      color: ppcColors.danger,
+      color: ppcColors.dangerText,
       fontSize: 13,
       fontWeight: '700',
     },
