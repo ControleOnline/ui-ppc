@@ -1,25 +1,26 @@
 {
-  "version": "1.0.105",
+  "version": "1.0.106",
   "rc": 1,
-  "branch": "rc/1.0.105-rc.1",
+  "branch": "rc/1.0.106-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "843dc7a7f2c1197c6333a09c4b48309f67047a19",
+  "baseStaging": "4bbfe6916ece7186c1b6793da782d8242e2e51cb",
   "tasks": [
-    70
+    72
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "3b7752c45f4d485f3c402c4eb41333301261e48e"
+    "ControleOnline/ui-ppc": "d62688d2a403b9d1ef5018f2557fa7f1f9e3df61"
   },
   "sources": {
-    "task-70": "31373cb4"
+    "task-72": "670627df"
   },
   "validation": {
-    "rc1": "Base = staging (rc/1.0.104-rc.1) + cherry-pick -x 31373cb4 (ui-ppc#70, PR #121). Conflicts in DisplayForm.js/.styles.js (partial #70 text change bundled in #116) resolved to the #70 side; the 5 task files are byte-identical to origin/dev (QA/Design-UX accepted on 1.0.98). Version 1.0.105 (npm latest 1.0.104)."
+    "rc1": "Base = staging (rc/1.0.105-rc.1) + cherry-pick -x 670627df (ui-ppc#72, PR #122). Only package.json conflicted (version). src/ tree is byte-identical to the QA/Security/Design-UX accepted dev merge 2563ef4 (1.0.99). Version 1.0.106 (npm latest 1.0.105)."
   },
   "preservedTasks": [
+    70,
     77,
     80,
     83,
