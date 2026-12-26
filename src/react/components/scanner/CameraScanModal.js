@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useDisplayTheme } from '../../theme/displayTheme'
-import { browserHasBarcodeDetector } from './cameraSupport'
+import { browserHasBarcodeDetector, browserHasCameraApi } from './cameraSupport'
 import { scannerText } from './scannerTexts'
 import WebBarcodeCamera from './WebBarcodeCamera'
 import { otherCameraFacing } from './embeddedCameraScan'
@@ -22,9 +22,11 @@ export const NATIVE_BARCODE_TYPES = ['qr', 'code128', 'code39', 'ean13', 'ean8',
 export const hasExpoCamera = () => Boolean(expoCamera?.CameraView && expoCamera?.useCameraPermissions)
 
 /** 'native' | 'web-detector' | 'web-qr' | null: how this device reads codes with the camera. */
+// Web: any browser with getUserMedia uses WebBarcodeCamera, which falls back to ZXing when there is no
+// BarcodeDetector (iPhone, ui-ppc#74); expo-camera's QR-only web reader stays only as a last resort.
 export const resolveCameraMode = () => {
   if (Platform.OS !== 'web') return hasExpoCamera() ? 'native' : null
-  if (browserHasBarcodeDetector()) return 'web-detector'
+  if (browserHasBarcodeDetector() || browserHasCameraApi()) return 'web-detector'
   return hasExpoCamera() ? 'web-qr' : null
 }
 

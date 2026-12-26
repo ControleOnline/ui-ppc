@@ -61,6 +61,12 @@ const createMarketplaceStyles = ppcColors =>
       flexBasis: 260,
       gap: 4,
     },
+    // Inside the column-direction modal card, flexBasis would become a 260 px height and leave
+    // a blank gap above the empty-state notice (ui-ppc#116 QA retest), so the summary keeps its content size.
+    printModalSummary: {
+      flexGrow: 0,
+      flexBasis: 'auto',
+    },
     title: {
       fontSize: 16,
       fontWeight: '700',
@@ -73,8 +79,10 @@ const createMarketplaceStyles = ppcColors =>
     optionGroup: {
       gap: 4,
     },
+    // Options wrap on a 360 px phone and a long printer name is cut inside its button (ui-ppc#114).
     optionRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 6,
     },
     option: {
@@ -85,6 +93,7 @@ const createMarketplaceStyles = ppcColors =>
       borderColor: ppcColors.borderSoft,
       backgroundColor: ppcColors.cardBg,
       justifyContent: 'center',
+      maxWidth: '100%',
     },
     optionActive: {
       borderColor: ppcColors.accent,
@@ -93,6 +102,7 @@ const createMarketplaceStyles = ppcColors =>
     optionText: {
       color: ppcColors.textPrimary,
       fontSize: 14,
+      flexShrink: 1,
     },
     optionTextActive: {
       color: ppcColors.onAccent,
@@ -100,6 +110,7 @@ const createMarketplaceStyles = ppcColors =>
     },
     actionsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 6,
     },
     secondaryButton: {
@@ -125,6 +136,27 @@ const createMarketplaceStyles = ppcColors =>
     },
     primaryButtonDisabled: {
       backgroundColor: ppcColors.border,
+    },
+    // Readable disabled label (contrast >= 4.5:1 on the border grey): primary text, not onAccent.
+    primaryButtonTextDisabled: {
+      color: ppcColors.textPrimary,
+    },
+    emptyNotice: {
+      borderRadius: 10,
+      padding: 14,
+      gap: 4,
+      backgroundColor: ppcColors.cardBg,
+      borderWidth: 1,
+      borderColor: ppcColors.border,
+    },
+    emptyNoticeTitle: {
+      color: ppcColors.textPrimary,
+      fontSize: 16,
+      fontWeight: '700',
+    },
+    emptyNoticeText: {
+      color: ppcColors.textSecondary,
+      fontSize: 14,
     },
     primaryButtonText: {
       color: ppcColors.onAccent,

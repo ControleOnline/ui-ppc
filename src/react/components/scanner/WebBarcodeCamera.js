@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 
-import { pickSupportedFormats } from './cameraSupport'
+import { browserHasBarcodeDetector, pickSupportedFormats } from './cameraSupport'
+import { decodeFrameSize, loadZxingDecoder } from './jsBarcodeDecoder'
 
 const DETECT_INTERVAL_MS = 200
 
@@ -8,9 +9,37 @@ const stopStream = stream => {
   stream?.getTracks?.().forEach(track => track.stop())
 }
 
+// One frame → code, with the browser's BarcodeDetector or, where it does not exist (Safari/iPhone), ZXing
+// on a canvas copy of the frame (ui-ppc#74).
+const createFrameReader = async () => {
+  if (browserHasBarcodeDetector()) {
+    let supported = null
+    try {
+      supported = await globalThis.BarcodeDetector.getSupportedFormats?.()
+    } catch {
+      supported = null
+    }
+    const detector = new globalThis.BarcodeDetector({ formats: pickSupportedFormats(supported) })
+    return async video => String((await detector.detect(video))?.[0]?.rawValue || '').trim()
+  }
+  const decode = await loadZxingDecoder()
+  if (!decode) return null
+  const canvas = globalThis.document?.createElement?.('canvas')
+  const context = canvas?.getContext?.('2d', { willReadFrequently: true })
+  if (!context) return null
+  return async video => {
+    const size = decodeFrameSize(video.videoWidth, video.videoHeight)
+    if (!size) return ''
+    canvas.width = size.width
+    canvas.height = size.height
+    context.drawImage(video, 0, 0, size.width, size.height)
+    return decode(canvas) || ''
+  }
+}
+
 /**
- * Web camera with the browser's BarcodeDetector (app-community#2057): reads QR, Code 128 (Mercado
- * Livre agency label) and EAN of the product. Only rendered where `window.BarcodeDetector` exists.
+ * Web camera (app-community#2057): reads QR, Code 128 (Mercado Livre agency label) and EAN of the product
+ * with BarcodeDetector, or ZXing in JavaScript where the browser has none (iPhone, ui-ppc#74).
  * `onCode` gets the first code read; `onError` gets the getUserMedia error.
  */
 const WebBarcodeCamera = ({ active, onCode, onError, facing = 'back' }) => {
@@ -33,7 +62,8 @@ const WebBarcodeCamera = ({ active, onCode, onError, facing = 'back' }) => {
       try {
         stream = await globalThis.navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: { ideal: facing === 'front' ? 'user' : 'environment' } },
+          // 1280×720 is enough for an EAN and keeps the iPhone from sending a 4K stream.
+          video: { facingMode: { ideal: facing === 'front' ? 'user' : 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
         })
         if (stopped) {
           stopStream(stream)
@@ -41,23 +71,21 @@ const WebBarcodeCamera = ({ active, onCode, onError, facing = 'back' }) => {
         }
         const video = videoRef.current
         if (!video) return
+        // iOS only plays an inline camera stream when the element is muted and playsinline before play().
+        video.setAttribute?.('playsinline', 'true')
+        video.setAttribute?.('muted', 'true')
+        video.muted = true
         video.srcObject = stream
         await video.play?.()?.catch?.(() => {})
 
-        let supported = null
-        try {
-          supported = await globalThis.BarcodeDetector.getSupportedFormats?.()
-        } catch {
-          supported = null
-        }
-        const detector = new globalThis.BarcodeDetector({ formats: pickSupportedFormats(supported) })
+        const readFrame = await createFrameReader()
+        if (!readFrame) throw new Error('barcode_reader_unavailable')
 
         const tick = async () => {
           if (stopped) return
           try {
             if (video.readyState >= 2) {
-              const found = await detector.detect(video)
-              const value = String(found?.[0]?.rawValue || '').trim()
+              const value = await readFrame(video)
               if (value && !stopped) {
                 onCodeRef.current?.(value)
                 return

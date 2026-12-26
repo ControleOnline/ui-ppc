@@ -56,13 +56,17 @@ const createStyles = (ppcColors) =>
       borderRadius: 12,
       marginBottom: 14,
     },
+    // Options wrap inside the card on a 390 px phone (ui-ppc#70): no horizontal overflow.
     typesWrapper: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 10,
       marginBottom: 18,
     },
     typeButton: {
       minWidth: 120,
+      maxWidth: '100%',
+      flexShrink: 1,
       paddingVertical: 9,
       paddingHorizontal: 16,
       backgroundColor: ppcColors.cardBgSoft,
@@ -81,6 +85,7 @@ const createStyles = (ppcColors) =>
       textTransform: 'uppercase',
       letterSpacing: 0.4,
       fontSize: 12,
+      textAlign: 'center',
     },
     typeTextSelected: {
       color: ppcColors.onAccent,
@@ -88,6 +93,7 @@ const createStyles = (ppcColors) =>
       textTransform: 'uppercase',
       letterSpacing: 0.4,
       fontSize: 12,
+      textAlign: 'center',
     },
     saveButton: {
       backgroundColor: ppcColors.accent,

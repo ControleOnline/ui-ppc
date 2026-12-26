@@ -32,6 +32,11 @@ import { normalizeScanCode } from '../orderConference'
 import { toScanAlert } from './scanAlert'
 import { findProductByCode, pendingProducts } from './productConference'
 import { normalizeOrderIds } from './labelOrderIds'
+import { isDisplayPrinterChangeAllowed } from './labelPrintSetting'
+
+// The label count is read again every minute (ui-ppc#72): it used to load once, so the badge kept
+// counting shipments that had already left until one of them was scanned.
+export const SUMMARY_REFRESH_MS = 60000
 
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
 
@@ -118,8 +123,10 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
 
   // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
   useEffect(() => {
-    if (!active) return
+    if (!active) return undefined
     void reloadSummary(false).then(() => reloadSummary(true))
+    const interval = setInterval(() => { void reloadSummary(false) }, SUMMARY_REFRESH_MS)
+    return () => clearInterval(interval)
   }, [active, reloadSummary])
 
   const updatePacking = useCallback(next => {
@@ -271,6 +278,10 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   // one tap prints without opening the panel (ui-ppc#84). Applied once, the panel can change it.
   const defaultPrinterAppliedRef = useRef(false)
   const configuredPrinterValue = resolveConfiguredPrinterValue(currentDeviceConfig)
+  const printerChangeAllowed = isDisplayPrinterChangeAllowed(currentDeviceConfig)
+  const devicePrinter = configuredPrinterValue
+    ? printerOptions.find(option => getPrinterOptionValue(option) === configuredPrinterValue)
+    : null
   // Web prints through the browser; the app has no pdf.js, so with a fixed printer the API rasterizes
   // the labels and queues them for it (ui-ppc#91).
   const printCapability = resolveLabelPrintCapability({
@@ -352,14 +363,20 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   return {
     // Also shown when nothing prints yet but sales wait for their label, so the reason is visible.
     // Print enabled for this display and a printer path exists: the top button stays even with nothing to print (ui-ppc#109).
-    printEnabled: active && labelPrintEnabled && printCapability.canPrint,
-    canPrint: active && labelPrintEnabled && printCapability.canPrint && (summary.total > 0 || Object.values(summary.waiting).some(Number)),
+    // Without a printer path the button and the modal still open, with the "sem impressora" warning (ui-ppc#114).
+    printEnabled: active && labelPrintEnabled,
+    canPrint: active && labelPrintEnabled && (!printCapability.canPrint || summary.total > 0 || Object.values(summary.waiting).some(Number) || printPanelOpen),
+    noPrinter: active && labelPrintEnabled && !printCapability.canPrint,
+    printerChangeAllowed,
+    devicePrinterLabel: devicePrinter ? getPrinterLabel(devicePrinter) : '',
     summary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
     openPrintPanel: () => {
       setPrintState({ loading: false, printed: 0, failed: 0, error: false })
       setPrintPanelOpen(true)
+      // The modal shows the same count the print uses, synced with Mercado Livre (ui-ppc#72).
+      void reloadSummary(true)
     },
     closePrintPanel: () => setPrintPanelOpen(false),
     printOptions,

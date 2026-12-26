@@ -17,6 +17,20 @@ import useDisplayRouting from './routing/useDisplayRouting';
 import DisplayRoutingSection from './routing/DisplayRoutingSection';
 import { routingText } from './routing/routingTexts';
 import createStyles from './DisplayForm.styles';
+
+// Texts of the form through the translation store (display/form), pt-BR default while a key has no revised
+// translation (ui-ppc#70: "produção" with accent, nothing in English).
+const DISPLAY_FORM_DEFAULTS = {
+  subtitle: 'Configure nome e tipo do painel de produção',
+  createQueueError: 'Não foi possível criar a fila padrão do display',
+  companyNotFound: 'Empresa não encontrada.',
+  saveError: 'Não foi possível salvar o display.',
+};
+const squashText = value => String(value ?? '').replace(/[\s_-]+/g, '').toLowerCase();
+const displayFormText = key => {
+  const value = global.t?.t?.('display', 'form', key);
+  return !value || squashText(value) === squashText(key) ? DISPLAY_FORM_DEFAULTS[key] || key : value;
+};
 import {
   QUEUE_IDENTIFICATION_OPTIONS,
   STATUS_INDICATOR_OPTIONS,
@@ -153,7 +167,7 @@ export default function DisplayForm() {
       const createdQueue = await queuesStore.actions.save(queuePayload);
       const queueId = getId(createdQueue);
       if (!queueId) {
-        throw new Error('Nao foi possivel criar a fila padrao do display');
+        throw new Error(displayFormText('createQueueError'));
       }
 
       await displayQueuesStore.actions.save({
@@ -176,7 +190,7 @@ export default function DisplayForm() {
       return;
     }
     if (!currentCompany?.id) {
-      setFormError('Empresa nao encontrada.');
+      setFormError(displayFormText('companyNotFound'));
       return;
     }
 
@@ -229,7 +243,7 @@ export default function DisplayForm() {
 
       navigation.goBack();
     } catch (err) {
-      const message = err?.message || 'Nao foi possivel salvar o display.';
+      const message = err?.message || displayFormText('saveError');
       setFormError(message);
       showErrorToast(message);
     } finally {
@@ -259,7 +273,7 @@ export default function DisplayForm() {
       <View style={styles.formCard}>
         <View style={styles.header}>
           <Text style={styles.title}>{display ? 'Editar Display' : 'Novo Display'}</Text>
-          <Text style={styles.subtitle}>Configure nome e tipo do painel de producao</Text>
+          <Text style={styles.subtitle}>{displayFormText('subtitle')}</Text>
         </View>
 
         <Text style={styles.label}>Display</Text>
@@ -415,7 +429,7 @@ export default function DisplayForm() {
         {type === DISPLAY_TYPE_PRODUCTION && (
           <View style={styles.hintBox}>
             <Text style={styles.hintText}>
-              Dica: displays de produtos dependem de fila/status vinculados para liberar o botao de adicionar produtos.
+              Dica: displays de produtos dependem de fila/status vinculados para liberar o botão de adicionar produtos.
             </Text>
           </View>
         )}
