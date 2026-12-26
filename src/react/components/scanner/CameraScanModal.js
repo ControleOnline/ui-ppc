@@ -6,6 +6,9 @@ import { browserHasBarcodeDetector, browserHasCameraApi, webCameraFrameState } f
 import { scannerText } from './scannerTexts'
 import WebBarcodeCamera from './WebBarcodeCamera'
 import { otherCameraFacing } from './embeddedCameraScan'
+import CameraErrorBoundary from './CameraErrorBoundary'
+import CameraTrouble from './CameraTrouble'
+import { deliverScanSafely } from './cameraGuard'
 
 // Camera reading of product codes and marketplace labels (app-community#2057). In the app it is
 // expo-camera (every barcode type); on the web WebBarcodeCamera (BarcodeDetector, or ZXing where the
@@ -30,24 +33,39 @@ export const resolveCameraMode = () => {
   return hasExpoCamera() ? 'web-qr' : null
 }
 
-const ExpoCameraReader = ({ visible, onCode, styles, facing }) => {
+const NATIVE_BARCODE_SETTINGS = { barcodeTypes: NATIVE_BARCODE_TYPES }
+
+const ExpoCameraReader = ({ visible, onCode, onTrouble, facing }) => {
   const { CameraView, useCameraPermissions } = expoCamera
   const [permission, requestPermission] = useCameraPermissions()
+  // Asks once per opening; a refusal shows the reason with "try again" / "type the code" (ui-ppc#134).
+  const askedRef = useRef(false)
 
   useEffect(() => {
-    if (visible && !permission?.granted && permission?.canAskAgain !== false) void requestPermission()
-  }, [permission?.canAskAgain, permission?.granted, requestPermission, visible])
+    if (!visible || !permission || permission.granted) return
+    if (permission.canAskAgain === false) {
+      onTrouble('cameraPermissionDenied')
+      return
+    }
+    if (askedRef.current) {
+      onTrouble('cameraPermissionNeeded')
+      return
+    }
+    askedRef.current = true
+    Promise.resolve()
+      .then(() => requestPermission())
+      .catch(() => onTrouble('cameraPermissionNeeded'))
+  }, [onTrouble, permission, requestPermission, visible])
 
-  if (!permission?.granted) {
-    return <Text style={styles.message}>{scannerText('message', 'cameraPermissionNeeded')}</Text>
-  }
+  if (!permission?.granted) return null
 
   return (
     <CameraView
       active={visible}
-      barcodeScannerSettings={{ barcodeTypes: NATIVE_BARCODE_TYPES }}
+      barcodeScannerSettings={NATIVE_BARCODE_SETTINGS}
       facing={facing}
       onBarcodeScanned={result => onCode(result?.data)}
+      onMountError={() => onTrouble('cameraUnavailable')}
       style={{ flex: 1 }}
     />
   )
@@ -82,16 +100,27 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
     const code = String(rawCode || '').trim()
     if (!code || lockedRef.current) return
     lockedRef.current = true
-    onClose()
-    onScan(code)
+    // An error of the scan handler must not escape into the native camera event (ui-ppc#134).
+    deliverScanSafely(onClose)
+    deliverScanSafely(onScan, code)
   }, [onClose, onScan])
+
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => {
+    lockedRef.current = false
+    setError(null)
+    setAttempt(current => current + 1)
+  }, [])
+  const handleTrouble = useCallback(reason => setError(reason || 'cameraFailed'), [])
 
   const handleError = useCallback(cameraError => {
     setError(cameraError?.name === 'NotAllowedError' ? 'cameraPermissionNeeded' : 'cameraUnavailable')
   }, [])
 
   const renderReader = () => {
-    if (error) return <Text style={styles.message}>{scannerText('message', error)}</Text>
+    if (error) {
+      return <CameraTrouble onRetry={retry} onTypeCode={handleCode} ppcColors={ppcColors} reason={error} />
+    }
     if (mode === 'web-detector') {
       // The <video> stays mounted under the overlay: it needs its element to receive the stream.
       return (
@@ -114,9 +143,13 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
       )
     }
     if (mode === 'native' || mode === 'web-qr') {
-      return <ExpoCameraReader key={facing} facing={facing} visible={visible} onCode={handleCode} styles={styles} />
+      return (
+        <CameraErrorBoundary onError={() => setError('cameraFailed')} renderFallback={() => null} resetKey={`${facing}-${attempt}`}>
+          <ExpoCameraReader key={`${facing}-${attempt}`} facing={facing} visible={visible} onCode={handleCode} onTrouble={handleTrouble} />
+        </CameraErrorBoundary>
+      )
     }
-    return <Text style={styles.message}>{scannerText('message', 'cameraUnavailable')}</Text>
+    return <CameraTrouble onTypeCode={handleCode} ppcColors={ppcColors} reason="cameraUnavailable" />
   }
 
   return (
@@ -129,7 +162,10 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
         <Pressable
           accessibilityLabel={scannerText('button', 'flipCamera')}
           accessibilityRole="button"
-          onPress={() => setFacing(current => otherCameraFacing(current))}
+          onPress={() => {
+            setError(null)
+            setFacing(current => otherCameraFacing(current))
+          }}
           style={styles.flipButton}
         >
           <Text style={styles.flipText}>{scannerText('button', 'flipCamera')}</Text>
