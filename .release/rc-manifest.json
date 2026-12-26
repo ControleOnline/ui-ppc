@@ -1,39 +1,20 @@
 {
-  "version": "1.0.109",
+  "version": "1.0.111",
   "rc": 1,
-  "branch": "rc/1.0.109-rc.1",
-  "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
-  "baseStaging": "5714472712f90548b59ed9da6bb6320d9d216e3b",
-  "sourceSnapshot": "5714472712f90548b59ed9da6bb6320d9d216e3b",
+  "branch": "rc/1.0.111-rc.1",
+  "baseMaster": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
+  "sourceSnapshot": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
   "tasks": [
-    116,
-    74,
-    70
+    134
   ],
   "coveredIssues": [
-    19,
-    70,
-    72,
-    74,
-    77,
-    80,
-    83,
-    84,
-    85,
-    91,
-    94,
-    97,
-    100,
-    103,
-    109,
-    114,
-    116
+    134
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "5714472712f90548b59ed9da6bb6320d9d216e3b"
+    "ControleOnline/ui-ppc": "6dc0e5eb8372ba294bdac10b3d61b846281797f2"
   },
-  "policy": "agents-brain-community#649 / CON-1546: publicacao imediata (regra temporaria 22/12), homologacao dispensada (24/12), RC unico congelado com todo o staging (23/12)",
+  "policy": "hotfix ui-ppc#134 (agents-brain-community shared-github-github-flow: Hotfix P2) — delta único da task sobre a produção; prova Android em app-community#2260",
   "force_deploy": true
 }
