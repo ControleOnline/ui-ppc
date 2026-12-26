@@ -1,23 +1,23 @@
 {
-  "version": "1.0.93",
+  "version": "1.0.104",
   "rc": 1,
-  "branch": "rc/1.0.93-rc.1",
+  "branch": "rc/1.0.104-rc.1",
   "baseMaster": "763202de85492e0be4132ae66c2f82843e6b6b99",
   "baseTag": "v1.0.79",
-  "baseStaging": "b9d3c40e7f3efc7a3a5bef58df8af4995482bdfe",
+  "baseStaging": "974ce40e53ccc631e9d71b8bcf10d4036ab68174",
   "tasks": [
-    109
+    116
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "ae65cdd3422a106b50396f106a9957fb7fc867bd"
+    "ControleOnline/ui-ppc": "ba89e58bf1dda307b4e0fce6939ea99e9a35c649"
   },
   "sources": {
-    "task-109": "6f42b440b826d9da197ff8a1cdb65afdd8b4b59a"
+    "task-116": "7bec4437d77e1c04bd14d24cb939e0982924f973"
   },
   "validation": {
-    "rc1": "Base = staging (1.0.92) + cherry-pick -x da task ui-ppc#109 (PR #112): padrao da impressao de etiquetas volta a desligado (Kim: arrumar no banco). jest do CI verde (126)."
+    "rc1": "Base = staging (rc/1.0.93-rc.1) + cherry-pick -x 2bf3bcd, f91ec53, 00c5e34, 7bec443 (ui-ppc#116, PRs #117-#120). Tree == origin/task-116 apart from manifest/version. Version 1.0.104 (npm latest 1.0.103 from dev). ui-ppc#70/#72 (dev PRs #121/#122) ship in their own RC; #74/#114 pending Design/UX."
   },
   "preservedTasks": [
     77,
