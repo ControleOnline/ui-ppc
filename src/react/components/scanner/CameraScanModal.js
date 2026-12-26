@@ -132,7 +132,7 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
           onPress={() => setFacing(current => otherCameraFacing(current))}
           style={styles.flipButton}
         >
-          <Text style={styles.closeText}>{scannerText('button', 'flipCamera')}</Text>
+          <Text style={styles.flipText}>{scannerText('button', 'flipCamera')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
           <Text style={styles.closeText}>{scannerText('button', 'close')}</Text>
@@ -180,6 +180,8 @@ const createStyles = ppcColors =>
       justifyContent: 'center',
     },
     closeText: { color: ppcColors.onAccent, fontSize: 16, fontWeight: '700' },
+    // Outlined button on cardBg: onAccent equals cardBg, so the label uses accent like the border (ui-ppc#74).
+    flipText: { color: ppcColors.accent, fontSize: 16, fontWeight: '700' },
   })
 
 export default CameraScanModal
