@@ -8,6 +8,15 @@ export const toScanAlert = (code, result) => ({
   orderIds: Array.isArray(result?.order_ids) && result.order_ids.length
     ? result.order_ids
     : result?.order_id ? [result.order_id] : [],
+  // Blocked labels (shipped, cancelled) come with the shipment details since ui-ppc#73.
+  shipment: result && (result.order_id || result.external_code) ? {
+    order_id: result.order_id ?? null,
+    external_code: result.external_code || '',
+    mode: result.mode || '',
+    receiver_name: result.receiver_name || '',
+    zip_code: result.zip_code || '',
+    products: Array.isArray(result.products) ? result.products : [],
+  } : null,
 })
 
 // Cancelled sales and parcels that already left must stand out: shipping them is a real loss.

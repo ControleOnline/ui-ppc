@@ -6,7 +6,7 @@ export const QUEUE_IDENTIFICATION_OPTIONS = [
 ]
 
 export const STATUS_INDICATOR_OPTIONS = [
-  { value: 'bullet', label: 'Bullet' },
+  { value: 'bullet', label: 'Ponto' },
   { value: 'line', label: 'Linha curva' },
 ]
 

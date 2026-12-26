@@ -225,6 +225,15 @@ const createStyles = ppcColors => StyleSheet.create({
     lineHeight: 28,
     fontWeight: '900',
   },
+  // Typed code and the camera button side by side (app-community#2057).
+  scanRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  scanInputFlex: {
+    flex: 1,
+  },
   scanInput: {
     minHeight: 40,
     borderRadius: 10,

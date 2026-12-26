@@ -1,4 +1,5 @@
 import { api } from '@controleonline/ui-common/src/api'
+import { buildLabelsBody } from './labelOrderIds'
 
 const SHIPMENTS_ENDPOINT = '/marketplace/integrations/mercadolivre/shipments'
 const HTTP_NOT_FOUND = 404
@@ -7,6 +8,7 @@ export const LABEL_SELECTION_UNPRINTED = 'unprinted'
 export const LABEL_SELECTION_ALL = 'all'
 export const LABEL_LAYOUT_A4 = 'a4'
 export const LABEL_LAYOUT_THERMAL = 'thermal'
+export const LABEL_DESTINATION_BROWSER = 'browser'
 
 /** Day's shipments that use a printed label: `{total, unprinted, by_mode, shipments}`. */
 export const fetchPendingShipments = (providerId, { refresh = true } = {}) =>
@@ -18,14 +20,10 @@ export const fetchPendingShipments = (providerId, { refresh = true } = {}) =>
   })
 
 /** Label PDFs (10x15 pages) for the pending shipments; the API marks them as printed. */
-export const requestShipmentLabels = (providerId, { selection }) =>
+export const requestShipmentLabels = (providerId, options) =>
   api.fetch(`${SHIPMENTS_ENDPOINT}/labels`, {
     method: 'POST',
-    body: {
-      provider_id: providerId,
-      only_unprinted: selection !== LABEL_SELECTION_ALL,
-      format: 'pdf',
-    },
+    body: buildLabelsBody(providerId, options),
   })
 
 /**

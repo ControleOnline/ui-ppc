@@ -36,6 +36,9 @@ import {
   resolveConferencePresentationTargets,
 } from './orderConference'
 import useKeyboardScanner from './useKeyboardScanner'
+import CameraScanButton from '../../../components/scanner/CameraScanButton'
+import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
+import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 
 const getFirstResponseMember = response => {
   const items = getHydraItems(response)
@@ -58,6 +61,7 @@ const DisplayOrderConference = () => {
   const navigation = useNavigation()
   const ordersStore = useStore('orders')
   const ordersActions = ordersStore.actions
+  const { item: currentDeviceConfig } = useStore('device_config').getters
   const { ppcColors } = useDisplayTheme()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
 
@@ -298,6 +302,7 @@ const DisplayOrderConference = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <EmbeddedCameraScanner deviceConfig={currentDeviceConfig} onScan={handleScan} />
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
         <View style={styles.headerCard}>
           <OrderHeader
@@ -347,17 +352,20 @@ const DisplayOrderConference = () => {
           {loading ? <ActivityIndicator size="small" color={ppcColors.accentInfo} /> : null}
         </View>
 
-        <TextInput
-          value={manualCode}
-          onChangeText={setManualCode}
-          onSubmitEditing={handleManualSubmit}
-          placeholder="Bipe ou digite o codigo"
-          placeholderTextColor={ppcColors.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="done"
-          style={styles.scanInput}
-        />
+        <View style={styles.scanRow}>
+          <TextInput
+            value={manualCode}
+            onChangeText={setManualCode}
+            onSubmitEditing={handleManualSubmit}
+            placeholder="Bipe ou digite o codigo"
+            placeholderTextColor={ppcColors.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            style={[styles.scanInput, styles.scanInputFlex]}
+          />
+          <CameraScanButton facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={handleScan} />
+        </View>
 
         <TouchableOpacity
           activeOpacity={0.88}
