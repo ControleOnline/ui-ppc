@@ -102,6 +102,8 @@ const createStyles = ppcColors => {
     bannerTitleNeutral: { fontSize: 22, fontWeight: '800', color: text },
     bannerText: { fontSize: 16, color: text, flexShrink: 1 },
 
+    assistantRow: { flex: 1, flexDirection: 'column' },
+    assistantRowWide: { flexDirection: 'row' },
     productWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 28, padding: 24 },
     productPhoto: {
       flexGrow: 1, flexBasis: 360, maxWidth: 560, minHeight: 320, borderRadius: 16, overflow: 'hidden',

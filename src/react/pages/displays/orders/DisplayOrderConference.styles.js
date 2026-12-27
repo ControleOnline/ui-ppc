@@ -9,6 +9,9 @@ const createStyles = ppcColors => StyleSheet.create({
   body: {
     flex: 1,
   },
+  bodyWide: {
+    flexDirection: 'row',
+  },
   content: {
     padding: 8,
     paddingBottom: 120,
