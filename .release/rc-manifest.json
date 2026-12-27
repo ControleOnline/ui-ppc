@@ -1,32 +1,30 @@
 {
-  "version": "1.0.116",
+  "version": "1.0.117",
   "rc": 1,
-  "branch": "rc/1.0.116-rc.1",
-  "baseStaging": "4704559bdaea15ae4c739d20f8680a46da1d1077",
-  "baseMaster": "1a8b7b425e0332b3d26158f05e5ea585638e51b9",
+  "branch": "rc/1.0.117-rc.1",
+  "baseStaging": "624742d9065c14e36659083fa5435a6608454ff7",
+  "baseMaster": "e426fc2f0d51999d9db1dbf86a5cada88574eb3a",
   "tasks": [
-    138
+    144
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2141"
+    "ControleOnline/ui-ppc#144"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "8cd6403e7d6bc68b8546cb90e80ac2b2636371c1"
+    "ControleOnline/ui-ppc": "52b86ff5e3c6ec1f8a9369c4d2a145b75775dfc6"
   },
   "sources": {
-    "task-138": [
-      "e811f6f",
-      "bee7e9e",
-      "4d6f50c",
-      "c9e00e1"
+    "task-144": [
+      "74bf0f5"
     ]
   },
   "preservedTasks": [
-    134
+    134,
+    138
   ],
-  "validation": "Base = staging 4704559 (rc/1.0.111-rc.1) + cherry-pick -x of the 4 #138 commits, clean. All 27 changed files are blob-identical to the QA/Security/Design-UX accepted dev tip 937d5fc (1.0.115). Version 1.0.116 (npm latest 1.0.115).",
-  "policy": "agents-brain-community#534 (Working + gates complete -> homologation); gates QA+Security+Design/UX accepted on app-community#2141",
+  "validation": "Hotfix: master 1.0.116 + cherry-pick -x of the #144 commit only (CI jest green on PR #145). Version 1.0.117 (npm latest 1.0.116).",
+  "policy": "Bloco 7 Jagunços (dono 27/12 12:52: precisa agora); Design/UX nao aplicavel (sem mudanca visual)",
   "force_deploy": true
 }
