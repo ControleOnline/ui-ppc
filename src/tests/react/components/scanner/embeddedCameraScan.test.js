@@ -16,11 +16,11 @@ describe('resolveDisplayCameraScan (ui-ppc#77)', () => {
   })
 
   it('is on (front) by default when the key is missing or unknown (ui-ppc#158)', () => {
-    expect(resolveDisplayCameraScan({ configs: '{}' })).toBe('front')
-    expect(resolveDisplayCameraScan({})).toBe('front')
-    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":"banana"}' })).toBe('front')
-    expect(resolveDisplayCameraScan({ configs: 'not json' })).toBe('front')
-    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":""}' })).toBe('front')
+    expect(resolveDisplayCameraScan({ type: 'DISPLAY', configs: '{}' })).toBe('front')
+    expect(resolveDisplayCameraScan({ type: 'DISPLAY' })).toBe('front')
+    expect(resolveDisplayCameraScan({ type: 'DISPLAY', configs: '{"display-camera-scan":"banana"}' })).toBe('front')
+    expect(resolveDisplayCameraScan({ type: 'DISPLAY', configs: 'not json' })).toBe('front')
+    expect(resolveDisplayCameraScan({ type: 'DISPLAY', configs: '{"display-camera-scan":""}' })).toBe('front')
   })
 
   it('is off only when saved off', () => {
@@ -90,5 +90,11 @@ describe('otherCameraFacing (ui-ppc#80)', () => {
     expect(otherCameraFacing('front')).toBe('back')
     expect(otherCameraFacing('back')).toBe('front')
     expect(otherCameraFacing(undefined)).toBe('front')
+  })
+
+  it('keeps the camera off by default on devices that are not the display (phone/manager)', () => {
+    expect(resolveDisplayCameraScan({ type: 'MANAGER', configs: '{}' })).toBe('off')
+    expect(resolveDisplayCameraScan({ type: 'PDV' })).toBe('off')
+    expect(resolveDisplayCameraScan({ type: 'MANAGER', configs: { 'display-camera-scan': 'front' } })).toBe('front')
   })
 })
