@@ -89,7 +89,7 @@ const Reader = ({ facing, onScan, onTrouble, guard, styles }) => {
 
 /**
  * Small always-on camera in a corner of the conference (ui-ppc#77). Reads codes and hands them to `onScan`,
- * the handler the physical scanner uses. Only in the app; `deviceConfig` key display-camera-scan: off|front|back.
+ * the handler the physical scanner uses. Only in the app; `deviceConfig` key display-camera-scan: off|front|back, on (front) when missing (ui-ppc#158).
  * A camera failure never takes the display down (ui-ppc#134): denied permission, mount errors and render
  * errors show a small notice with "try again" / "type the code", and a start that closed the app keeps the
  * camera off on the next start until the operator asks to try again.
