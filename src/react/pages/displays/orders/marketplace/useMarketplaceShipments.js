@@ -27,6 +27,8 @@ import {
   pickServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
+  LABEL_TIMEOUT_ERROR,
+  withLabelTimeout,
 } from './labelPrintTarget'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
@@ -333,7 +335,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
           getValue: getPrinterOptionValue,
         })
         if (!serverPrinter) throw new Error('printer_not_found')
-        const answer = await requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter })
+        const answer = await withLabelTimeout(requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter }))
         outcome = summarizeLabelPrint(answer)
         setPrintState({ loading: false, printed: outcome.printed, failed: outcome.failed, error: !outcome.ok && !outcome.empty })
         void reloadSummary(false)
@@ -368,8 +370,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       })
       printedOk = pages > 0
       outcome = { printed: outcome.printed, failed: outcome.failed, pages, ok: printedOk }
-    } catch {
+    } catch (error) {
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
+      outcome = { ...outcome, timeout: error?.message === LABEL_TIMEOUT_ERROR }
     }
     void reloadSummary(false)
     onLabelPrintResult?.(outcome)

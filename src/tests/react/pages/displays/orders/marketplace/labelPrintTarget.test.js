@@ -5,6 +5,7 @@ const {
   pickServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
+  withLabelTimeout,
 } = require('../../../../../../react/pages/displays/orders/marketplace/labelPrintTarget')
 const { buildLabelsBody } = require('../../../../../../react/pages/displays/orders/marketplace/labelOrderIds')
 const { describe, expect, it } = global
@@ -60,5 +61,15 @@ describe('where labels print (ui-ppc#91)', () => {
     expect(summarizeLabelPrint({ pages: 0, printed: [], failed: [{ order_id: 1 }] })).toMatchObject({ ok: false, empty: false })
     expect(summarizeLabelPrint({ documents: [{}, {}], printed: [1] }).pages).toBe(2)
     expect(summarizeLabelPrint(null)).toEqual({ printed: 0, failed: 0, pages: 0, ok: false, empty: true })
+  })
+})
+
+describe('labels request with a time limit (ui-ppc#162)', () => {
+  it('rejects with label_timeout when the API does not answer', async () => {
+    await expect(withLabelTimeout(new Promise(() => {}), 10)).rejects.toThrow('label_timeout')
+  })
+
+  it('passes the answer through when the API answers in time', async () => {
+    await expect(withLabelTimeout(Promise.resolve({ pages: 1 }), 1000)).resolves.toEqual({ pages: 1 })
   })
 })
