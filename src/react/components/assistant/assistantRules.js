@@ -151,10 +151,10 @@ export const clampOffset = (value, { height, size = 62, top = 24, bottom = 24 } 
 export const isOverCloseTarget = (offset, { height, size = 62, zone = 96 } = {}) =>
   toNumber(offset) + size >= toNumber(height) - zone
 
-/** Initial on the button when the AI has no photo. */
-export const aiInitial = name => {
+/** Initial on the button when the AI has no photo; `fallback` (translated by the caller) when it has no name. */
+export const aiInitial = (name, fallback = '') => {
   const letter = String(name || '').trim().charAt(0)
-  return letter ? letter.toUpperCase() : 'IA'
+  return letter ? letter.toUpperCase() : fallback
 }
 
 // Purchase order status → tone of the dot (the text always goes along: colour is never the only sign).
@@ -190,16 +190,22 @@ export const isOfflineError = error => {
 }
 
 /**
- * Code the PCP display sends to the assistant for what it is showing (app-community#2141): the scanned
- * code of a lookup, or the internal code P<id>[-variation] of an opened picking group.
+ * Internal code P<id>[-variation] of a product the display shows (picking group, shipment product, order
+ * item): the scan endpoint resolves it like a SKU. `product_id` may be an id, an IRI or a product object.
+ */
+export const productAssistantCode = ({ product_id: productId, product, variation_id: variationId } = {}) => {
+  const id = normalizeId(productId || product)
+  if (!id) return ''
+  const variation = String(variationId || '').trim()
+  return /^\w+$/.test(variation) ? `P${id}-${variation}` : `P${id}`
+}
+
+/**
+ * Code the Separação display sends to the assistant for what it is showing (app-community#2141): the
+ * scanned code of a lookup, or the internal code of an opened picking group.
  */
 export const displayAssistantCode = ({ screen, current, notFound } = {}) => {
   if (screen === 'consult') return String(notFound?.code || '').trim()
-  if (screen === 'product' && current?.product_id) {
-    const id = normalizeId(current.product_id)
-    if (!id) return ''
-    const variation = String(current.variation_id || '').trim()
-    return /^\w+$/.test(variation) ? `P${id}-${variation}` : `P${id}`
-  }
+  if (screen === 'product' && current?.product_id) return productAssistantCode(current)
   return ''
 }

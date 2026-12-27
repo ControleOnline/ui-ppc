@@ -3,6 +3,7 @@ import UserAvatar from '@controleonline/ui-common/src/react/components/UserAvata
 
 import useAssistantTheme from './useAssistantTheme'
 import useAiAvatarUrl from './useAiAvatarUrl'
+import { assistantText } from './assistantTexts'
 
 /**
  * Photo of the company AI (or its initial on badgeBackground), app-community#2141. UserAvatar fetches the
@@ -15,7 +16,7 @@ const AiAvatar = ({ ai, size = 40, borderWidth = 1, style }) => {
   return (
     <UserAvatar
       imageUrl={imageUrl}
-      name={ai?.name || 'IA'}
+      name={ai?.name || assistantText('label', 'aiFallback')}
       size={size}
       backgroundColor={theme.badgeBg}
       borderColor={theme.primary || theme.accent}

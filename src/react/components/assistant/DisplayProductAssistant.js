@@ -12,9 +12,12 @@ const WIDE = 900
  * The assistant block on the PCP displays (app-community#2141): whenever the display shows a scanned
  * product, the same information as the floating assistant (stock, purchased, suggestion...). Only when
  * the company enabled the assistant for the PCP app; otherwise renders nothing, so the display is as before.
+ * Used by Separação (picking) and by both Conferência screens (shipment by products, order conference).
+ * `companyId` defaults to the company of the session.
  */
-const DisplayProductAssistant = ({ code, companyId }) => {
-  const { theme } = useAssistantTheme()
+const DisplayProductAssistant = ({ code, companyId: companyIdProp }) => {
+  const { theme, currentCompany } = useAssistantTheme()
+  const companyId = companyIdProp || currentCompany?.id
   const { width } = useWindowDimensions()
   const styles = useMemo(() => createStyles(theme, width >= WIDE), [theme, width])
   const { settings, result, scan, reset } = useProductAssistant({ companyId, app: DISPLAY_ASSISTANT_APP, enabled: Boolean(companyId) })

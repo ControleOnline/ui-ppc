@@ -1014,6 +1014,7 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
           <MarketplacePrintPanel shipments={marketplaceShipments} />
           <ShipmentCounterErrorNotice shipments={marketplaceShipments} />
           <ProductConferenceStage
+            assistant
             shipments={marketplaceShipments}
             actions={(
               <>
