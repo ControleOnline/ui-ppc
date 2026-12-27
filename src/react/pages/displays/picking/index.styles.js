@@ -105,6 +105,23 @@ const createStyles = ppcColors => {
     assistantRow: { flex: 1, flexDirection: 'column' },
     assistantRowWide: { flexDirection: 'row' },
     productWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 28, padding: 24 },
+    // Product / lookup / unknown-code screens (ui-ppc#147): a bar with "✕ Fechar" that never scrolls away,
+    // then the information in a scroll that grows with the content (never `flex: 1`, which cut it off).
+    productScreen: { flex: 1, minHeight: 0 },
+    screenBar: {
+      flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10,
+      backgroundColor: ppcColors.panelBg, borderBottomWidth: 1, borderBottomColor: ppcColors.border,
+    },
+    screenBarText: { flex: 1, minWidth: 0, gap: 2 },
+    screenBarTitle: { fontSize: 22, fontWeight: '800', color: text },
+    closeButton: {
+      minHeight: 48, minWidth: 48, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1,
+      borderColor: ppcColors.borderSoft, backgroundColor: ppcColors.cardBg, alignItems: 'center', justifyContent: 'center',
+    },
+    closeButtonText: { fontSize: 16, fontWeight: '700', color: text },
+    productBody: { flexGrow: 1, gap: 16, padding: 20 },
+    stockCard: { gap: 8 },
+    statValueSmall: { fontSize: 28, fontWeight: '800', color: text },
     productPhoto: {
       flexGrow: 1, flexBasis: 360, maxWidth: 560, minHeight: 320, borderRadius: 16, overflow: 'hidden',
       backgroundColor: tint(accent, 0.1), alignItems: 'center', justifyContent: 'center',
