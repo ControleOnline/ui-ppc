@@ -15,6 +15,8 @@ const PT_BR = {
   together: 'Vão juntos',
   printLabelHint: 'Imprimir a etiqueta só deste produto',
   labelsSent: 'Etiqueta enviada para a impressora',
+  labelsSentTo: 'Etiqueta enviada para',
+  labelPrintTimeout: 'A impressão demorou demais e foi cancelada. Tente de novo.',
   labelsNone: 'Nenhuma etiqueta pendente para imprimir',
   labelsFailed: 'com falha',
   labelPrintError: 'Não foi possível imprimir a etiqueta. Confira a impressora e tente de novo.',

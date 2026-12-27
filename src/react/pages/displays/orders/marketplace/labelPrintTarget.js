@@ -51,3 +51,16 @@ export const summarizeLabelPrint = response => {
   // Nothing waiting to print is not an error (the "print all" button with every label already out).
   return { printed, failed, pages, ok: pages > 0, empty: pages === 0 && failed === 0 }
 }
+
+// The labels request waits for Mercado Livre and the rasterizing on the API. Without a limit a stuck
+// request kept the print buttons grey for good (ui-ppc#162); after this delay the print fails with a message.
+export const LABEL_REQUEST_TIMEOUT_MS = 60000
+export const LABEL_TIMEOUT_ERROR = 'label_timeout'
+
+export const withLabelTimeout = (promise, ms = LABEL_REQUEST_TIMEOUT_MS) => {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(LABEL_TIMEOUT_ERROR)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}

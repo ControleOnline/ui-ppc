@@ -92,9 +92,10 @@ const PickingDisplay = ({ display }) => {
     if (result?.empty) {
       picking.toast(pt('labelsNone'))
     } else if (result?.ok) {
-      picking.toast(`${pt('labelsSent')}${result.pages > 1 ? ` (${result.pages})` : ''}${result.failed ? ` · ${result.failed} ${pt('labelsFailed')}` : ''}`)
+      const sentTo = shipments.devicePrinterLabel ? `${pt('labelsSentTo')} ${shipments.devicePrinterLabel}` : pt('labelsSent')
+      picking.toast(`${sentTo}${result.pages > 1 ? ` (${result.pages})` : ''}${result.failed ? ` · ${result.failed} ${pt('labelsFailed')}` : ''}`)
     } else {
-      picking.toast(pt('labelPrintError'), 'danger')
+      picking.toast(pt(result?.timeout ? 'labelPrintTimeout' : 'labelPrintError'), 'danger')
     }
   }
   const autoPrint = usePickingAutoPrint({
