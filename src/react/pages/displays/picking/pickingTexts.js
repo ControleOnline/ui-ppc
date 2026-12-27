@@ -62,6 +62,10 @@ const PT_BR = {
   stockOwn: 'Estoque',
   stockFull: 'No Full',
   stockByWarehouse: 'Estoque por galpão',
+  // ui-ppc#147: product screen of the picking.
+  closeScreen: 'Fechar',
+  stockTitle: 'Estoque',
+  stockUnavailable: 'Não foi possível ler o estoque agora.',
   noStock: 'Sem estoque cadastrado nos galpões.',
   open: 'Abrir',
   autoClose: 'Fecha sozinho em 15 s ou no próximo bip.',

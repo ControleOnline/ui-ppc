@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
 import { formatQuantity } from '../pickingRules'
 import { pt } from '../pickingTexts'
-import { Thumb } from './PickingParts'
+import { ScreenBar, Thumb } from './PickingParts'
 
 // Phone width: the photo is capped (Design/UX, ui-ppc#116) so price, stock and "Voltar" show without scrolling.
 const COMPACT_WIDTH = 600
@@ -29,26 +29,25 @@ const ConsultScreen = ({ picking, coverUrls, styles }) => {
   const barcodes = Array.isArray(product.barcodes) && product.barcodes.length ? product.barcodes.join(', ') : info.code
   const compact = width < COMPACT_WIDTH
 
+  // ui-ppc#147: "✕ Fechar" on top and a small photo — the information is never pushed off the screen.
   return (
-    <ScrollView contentContainerStyle={[styles.productWrap, compact && styles.productWrapCompact]}>
-      <Thumb
-        group={product}
-        coverUrl={coverUrls[normalizeProductId(product.product_id)]}
-        styles={styles}
-        big
-        photoStyle={compact ? styles.consultPhotoCompact : null}
-        initialStyle={compact ? styles.consultInitialCompact : null}
-      />
+    <View style={styles.productScreen}>
+    <ScreenBar
+      title={product.name}
+      subtitle={`${pt('sku')} ${product.sku || '—'} · ${pt('ean')} ${barcodes}`}
+      onClose={picking.backToList}
+      styles={styles}
+      leading={<Thumb group={product} coverUrl={coverUrls[normalizeProductId(product.product_id)]} styles={styles} />}
+    />
+    <ScrollView contentContainerStyle={[styles.productBody, compact && styles.productWrapCompact]}>
       <View style={styles.productInfo}>
         <View accessibilityRole="alert" style={styles.consultBanner}>
           <Text style={styles.consultBannerText}>{`${pt('consultTitle')} · ${pt('consultHint')}`}</Text>
         </View>
-        <Text style={styles.productName}>{product.name}</Text>
-        <Text style={styles.meta}>{`${pt('sku')} ${product.sku || '—'} · ${pt('ean')} ${barcodes}`}</Text>
         <View style={styles.statGrid}>
           <View style={styles.stat}>
             <Text style={styles.statLabel}>{pt('price')}</Text>
-            <Text style={styles.statValue}>{formatMoney(product.price)}</Text>
+            <Text style={[styles.statValue, styles.statValueMoney]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{formatMoney(product.price)}</Text>
           </View>
           <View style={styles.stat}>
             <Text style={styles.statLabel}>{pt('stockOwn')}</Text>
@@ -72,6 +71,7 @@ const ConsultScreen = ({ picking, coverUrls, styles }) => {
         </Pressable>
       </View>
     </ScrollView>
+    </View>
   )
 }
 
@@ -82,6 +82,8 @@ const NotFoundScreen = ({ picking, styles }) => {
   if (!info) return null
 
   return (
+    <View style={styles.productScreen}>
+    <ScreenBar title={pt('unknownCode')} onClose={picking.backToList} styles={styles} />
     <ScrollView contentContainerStyle={styles.centerWrap}>
       <View accessibilityRole="alert" style={styles.alertCard}>
         <Text style={styles.alertTitle}>{pt('unknownCode')}</Text>
@@ -95,6 +97,7 @@ const NotFoundScreen = ({ picking, styles }) => {
         </View>
       </View>
     </ScrollView>
+    </View>
   )
 }
 

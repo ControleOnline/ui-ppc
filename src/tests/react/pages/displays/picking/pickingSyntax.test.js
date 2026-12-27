@@ -1,0 +1,51 @@
+// The picking screens import react-native, so their suites run inside app-community; here every file is at
+// least parsed (JSX included), so a syntax error never reaches the app (ui-ppc#146, #147).
+const fs = require('fs')
+const path = require('path')
+
+const toolsDir = process.env.JEST_TOOLS_DIR || path.resolve(__dirname, '../../../../../..')
+const babel = require(require.resolve('@babel/core', { paths: [toolsDir] }))
+const root = path.resolve(__dirname, '../../../../../react')
+const files = [
+  ...fs.readdirSync(path.join(root, 'pages/displays/picking/components')).filter(name => name.endsWith('.js')).map(name => path.join(root, 'pages/displays/picking/components', name)),
+  path.join(root, 'pages/displays/picking/index.js'),
+  path.join(root, 'pages/displays/picking/index.styles.js'),
+  path.join(root, 'pages/displays/picking/usePickingStock.js'),
+  path.join(root, 'pages/displays/orders/marketplace/MarketplaceLabelPrintPanel.js'),
+]
+
+const read = file => fs.readFileSync(file, 'utf8')
+
+describe('picking files parse', () => {
+  it.each(files.map(file => [path.relative(root, file), file]))('%s', (_name, file) => {
+    expect(() => babel.parseSync(read(file), {
+      babelrc: false,
+      configFile: false,
+      filename: file,
+      presets: [require.resolve('@babel/preset-react', { paths: [toolsDir] })],
+      sourceType: 'module',
+    })).not.toThrow()
+  })
+})
+
+describe('picking screens (source contract)', () => {
+  it('one print button on the picking display (ui-ppc#146)', () => {
+    const source = read(path.join(root, 'pages/displays/picking/index.js'))
+    expect(source).not.toMatch(/<MarketplaceLabelPrintButton/)
+    expect((source.match(/printLabelsTop/g) || []).length).toBeGreaterThan(0)
+  })
+
+  it('product, lookup, choice and unknown-code screens all have the "✕ Fechar" bar (ui-ppc#147)', () => {
+    const product = read(path.join(root, 'pages/displays/picking/components/PickingProductScreen.js'))
+    const consult = read(path.join(root, 'pages/displays/picking/components/PickingConsultScreen.js'))
+    expect((product.match(/<ScreenBar/g) || []).length).toBe(2)
+    expect((consult.match(/<ScreenBar/g) || []).length).toBe(2)
+    expect(product).not.toMatch(/<Thumb[^>]*\bbig\b/)
+    expect(consult).not.toMatch(/<Thumb[^>]*\bbig\b/)
+  })
+
+  it('keeps the price on one line on a phone card (ui-ppc#147 Design/UX)', () => {
+    const consult = read(path.join(root, 'pages/displays/picking/components/PickingConsultScreen.js'))
+    expect(consult).toMatch(/styles\.statValueMoney\][^>]*numberOfLines=\{1\}[^>]*>\{formatMoney\(product\.price\)\}/)
+  })
+})

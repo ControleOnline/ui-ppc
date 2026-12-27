@@ -8,6 +8,8 @@ export const LABEL_PANEL_DEFAULTS = {
     whatToPrint: 'O que imprimir',
     unprintedLabels: 'Só as não impressas',
     allLabels: 'Todas',
+    // ui-ppc#146: every label of today already printed — "Todas" prints them again.
+    allLabelsReprint: 'Todas (reimprimir)',
     labelFormat: 'Formato',
     a4FourPerSheet: 'A4 (4 por folha)',
     thermalRoll: 'Térmica contínua',
@@ -32,6 +34,7 @@ export const LABEL_PANEL_DEFAULTS = {
     // ui-ppc#72. Each text stays under the 255 characters of the translation column.
     counterHelp: 'O número mostra os envios do Mercado Livre que ainda precisam ser embalados hoje, os mesmos das etiquetas. Envios já enviados, cancelados ou Full saem da conta sozinhos.',
     noPendingLabelsHint: 'Quando chegar um envio novo, a etiqueta aparece aqui para imprimir.',
+    reprintHint: 'Precisa de alguma de novo? Toque em Reimprimir: as etiquetas de hoje saem outra vez.',
     unableRefreshShipments: 'Não foi possível atualizar os envios. O leitor continua funcionando.',
   },
   button: {
@@ -40,6 +43,7 @@ export const LABEL_PANEL_DEFAULTS = {
     understood: 'Entendi',
     counterHelpLabel: 'O que este número conta?',
     print: 'Imprimir',
+    reprint: 'Reimprimir',
     nothingToPrint: 'Nenhuma etiqueta pendente',
   },
 }
