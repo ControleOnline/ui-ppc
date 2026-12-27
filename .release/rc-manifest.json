@@ -1,20 +1,32 @@
 {
-  "version": "1.0.111",
+  "version": "1.0.116",
   "rc": 1,
-  "branch": "rc/1.0.111-rc.1",
-  "baseMaster": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
-  "sourceSnapshot": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
+  "branch": "rc/1.0.116-rc.1",
+  "baseStaging": "4704559bdaea15ae4c739d20f8680a46da1d1077",
+  "baseMaster": "1a8b7b425e0332b3d26158f05e5ea585638e51b9",
   "tasks": [
-    134
+    138
   ],
   "coveredIssues": [
-    134
+    "ControleOnline/app-community#2141"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "6dc0e5eb8372ba294bdac10b3d61b846281797f2"
+    "ControleOnline/ui-ppc": "8cd6403e7d6bc68b8546cb90e80ac2b2636371c1"
   },
-  "policy": "hotfix ui-ppc#134 (agents-brain-community shared-github-github-flow: Hotfix P2) — delta único da task sobre a produção; prova Android em app-community#2260",
+  "sources": {
+    "task-138": [
+      "e811f6f",
+      "bee7e9e",
+      "4d6f50c",
+      "c9e00e1"
+    ]
+  },
+  "preservedTasks": [
+    134
+  ],
+  "validation": "Base = staging 4704559 (rc/1.0.111-rc.1) + cherry-pick -x of the 4 #138 commits, clean. All 27 changed files are blob-identical to the QA/Security/Design-UX accepted dev tip 937d5fc (1.0.115). Version 1.0.116 (npm latest 1.0.115).",
+  "policy": "agents-brain-community#534 (Working + gates complete -> homologation); gates QA+Security+Design/UX accepted on app-community#2141",
   "force_deploy": true
 }
