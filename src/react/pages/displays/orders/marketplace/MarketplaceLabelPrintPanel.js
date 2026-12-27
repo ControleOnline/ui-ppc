@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { ActivityIndicator, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native'
 
 import {
@@ -15,11 +15,12 @@ import HeaderIconButton from '../../../../components/HeaderIconButton'
 import { scannerText } from '../../../../components/scanner/scannerTexts'
 
 import { labelPanelText as t } from './labelPanelTexts'
+import { resolveLabelPanelState } from './labelPanelState'
 
-const SELECTION_OPTIONS = [
-  { key: LABEL_SELECTION_UNPRINTED, labelKey: 'unprintedLabels' },
-  { key: LABEL_SELECTION_ALL, labelKey: 'allLabels' },
-]
+const SELECTION_LABEL_KEYS = {
+  [LABEL_SELECTION_UNPRINTED]: 'unprintedLabels',
+  [LABEL_SELECTION_ALL]: 'allLabels',
+}
 
 const LAYOUT_OPTIONS = [
   { key: LABEL_LAYOUT_A4, labelKey: 'a4FourPerSheet' },
@@ -96,15 +97,20 @@ export const resolveCachedCaption = shipmentRows => {
   return `✓ ${cached}/${rows.length} ${conferenceText('label', 'labelsCached')}`
 }
 
-// Print choices (selection, printer, format); hidden when nothing is left to print.
-const PrintOptionFields = ({ shipments, canChoose, toThermal, styles }) => {
+// Print choices (selection, printer, format). "O que imprimir" always shows (ui-ppc#146): the printer lock
+// (canChoose) only hides the printer and format choices, never the reprint of labels already printed.
+const PrintOptionFields = ({ shipments, canChoose, toThermal, styles, panel }) => {
   const { printOptions, setPrintOptions, destinations = [] } = shipments
+  const selectionOptions = panel.selectionKeys.map(key => ({
+    key,
+    labelKey: panel.reprintOnly && key === LABEL_SELECTION_ALL ? 'allLabelsReprint' : SELECTION_LABEL_KEYS[key],
+  }))
   return (
     <>
       <OptionGroup
         caption={t('label', 'whatToPrint')}
-        options={SELECTION_OPTIONS}
-        selectedKey={printOptions.selection}
+        options={selectionOptions}
+        selectedKey={panel.selection}
         onSelect={selection => setPrintOptions(current => ({ ...current, selection }))}
         styles={styles}
       />
@@ -149,22 +155,37 @@ const PrintOptionFields = ({ shipments, canChoose, toThermal, styles }) => {
 }
 
 const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
-  if (!shipments.canPrint || !shipments.printPanelOpen) return null
-
-  const { summary, printOptions, printState } = shipments
+  const visible = Boolean(shipments.canPrint && shipments.printPanelOpen)
+  const { summary, printOptions, printState, setPrintOptions } = shipments
   // The operator only picks a printer when the company allows it in the Manager (label-print-allow-printer-change,
   // default off, ui-ppc#114): otherwise the labels go straight to the device printer, no question asked. DANFE is
-  // a Manager setting and is not shown here.
-  const canChoose = Boolean(shipments.printerChangeAllowed)
+  // a Manager setting and is not shown here. That lock never blocks reprinting (ui-ppc#146).
+  const panel = resolveLabelPanelState({
+    summary,
+    selection: printOptions.selection,
+    loading: printState.loading,
+    printerChangeAllowed: shipments.printerChangeAllowed,
+  })
+  // Every label of today already printed: the print button sends "Todas" (reprint), as the modal shows.
+  useEffect(() => {
+    if (visible && panel.reprintOnly && printOptions.selection !== LABEL_SELECTION_ALL) {
+      setPrintOptions?.(current => ({ ...current, selection: LABEL_SELECTION_ALL }))
+    }
+  }, [visible, panel.reprintOnly, printOptions.selection, setPrintOptions])
+
+  if (!visible) return null
+
+  const canChoose = panel.canChoosePrinter
   const toThermal = printOptions.destination !== LABEL_DESTINATION_BROWSER
-  const count = printOptions.selection === LABEL_SELECTION_ALL ? summary.total : summary.unprinted
-  const disabled = count === 0 || printState.loading || Boolean(shipments.noPrinter)
+  const count = panel.count
+  const disabled = count === 0 || printState.loading || Boolean(shipments.noPrinter) || printOptions.selection !== panel.selection
   const statusMessage = resolveStatusMessage(printState)
   const waitingCaption = resolveWaitingCaption(summary.waiting)
   const cachedCaption = resolveCachedCaption(summary.shipments)
-  // Nothing left to print (Design/UX, ui-ppc#116): a notice and only "Fechar" — no print options and
-  // never a disabled button that does nothing. A single label is still reprinted from the pack screen.
-  const empty = summary.unprinted === 0 && !printState.loading
+  // No shipment today (Design/UX, ui-ppc#116): a notice and only "Entendi". Shipments today but every label
+  // printed (ui-ppc#146): the same notice plus "Todas (reimprimir)" and the "Reimprimir N" button.
+  const empty = panel.empty
+  const noticeShown = panel.empty || panel.reprintOnly
 
   return (
     <Modal animationType="fade" onRequestClose={shipments.closePrintPanel} transparent visible>
@@ -184,15 +205,15 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
           </View>
 
-          {empty ? (
+          {noticeShown ? (
             <View accessibilityRole="alert" style={styles.emptyNotice}>
               <Text style={styles.emptyNoticeTitle}>{t('message', 'noPendingLabels')}</Text>
               <Text style={styles.emptyNoticeText}>{t('message', 'allLabelsPrintedToday')}</Text>
-              <Text style={styles.emptyNoticeText}>{t('message', 'noPendingLabelsHint')}</Text>
+              <Text style={styles.emptyNoticeText}>{t('message', panel.reprintOnly ? 'reprintHint' : 'noPendingLabelsHint')}</Text>
             </View>
           ) : null}
           {empty ? null : (
-            <PrintOptionFields shipments={shipments} canChoose={canChoose} toThermal={toThermal} styles={styles} />
+            <PrintOptionFields shipments={shipments} canChoose={canChoose} toThermal={toThermal} styles={styles} panel={panel} />
           )}
 
           <View style={styles.actionsRow}>
@@ -215,7 +236,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
                 <ActivityIndicator size="small" color={ppcColors.onAccent} />
               ) : (
                 <Text numberOfLines={1} style={[styles.primaryButtonText, disabled && styles.primaryButtonTextDisabled]}>
-                  {count ? `${t('button', 'print')} ${count}` : t('button', 'nothingToPrint')}
+                  {count ? `${t('button', panel.reprintOnly ? 'reprint' : 'print')} ${count}` : t('button', 'nothingToPrint')}
                 </Text>
               )}
             </Pressable>

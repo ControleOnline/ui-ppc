@@ -1,7 +1,8 @@
 import React from 'react'
-import { Image, Text, View } from 'react-native'
+import { Image, Pressable, Text, View } from 'react-native'
 
 import { swatchOf } from '../pickingRules'
+import { pt } from '../pickingTexts'
 
 // Shared building blocks of the picking screens (photo + variation chips).
 
@@ -34,5 +35,28 @@ export const Thumb = ({ group, coverUrl, styles, big = false, photoStyle = null,
     ) : (
       <Text style={[big ? styles.productInitial : styles.thumbInitial, initialStyle]}>{String(group.name || '?').charAt(0).toUpperCase()}</Text>
     )}
+  </View>
+)
+
+/**
+ * Top bar of a picking screen (ui-ppc#147): title on the left and "✕ Fechar" on the right, always on screen,
+ * so a scanned or tapped product is closed at once and the list comes back. `leading` = small photo.
+ */
+export const ScreenBar = ({ title, subtitle = '', onClose, styles, leading = null }) => (
+  <View style={styles.screenBar}>
+    {leading}
+    <View style={styles.screenBarText}>
+      <Text accessibilityRole="header" numberOfLines={2} style={styles.screenBarTitle}>{title}</Text>
+      {subtitle ? <Text numberOfLines={2} style={styles.meta}>{subtitle}</Text> : null}
+    </View>
+    <Pressable
+      accessibilityLabel={pt('closeScreen')}
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onClose}
+      style={styles.closeButton}
+    >
+      <Text style={styles.closeButtonText}>{`✕ ${pt('closeScreen')}`}</Text>
+    </Pressable>
   </View>
 )
