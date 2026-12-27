@@ -7,6 +7,8 @@ import useProductCoverUrls, { normalizeProductId } from './useProductCoverUrls'
 import { formatQuantity, pendingProducts, resolveStageScale, shipmentDetails } from './productConference'
 import { formatPackedAt } from './scanAlert'
 import { conferenceText } from './conferenceTexts'
+import DisplayProductAssistant from '../../../../components/assistant/DisplayProductAssistant'
+import { productAssistantCode } from '../../../../components/assistant/assistantRules'
 
 const STACK_BELOW_WIDTH = 900
 
@@ -27,8 +29,10 @@ const ALERTS = {
  * Shipping conference by products on the TV (ui-ppc#43, prototype accepted by Design): no orders and
  * no people. The scanned shipment shows its products one at a time, the checked ones leave, a shipment
  * scanned again turns red and warnings take the whole screen. Nothing here needs a click.
+ * `assistant`: the product assistant block beside the product in focus (app-community#2141), on the
+ * Conferência display; the packing view of Separação leaves it off to keep the whole height.
  */
-const ProductConferenceStage = ({ shipments, actions = null }) => {
+const ProductConferenceStage = ({ shipments, actions = null, assistant = false }) => {
   const { width } = useWindowDimensions()
   const { ppcColors } = useDisplayTheme()
   const scale = resolveStageScale(width)
@@ -44,6 +48,7 @@ const ProductConferenceStage = ({ shipments, actions = null }) => {
   const focus = remaining[0] || null
   const queue = remaining.slice(1)
   const position = allProducts.length - remaining.length + 1
+  const assistantCode = assistant && focus ? productAssistantCode(focus) : ''
 
   let body
   if (alert) {
@@ -80,13 +85,18 @@ const ProductConferenceStage = ({ shipments, actions = null }) => {
         {formatShipmentDetails(packing) ? (
           <Text style={styles.queueText}>{formatShipmentDetails(packing)}</Text>
         ) : null}
-        <ProductFocusCard
-          product={focus}
-          coverUrl={coverUrls[normalizeProductId(focus.product_id)]}
-          tone={repeat ? 'repeat' : 'normal'}
-          scale={scale}
-          stacked={stacked}
-        />
+        <View style={[styles.focusRow, !stacked && styles.focusRowWide]}>
+          <View style={!stacked && styles.focusMain}>
+            <ProductFocusCard
+              product={focus}
+              coverUrl={coverUrls[normalizeProductId(focus.product_id)]}
+              tone={repeat ? 'repeat' : 'normal'}
+              scale={scale}
+              stacked={stacked}
+            />
+          </View>
+          {assistantCode ? <DisplayProductAssistant code={assistantCode} /> : null}
+        </View>
         <View style={styles.queueRow}>
           <Text style={styles.queueText}>
             {allProducts.length > 1
@@ -142,6 +152,9 @@ const createStyles = (scale, ppcColors) => {
     idleTitle: { fontSize: s(84), fontWeight: '800', color: ppcColors.textPrimary, textAlign: 'center' },
     idleText: { fontSize: s(40), color: ppcColors.textPrimary, textAlign: 'center' },
     productStage: { flexGrow: 1, gap: s(24), minHeight: s(800) },
+    focusRow: { gap: s(24) },
+    focusRowWide: { flexDirection: 'row', alignItems: 'flex-start' },
+    focusMain: { flex: 1 },
     repeatBanner: { backgroundColor: ppcColors.danger, borderRadius: s(20), paddingVertical: s(22), paddingHorizontal: s(36) },
     repeatText: { fontSize: s(46), fontWeight: '800', color: ppcColors.onAccent },
     queueRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: s(16) },

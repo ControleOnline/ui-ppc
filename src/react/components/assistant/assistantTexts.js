@@ -39,6 +39,9 @@ const DEFAULTS = {
     units: 'un',
     noSuppliers: 'Nenhum fornecedor cadastrado',
     noPurchases: 'Nenhum pedido de compra recente',
+    minimumShort: 'mín.',
+    maximumShort: 'máx.',
+    aiFallback: 'IA',
   },
   message: {
     position: 'Posição = em estoque + em trânsito − reservado + já comprado',

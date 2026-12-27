@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -39,6 +40,8 @@ import useKeyboardScanner from './useKeyboardScanner'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
 import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
+import DisplayProductAssistant from '../../../components/assistant/DisplayProductAssistant'
+import { productAssistantCode } from '../../../components/assistant/assistantRules'
 
 const getFirstResponseMember = response => {
   const items = getHydraItems(response)
@@ -83,6 +86,9 @@ const DisplayOrderConference = () => {
   const [manualCode, setManualCode] = useState('')
   const [readyLoading, setReadyLoading] = useState(false)
   const [persistingIds, setPersistingIds] = useState({})
+  // Product of the last matched scan, shown by the product assistant block (app-community#2141).
+  const [assistantCode, setAssistantCode] = useState('')
+  const isWide = useWindowDimensions().width >= 900
 
   const persistedCheckedIdsRef = useRef({})
 
@@ -226,6 +232,7 @@ const DisplayOrderConference = () => {
       if (result.completedNow) {
         void markOrderProductChecked(result.target)
       }
+      setAssistantCode(productAssistantCode(result.target?.orderProduct || {}))
 
       return result.state
     })
@@ -303,45 +310,48 @@ const DisplayOrderConference = () => {
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <EmbeddedCameraScanner deviceConfig={currentDeviceConfig} onScan={handleScan} />
-      <ScrollView style={styles.body} contentContainerStyle={styles.content}>
-        <View style={styles.headerCard}>
-          <OrderHeader
-            order={order}
-            isKds
-            showPricing={false}
-            showWaitingTime={false}
-            metaText={order?.client?.name || ''}
-          />
-        </View>
-
-        <View style={styles.productsCard}>
-          {targets.length ? (
-            <OrderProducts
+      <View style={[styles.body, isWide && styles.bodyWide]}>
+        <ScrollView style={styles.body} contentContainerStyle={styles.content}>
+          <View style={styles.headerCard}>
+            <OrderHeader
               order={order}
-              orderProducts={orderProducts}
-              productCards={presentationCards}
-              styles={orderProductsStyles}
-              showDetails
-              showDescriptions={false}
+              isKds
               showPricing={false}
-              showImages
-              showHierarchyGuides
-              showRootStatusMarker={false}
-              showGroupStatusMarker={false}
-              hierarchyGuideColor={ppcColors.border}
-              queueIdentificationMode={queueIdentificationMode}
-              statusIndicatorMode={statusIndicatorMode}
-              showUnitQuantity={showUnitQuantity}
-              showGroupNames={showGroupNames}
-              compact
-              renderActions={renderConferenceAction}
-              resolveItemColor={getOrderProductStatusColor}
+              showWaitingTime={false}
+              metaText={order?.client?.name || ''}
             />
-          ) : (
-            <Text style={styles.emptyText}>Nenhum item conferivel neste pedido.</Text>
-          )}
-        </View>
-      </ScrollView>
+          </View>
+
+          <View style={styles.productsCard}>
+            {targets.length ? (
+              <OrderProducts
+                order={order}
+                orderProducts={orderProducts}
+                productCards={presentationCards}
+                styles={orderProductsStyles}
+                showDetails
+                showDescriptions={false}
+                showPricing={false}
+                showImages
+                showHierarchyGuides
+                showRootStatusMarker={false}
+                showGroupStatusMarker={false}
+                hierarchyGuideColor={ppcColors.border}
+                queueIdentificationMode={queueIdentificationMode}
+                statusIndicatorMode={statusIndicatorMode}
+                showUnitQuantity={showUnitQuantity}
+                showGroupNames={showGroupNames}
+                compact
+                renderActions={renderConferenceAction}
+                resolveItemColor={getOrderProductStatusColor}
+              />
+            ) : (
+              <Text style={styles.emptyText}>Nenhum item conferivel neste pedido.</Text>
+            )}
+          </View>
+        </ScrollView>
+        <DisplayProductAssistant code={assistantCode} />
+      </View>
 
       <View style={styles.footer}>
         <View style={styles.footerTop}>

@@ -82,7 +82,7 @@ export const StockMetrics = ({ data, items, styles }) => {
           <Text style={styles.explainTitle}>{at('title', 'howSuggestion')}</Text>
           <Text style={styles.explainText}>{at('message', 'position')}</Text>
           <Text style={styles.explainText}>
-            {`${formatQuantity(numbers.available)} + ${formatQuantity(numbers.transit)} − ${formatQuantity(numbers.reserved)} + ${formatQuantity(numbers.purchased)} = ${formatQuantity(numbers.position)} · mín. ${formatQuantity(numbers.minimum)} · máx. ${formatQuantity(numbers.maximum)}`}
+            {`${formatQuantity(numbers.available)} + ${formatQuantity(numbers.transit)} − ${formatQuantity(numbers.reserved)} + ${formatQuantity(numbers.purchased)} = ${formatQuantity(numbers.position)} · ${at('label', 'minimumShort')} ${formatQuantity(numbers.minimum)} · ${at('label', 'maximumShort')} ${formatQuantity(numbers.maximum)}`}
           </Text>
           <Text style={styles.explainText}>{at('message', REASON_TEXT[numbers.reason] || 'enough')}</Text>
         </View>
