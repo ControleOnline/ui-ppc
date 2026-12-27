@@ -7,6 +7,7 @@ import {
   mergeSettings,
   normalizeId,
   normalizeScanResult,
+  productAssistantCode,
   purchaseStatusTone,
   settingsPayload,
   splitItems,
@@ -103,7 +104,8 @@ describe('floating button drag', () => {
 describe('helpers', () => {
   it('initial of the AI name', () => {
     expect(aiInitial(' clara')).toBe('C')
-    expect(aiInitial('')).toBe('IA')
+    expect(aiInitial('', 'IA')).toBe('IA')
+    expect(aiInitial('')).toBe('')
   })
 
   it('status tone never decides alone (text goes along)', () => {
@@ -131,5 +133,12 @@ describe('helpers', () => {
     expect(displayAssistantCode({ screen: 'product', current: { product_id: 12, variation_id: '345' } })).toBe('P12-345')
     expect(displayAssistantCode({ screen: 'product', current: { product_id: 12, variation_id: 'Azul / M' } })).toBe('P12')
     expect(displayAssistantCode({ screen: 'list' })).toBe('')
+  })
+
+  it('builds the internal code of a shipment product or an order item for the Conferência displays', () => {
+    expect(productAssistantCode({ product_id: 7 })).toBe('P7')
+    expect(productAssistantCode({ product: '/products/88' })).toBe('P88')
+    expect(productAssistantCode({ product: { '@id': '/products/9' }, variation_id: '12' })).toBe('P9-12')
+    expect(productAssistantCode({})).toBe('')
   })
 })
