@@ -1,6 +1,6 @@
 import { resolveDefaultStorage } from '../scanner/cameraGuard'
 
-// Position and "hidden" of the floating button live on the device (app-community#2141).
+// Position of the floating button lives on the device (app-community#2141); "hidden" only until the app reopens.
 export const POSITION_KEY = 'co:product-assistant:offset'
 export const HIDDEN_KEY = 'co:product-assistant:hidden'
 
@@ -28,5 +28,5 @@ export const writeAssistantValue = async (key, value) => {
   }
 }
 
-/** Shows the floating button again after the user hid it (menu "Assistente" of the app). */
+/** Clears a "hidden" saved by 1.0.113; hiding is per app session since 1.0.114. */
 export const showProductAssistantAgain = () => writeAssistantValue(HIDDEN_KEY, null)

@@ -6,7 +6,7 @@ import useProductAssistant from './useProductAssistant'
 import ProductAssistantButton from './ProductAssistantButton'
 import ProductAssistantSheet from './ProductAssistantSheet'
 import { assistantText as at } from './assistantTexts'
-import { HIDDEN_KEY, readAssistantValue, writeAssistantValue } from './assistantStorage'
+import { HIDDEN_KEY, writeAssistantValue } from './assistantStorage'
 
 const UNDO_MS = 6000
 
@@ -26,15 +26,11 @@ const ProductAssistantHost = ({ app, companyId: companyIdProp, facing = 'back' }
   const [toast, setToast] = useState(false)
   const timer = useRef(null)
 
+  // Hiding lasts until the app is opened again (there is no menu entry to bring it back). A value saved by
+  // 1.0.113, which kept it hidden on the device for good, is cleared.
   useEffect(() => {
-    let alive = true
-    void readAssistantValue(HIDDEN_KEY).then(value => {
-      if (alive) setHidden(value === '1')
-    })
-    return () => {
-      alive = false
-      clearTimeout(timer.current)
-    }
+    void writeAssistantValue(HIDDEN_KEY, null)
+    return () => clearTimeout(timer.current)
   }, [])
 
   // A company that stops allowing "close" brings the button back.
@@ -43,7 +39,6 @@ const ProductAssistantHost = ({ app, companyId: companyIdProp, facing = 'back' }
   const hide = useCallback(() => {
     setHidden(true)
     setToast(true)
-    void writeAssistantValue(HIDDEN_KEY, '1')
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setToast(false), UNDO_MS)
   }, [])
@@ -52,7 +47,6 @@ const ProductAssistantHost = ({ app, companyId: companyIdProp, facing = 'back' }
     clearTimeout(timer.current)
     setHidden(false)
     setToast(false)
-    void writeAssistantValue(HIDDEN_KEY, null)
   }, [])
 
   if (!settings.enabled) return null
