@@ -1,9 +1,9 @@
 {
-  "version": "1.0.120",
+  "version": "1.0.122",
   "rc": 1,
-  "branch": "rc/1.0.120-rc.1",
-  "baseMaster": "dc4ce7f3268cef32b1789142aa5d143bfb05ed93",
-  "baseStaging": "240f335fb7c0040e688369ba16c884288c2fdfcf",
+  "branch": "rc/1.0.122-rc.1",
+  "baseMaster": "899ca01817dcf87eade36044d8641c57faec5513",
+  "baseStaging": "8489a4d418e8e5668a99f8840bdcc38a31757808",
   "tasks": [
     146,
     147
@@ -15,7 +15,7 @@
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "43c157e9cc4a237227e4f399c0874d3d3e86037a"
+    "ControleOnline/ui-ppc": "899ca01817dcf87eade36044d8641c57faec5513"
   },
   "policy": "Bloco 8 Jagun\u00e7os (dono 27/12); Design/UX: telas de separa\u00e7\u00e3o revisadas com capturas mobile+desktop",
   "force_deploy": true,
@@ -27,5 +27,5 @@
       "PR #155 (pre\u00e7o da Consulta, ajuste do Design/UX)"
     ]
   },
-  "validation": "master 1.0.117 + cherry-pick -x -m1 do merge do PR #151 + cherry-pick do PR #155 (jest verde nos dois PRs). Versao 1.0.120 (dev publicou 1.0.119 e 1.0.121)."
+  "validation": "Mesmo conteudo da rc/1.0.120-rc.1 (master 899ca01). O npm recusou 1.0.120 porque o dev ja publicou 1.0.121 como latest; so a versao sobe para 1.0.122."
 }
