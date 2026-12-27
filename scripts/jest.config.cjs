@@ -12,6 +12,8 @@ module.exports = {
   rootDir: path.resolve(__dirname, '..'),
   testEnvironment: 'node',
   testMatch: [
+    '<rootDir>/src/tests/react/components/assistant/assistantRules.test.js',
+    '<rootDir>/src/tests/react/components/assistant/assistantSyntax.test.js',
     '<rootDir>/src/tests/react/components/scanner/cameraSupport.test.js',
     '<rootDir>/src/tests/react/components/scanner/cameraGuard.test.js',
     '<rootDir>/src/tests/react/components/scanner/embeddedCameraScan.test.js',
