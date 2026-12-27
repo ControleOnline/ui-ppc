@@ -1,31 +1,26 @@
 {
-  "version": "1.0.122",
+  "version": "1.0.124",
   "rc": 1,
-  "branch": "rc/1.0.122-rc.1",
-  "baseMaster": "899ca01817dcf87eade36044d8641c57faec5513",
-  "baseStaging": "8489a4d418e8e5668a99f8840bdcc38a31757808",
+  "branch": "rc/1.0.124-rc.1",
+  "baseMaster": "8a45da31dc8363f3d1b383c1e0227815f1a0d686",
+  "baseStaging": "6b3ff383d2c7b3abfd8cf63741670d1e068fcaa2",
   "tasks": [
-    146,
-    147
+    158
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#146",
-    "ControleOnline/ui-ppc#147"
+    "ControleOnline/ui-ppc#158"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "899ca01817dcf87eade36044d8641c57faec5513"
+    "ControleOnline/ui-ppc": "a662cf7605faaaffdfceb825272edaf7f25fa232"
   },
-  "policy": "Bloco 8 Jagun\u00e7os (dono 27/12); Design/UX: telas de separa\u00e7\u00e3o revisadas com capturas mobile+desktop",
+  "policy": "Ordem do Kim 27/12 17:11: camera do display ligada por padrao e configuravel (par de ui-common#342)",
   "force_deploy": true,
   "sources": {
-    "task-146": [
-      "d0aa365 (merge PR #151)"
-    ],
-    "task-147": [
-      "PR #155 (pre\u00e7o da Consulta, ajuste do Design/UX)"
+    "task-158": [
+      "PR #159"
     ]
   },
-  "validation": "Mesmo conteudo da rc/1.0.120-rc.1 (master 899ca01). O npm recusou 1.0.120 porque o dev ja publicou 1.0.121 como latest; so a versao sobe para 1.0.122."
+  "validation": "master 1.0.122 + cherry-pick -x do PR #159 (jest verde). Versao 1.0.124 (npm latest 1.0.123 do dev)."
 }
