@@ -10,11 +10,23 @@ const {
 } = require('../../../../react/components/scanner/embeddedCameraScan')
 
 describe('resolveDisplayCameraScan (ui-ppc#77)', () => {
-  it('is off by default and for unknown values', () => {
+  it('stays off while the device config has not loaded', () => {
     expect(resolveDisplayCameraScan(null)).toBe('off')
-    expect(resolveDisplayCameraScan({ configs: '{}' })).toBe('off')
-    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":"banana"}' })).toBe('off')
-    expect(resolveDisplayCameraScan({ configs: 'not json' })).toBe('off')
+    expect(resolveDisplayCameraScan(undefined)).toBe('off')
+  })
+
+  it('is on (front) by default when the key is missing or unknown (ui-ppc#158)', () => {
+    expect(resolveDisplayCameraScan({ configs: '{}' })).toBe('front')
+    expect(resolveDisplayCameraScan({})).toBe('front')
+    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":"banana"}' })).toBe('front')
+    expect(resolveDisplayCameraScan({ configs: 'not json' })).toBe('front')
+    expect(resolveDisplayCameraScan({ configs: '{"display-camera-scan":""}' })).toBe('front')
+  })
+
+  it('is off only when saved off', () => {
+    for (const value of ['off', 'OFF', '0', 'false', 'no', 'none']) {
+      expect(resolveDisplayCameraScan({ configs: { 'display-camera-scan': value } })).toBe('off')
+    }
   })
 
   it('reads front and back from JSON string or object configs', () => {
@@ -66,6 +78,10 @@ describe('cameraFacingForDeviceConfig (ui-ppc#80)', () => {
   it('falls back to the back camera when the scan is off or not configured', () => {
     expect(cameraFacingForDeviceConfig(null)).toBe('back')
     expect(cameraFacingForDeviceConfig({ configs: '{"display-camera-scan":"off"}' })).toBe('back')
+  })
+
+  it('uses the front camera when the key is missing (on by default, ui-ppc#158)', () => {
+    expect(cameraFacingForDeviceConfig({ configs: '{}' })).toBe('front')
   })
 })
 
