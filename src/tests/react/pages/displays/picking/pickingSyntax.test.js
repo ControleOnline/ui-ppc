@@ -43,4 +43,9 @@ describe('picking screens (source contract)', () => {
     expect(product).not.toMatch(/<Thumb[^>]*\bbig\b/)
     expect(consult).not.toMatch(/<Thumb[^>]*\bbig\b/)
   })
+
+  it('keeps the price on one line on a phone card (ui-ppc#147 Design/UX)', () => {
+    const consult = read(path.join(root, 'pages/displays/picking/components/PickingConsultScreen.js'))
+    expect(consult).toMatch(/styles\.statValueMoney\][^>]*numberOfLines=\{1\}[^>]*>\{formatMoney\(product\.price\)\}/)
+  })
 })

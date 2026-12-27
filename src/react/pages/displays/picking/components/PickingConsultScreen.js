@@ -47,7 +47,7 @@ const ConsultScreen = ({ picking, coverUrls, styles }) => {
         <View style={styles.statGrid}>
           <View style={styles.stat}>
             <Text style={styles.statLabel}>{pt('price')}</Text>
-            <Text style={styles.statValue}>{formatMoney(product.price)}</Text>
+            <Text style={[styles.statValue, styles.statValueMoney]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{formatMoney(product.price)}</Text>
           </View>
           <View style={styles.stat}>
             <Text style={styles.statLabel}>{pt('stockOwn')}</Text>

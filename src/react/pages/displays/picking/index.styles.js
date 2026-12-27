@@ -150,6 +150,8 @@ const createStyles = ppcColors => {
     statLeft: { backgroundColor: tint(accent, 0.08), borderColor: tint(accent, 0.3) },
     statLabel: { fontSize: 14, color: muted },
     statValue: { fontSize: 40, fontWeight: '800', color: text },
+    // Money does not wrap on a phone card ("R$ 15,0" / "0", ui-ppc#147 Design/UX).
+    statValueMoney: { fontSize: 28 },
     statValueSuccess: { color: success },
     statValueAccent: { color: accent },
     fieldLabel: { fontSize: 16, fontWeight: '700', color: text },
