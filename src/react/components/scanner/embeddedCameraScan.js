@@ -19,10 +19,18 @@ const parseConfigs = configs => {
   }
 }
 
-/** 'off' | 'front' | 'back' from the device_config of the display (anything else is off). */
+const CAMERA_OFF_VALUES = ['off', '0', 'false', 'no', 'none']
+
+/**
+ * 'off' | 'front' | 'back' from the device_config of the display (ui-ppc#158). On by default: a loaded
+ * config without the key (or with an unknown value) reads the front camera; only a saved 'off' turns
+ * it off. Before the config loads (no deviceConfig) it stays off, so the camera does not flash on.
+ */
 export const resolveDisplayCameraScan = deviceConfig => {
-  const value = String(parseConfigs(deviceConfig?.configs)?.[DISPLAY_CAMERA_SCAN_CONFIG_KEY] ?? '').trim().toLowerCase()
-  return value === 'front' || value === 'back' ? value : 'off'
+  if (!deviceConfig) return 'off'
+  const value = String(parseConfigs(deviceConfig.configs)?.[DISPLAY_CAMERA_SCAN_CONFIG_KEY] ?? '').trim().toLowerCase()
+  if (value === 'front' || value === 'back') return value
+  return CAMERA_OFF_VALUES.includes(value) ? 'off' : 'front'
 }
 
 /** expo-camera `facing` for the mode, or null when the camera stays off. */
