@@ -1,6 +1,7 @@
 const {
   LABEL_PRINT_MODE_BROWSER,
   LABEL_PRINT_MODE_SERVER,
+  findPrinterOption,
   pickServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
@@ -33,6 +34,18 @@ describe('where labels print (ui-ppc#91)', () => {
     expect(pickServerPrinter({ printerOptions: options, selectedValue: 'browser', configuredValue: '/device_configs/2', getValue }).device).toBe('66:32:0F:E0:D3:49')
     expect(pickServerPrinter({ printerOptions: options, configuredValue: 'none', getValue })).toBe(null)
     expect(pickServerPrinter({ printerOptions: [], configuredValue: 'x' })).toBe(null)
+  })
+
+  it('finds the fixed printer by its device id when the options use the config IRI (ui-ppc#144)', () => {
+    const options = [{ device: 'AA', configIri: '/device_configs/1' }, { device: '66:32:0F:E0:D3:49', configIri: '/device_configs/486' }]
+    const getValue = option => option.configIri
+    // Production: device config `printer` = Bluetooth address, option value = /device_configs/486.
+    expect(pickServerPrinter({ printerOptions: options, selectedValue: '', configuredValue: '66:32:0F:E0:D3:49', getValue }).configIri).toBe('/device_configs/486')
+    expect(pickServerPrinter({ printerOptions: options, selectedValue: 'browser', configuredValue: '66:32:0F:E0:D3:49', getValue }).device).toBe('66:32:0F:E0:D3:49')
+    expect(findPrinterOption({ printerOptions: options, value: '66:32:0F:E0:D3:49', getValue }).configIri).toBe('/device_configs/486')
+    expect(findPrinterOption({ printerOptions: options, value: '/device_configs/1', getValue }).device).toBe('AA')
+    expect(findPrinterOption({ printerOptions: options, value: '  ', getValue })).toBe(null)
+    expect(findPrinterOption({ printerOptions: null, value: 'AA' })).toBe(null)
   })
 
   it('asks the API for a device print only when a printer is given', () => {

@@ -23,6 +23,7 @@ import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import { buildThermalLabelJobs } from './labelEscPos'
 import {
   LABEL_PRINT_MODE_SERVER,
+  findPrinterOption,
   pickServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
@@ -301,9 +302,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     ? storedCompanyConfigs
     : currentCompany?.configs
   const printerChangeAllowed = isCompanyPrinterChangeAllowed(companyConfigs)
-  const devicePrinter = configuredPrinterValue
-    ? printerOptions.find(option => getPrinterOptionValue(option) === configuredPrinterValue)
-    : null
+  // The device config keeps the printer device id; the options use their config IRI (ui-ppc#144).
+  const devicePrinter = findPrinterOption({ printerOptions, value: configuredPrinterValue, getValue: getPrinterOptionValue })
+  const devicePrinterValue = devicePrinter ? getPrinterOptionValue(devicePrinter) : ''
   // Web prints through the browser; the app has no pdf.js, so with a fixed printer the API rasterizes
   // the labels and queues them for it (ui-ppc#91).
   const printCapability = resolveLabelPrintCapability({
@@ -312,11 +313,10 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     configuredPrinter: configuredPrinterValue,
   })
   useEffect(() => {
-    if (defaultPrinterAppliedRef.current || !configuredPrinterValue) return
-    if (!printerOptions.some(option => getPrinterOptionValue(option) === configuredPrinterValue)) return
+    if (defaultPrinterAppliedRef.current || !devicePrinterValue) return
     defaultPrinterAppliedRef.current = true
-    setPrintOptions(options => ({ ...options, destination: configuredPrinterValue, layout: LABEL_LAYOUT_THERMAL }))
-  }, [configuredPrinterValue, printerOptions])
+    setPrintOptions(options => ({ ...options, destination: devicePrinterValue, layout: LABEL_LAYOUT_THERMAL }))
+  }, [devicePrinterValue])
 
   // `orderIds`: only the labels of those shipments, printed again even if already printed.
   const runLabelPrint = useCallback(async (orderIds = null) => {

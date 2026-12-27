@@ -19,13 +19,25 @@ export const resolveLabelPrintCapability = ({ platform, webPrint = false, config
   return { mode: fixed ? LABEL_PRINT_MODE_SERVER : null, canPrint: fixed }
 }
 
+/**
+ * Option that a stored value points to. The device config `printer` keeps the printer device id
+ * (a Bluetooth address, for example) while an option value is its config IRI, so both are accepted (ui-ppc#144).
+ */
+export const findPrinterOption = ({ printerOptions = [], value = '', getValue = printer => printer?.device }) => {
+  const wanted = String(value || '').trim()
+  if (!wanted) return null
+  const options = Array.isArray(printerOptions) ? printerOptions : []
+  return (
+    options.find(option => String(getValue(option) || '').trim() === wanted) ||
+    options.find(option => String(option?.device || '').trim() === wanted) ||
+    null
+  )
+}
+
 /** Printer (`{device, ...}`) that receives the labels of the server mode: the chosen one, else the fixed one. */
 export const pickServerPrinter = ({ printerOptions = [], selectedValue = '', configuredValue = '', getValue = printer => printer?.device }) => {
-  const options = Array.isArray(printerOptions) ? printerOptions : []
   for (const wanted of [selectedValue, configuredValue]) {
-    const value = String(wanted || '').trim()
-    if (!value) continue
-    const found = options.find(option => String(getValue(option) || '').trim() === value)
+    const found = findPrinterOption({ printerOptions, value: wanted, getValue })
     if (found?.device) return found
   }
   return null
