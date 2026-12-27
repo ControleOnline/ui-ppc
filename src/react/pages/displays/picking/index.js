@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useStore } from '@store'
 
@@ -30,6 +30,8 @@ import ProductScreen, { ChooseScreen } from './components/PickingProductScreen'
 import ConsultScreen, { NotFoundScreen } from './components/PickingConsultScreen'
 import SearchModal from './components/PickingSearchModal'
 import PackageView from './components/PickingPackageView'
+import DisplayProductAssistant from '../../../components/assistant/DisplayProductAssistant'
+import { displayAssistantCode } from '../../../components/assistant/assistantRules'
 
 /**
  * Picking (separação) display, ui-ppc#41: before packing, the operator picks every product of the
@@ -133,6 +135,10 @@ const PickingDisplay = ({ display }) => {
     [board.groups, packingProducts, picking.notFound],
   )
   const coverUrls = useProductCoverUrls(productIds)
+  const { width } = useWindowDimensions()
+  const isWide = width >= 900
+  const assistantCode = displayAssistantCode(picking)
+  const hasScreen = (picking.screen === 'list' && !packingView) || ['product', 'choose', 'consult', 'notFound'].includes(picking.screen)
   const { totals } = board
 
   return (
@@ -203,11 +209,20 @@ const PickingDisplay = ({ display }) => {
           )}
         </View>
       ) : null}
-      {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
-      {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
-      {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
-      {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
-      {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}
+      {/* Product assistant beside the scanned product when the company enabled it for PCP (app-community#2141). */}
+      {/* Rendered only when a screen shows, so the packing view keeps the whole height as before. */}
+      {hasScreen ? (
+        <View style={[styles.assistantRow, isWide && styles.assistantRowWide]}>
+          <View style={{ flex: 1 }}>
+            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
+            {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
+            {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
+            {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
+            {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}
+          </View>
+          <DisplayProductAssistant code={assistantCode} companyId={currentCompany?.id} />
+        </View>
+      ) : null}
       <SearchModal picking={view} styles={styles} />
 
       {picking.message ? (
