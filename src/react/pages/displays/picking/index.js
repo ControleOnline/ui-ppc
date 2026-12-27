@@ -15,7 +15,6 @@ import HeaderIconButton from '../../../components/HeaderIconButton'
 import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraScanner'
 import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipments'
-import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLabelPrintPanel'
 import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
 import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled, isDisplayPickingScanPicksAll } from '../orders/marketplace/labelPrintSetting'
@@ -162,7 +161,7 @@ const PickingDisplay = ({ display }) => {
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
         </View>
         {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
-        <MarketplaceLabelPrintButton shipments={shipments} />
+        {/* One print button only (ui-ppc#146): the labelled "Imprimir etiquetas" below opens the modal. */}
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
         {/* Manual search lives here, never inside a scan result (ui-ppc#71). */}
         <HeaderIconButton icon="magnify" label={pt('searchLabel')} onPress={picking.openSearch} active={Boolean(picking.search)} />
@@ -215,7 +214,7 @@ const PickingDisplay = ({ display }) => {
         <View style={[styles.assistantRow, isWide && styles.assistantRowWide]}>
           <View style={{ flex: 1 }}>
             {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
-            {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
+            {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} companyId={currentCompany?.id} /> : null}
             {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
             {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
             {picking.screen === 'notFound' ? <NotFoundScreen picking={picking} styles={styles} /> : null}
