@@ -64,5 +64,5 @@ export const fetchPrintQueue = async printerDevice => {
   if (!device) return []
   const answer = await api.fetch('/spools', { params: { 'device.device': device, 'order[id]': 'asc', itemsPerPage: 50 } })
   const rows = Array.isArray(answer) ? answer : answer?.['hydra:member'] || answer?.member || []
-  return rows.map(row => ({ id: row.id, registerDate: row.registerDate || null }))
+  return rows.map(row => ({ id: row.id, registerDate: row.registerDate || null, status: String(row.status?.status || '').toLowerCase() }))
 }
