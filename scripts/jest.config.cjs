@@ -36,6 +36,7 @@ module.exports = {
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/productConference.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/scanAlert.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/shipmentCounter.test.js',
+    '<rootDir>/src/tests/react/pages/displays/orders/marketplace/workedToday.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/operationalInsights.utils.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/orderVisibility.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/ordersTopCounter.test.js',
