@@ -4,7 +4,6 @@ import { Text, View } from 'react-native'
 import { fetchPrintQueue } from './marketplaceShipmentsApi'
 import { labelPanelText as t } from './labelPanelTexts'
 
-export const QUEUE_REFRESH_MS = 5000
 
 const jobState = job => {
   if (job.sending) return t('label', 'printQueueSending')
@@ -23,20 +22,19 @@ const formatTime = value => {
 const PrintQueueList = ({ printerDevice, sent = [], version = 0, styles }) => {
   const [queue, setQueue] = useState(null)
 
-  // Refreshed while the modal is open, so a job just sent shows up and leaves when printed.
+  // No polling (owner, 28/12): reloads only on events — modal opened, the print answer, a print event of the app.
   useEffect(() => {
     let alive = true
-    const load = () => fetchPrintQueue(printerDevice)
+    fetchPrintQueue(printerDevice)
       .then(rows => { if (alive) setQueue(rows) })
       .catch(() => { if (alive) setQueue(current => current ?? []) })
-    load()
-    const timer = setInterval(load, QUEUE_REFRESH_MS)
-    return () => { alive = false; clearInterval(timer) }
+    return () => { alive = false }
   }, [printerDevice, version])
 
   if (!printerDevice) return null
   // Jobs just sent appear at once, before the API answers (app-community#2349).
-  const rows = [...(queue || []), ...sent]
+  const known = new Set((queue || []).map(job => String(job.id)))
+  const rows = [...(queue || []), ...sent.filter(job => !known.has(String(job.id)))]
   return (
     <View accessibilityLabel={t('label', 'printQueue')} style={styles.printSummary}>
       <Text style={styles.title}>{`${t('label', 'printQueue')} (${rows.length})`}</Text>

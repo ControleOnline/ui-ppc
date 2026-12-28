@@ -102,6 +102,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   // Print queue of the modal (app-community#2349): a job sent shows up at once, then the list reloads from the API.
   const [queueSent, setQueueSent] = useState([])
   const [queueVersion, setQueueVersion] = useState(0)
+  // A print event of this app (the device printed or received a job) reloads the queue at once.
+  const printEventKey = `${printStore.getters?.reload ? 1 : 0}:${(printStore.getters?.items || []).length}:${(printStore.getters?.messages || []).length}`
+  useEffect(() => { setQueueVersion(version => version + 1) }, [printEventKey])
   const [packing, setPacking] = useState(null)
   const [scanAlert, setScanAlert] = useState(null)
   const [checkedProductKeys, setCheckedProductKeys] = useState([])
