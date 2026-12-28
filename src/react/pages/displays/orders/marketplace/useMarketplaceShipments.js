@@ -419,7 +419,11 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     noPrinter: active && labelPrintEnabled && !printCapability.canPrint,
     printerChangeAllowed,
     devicePrinterLabel: devicePrinter ? getPrinterLabel(devicePrinter) : '',
-    queuePrinterDevice: String(devicePrinter?.device || configuredPrinterValue || '').trim(),
+    // Same printer the labels go to (chosen in the modal, else the fixed one), so the queue shows what was sent.
+    queuePrinterDevice: String(
+      pickServerPrinter({ printerOptions, selectedValue: printOptions.destination, configuredValue: configuredPrinterValue, getValue: getPrinterOptionValue })?.device
+        || devicePrinter?.device || '',
+    ).trim(),
     summary,
     summaryStatus,
     retrySummary,

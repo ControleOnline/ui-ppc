@@ -4,6 +4,8 @@ import { Text, View } from 'react-native'
 import { fetchPrintQueue } from './marketplaceShipmentsApi'
 import { labelPanelText as t } from './labelPanelTexts'
 
+export const QUEUE_REFRESH_MS = 5000
+
 const formatTime = value => {
   const date = value ? new Date(value) : null
   if (!date || Number.isNaN(date.getTime())) return ''
@@ -14,12 +16,15 @@ const formatTime = value => {
 const PrintQueueList = ({ printerDevice, styles }) => {
   const [queue, setQueue] = useState(null)
 
+  // Refreshed while the modal is open, so a job just sent shows up and leaves when printed.
   useEffect(() => {
     let alive = true
-    fetchPrintQueue(printerDevice)
+    const load = () => fetchPrintQueue(printerDevice)
       .then(rows => { if (alive) setQueue(rows) })
-      .catch(() => { if (alive) setQueue([]) })
-    return () => { alive = false }
+      .catch(() => { if (alive) setQueue(current => current ?? []) })
+    load()
+    const timer = setInterval(load, QUEUE_REFRESH_MS)
+    return () => { alive = false; clearInterval(timer) }
   }, [printerDevice])
 
   if (!printerDevice || queue === null) return null
