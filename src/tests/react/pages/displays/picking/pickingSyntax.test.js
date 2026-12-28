@@ -43,7 +43,9 @@ describe('picking screens (source contract)', () => {
     // The request goes through the serial label queue (ui-ppc#166), never awaited by the tap.
     const request = hook.indexOf('labelQueueRef.current.run(')
     expect(request).toBeGreaterThan(0)
-    expect(queued).toBeLessThan(request)
+    // The message is only announced after the repeat guard accepted the request: one tap, one message (ui-ppc#22).
+    expect(queued).toBeGreaterThan(request)
+    expect(hook.indexOf('if (!queued) return true')).toBeLessThan(queued)
     expect(hook).not.toMatch(/await\s+(withLabelTimeout\(|labelQueueRef\.current\.run\()/)
     const panel = read(path.join(root, 'pages/displays/orders/marketplace/MarketplaceLabelPrintPanel.js'))
     expect(panel).toMatch(/<PrintQueueList/)

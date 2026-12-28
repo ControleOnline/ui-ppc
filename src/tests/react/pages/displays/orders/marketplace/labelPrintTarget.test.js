@@ -123,6 +123,14 @@ describe('Etiqueta button on the tablet (ui-ppc#166)', () => {
     await expect(queue.run('1', () => Promise.resolve('reprint'))).resolves.toBe('reprint')
   })
 
+  it('keeps the labels taken for a moment after the answer, so a second tap of one gesture is dropped (ui-ppc#22)', async () => {
+    const queue = createLabelRequestQueue({ repeatGuardMs: 30 })
+    await expect(queue.run('all', () => Promise.resolve('ok'))).resolves.toBe('ok')
+    expect(queue.run('all', () => Promise.resolve('again'))).toBe(null)
+    await new Promise(resolve => setTimeout(resolve, 60))
+    await expect(queue.run('all', () => Promise.resolve('later'))).resolves.toBe('later')
+  })
+
   it('a failed request does not block the next one', async () => {
     const queue = createLabelRequestQueue()
     await expect(queue.run('1', () => Promise.reject(new Error('lock')))).rejects.toThrow('lock')

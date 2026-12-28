@@ -69,14 +69,27 @@ export const labelRequestKey = orderIds => {
  * (500, lock wait timeout) while every finished one queued the same label again. `run` returns null when the
  * same labels are already queued or printing, so no second request and no duplicate paper.
  */
-export const createLabelRequestQueue = () => {
+// The API now answers in about a second (spool pending), so the key used to be free again before the modal had
+// finished closing: a second tap of the same gesture sent a second request and a second "enviada para a fila".
+// The key stays taken for a short while after the answer (ui-ppc#22).
+export const LABEL_REPEAT_GUARD_MS = 4000
+
+export const createLabelRequestQueue = ({ repeatGuardMs = 0 } = {}) => {
   let tail = Promise.resolve()
   const pending = new Set()
+  // A failed request frees the key at once (the operator may try again); an answered one keeps it for a while.
+  const release = (key, ok) => {
+    if (ok && repeatGuardMs > 0) setTimeout(() => pending.delete(key), repeatGuardMs)
+    else pending.delete(key)
+  }
   return {
     run: (key, task) => {
       if (pending.has(key)) return null
       pending.add(key)
-      const done = tail.then(() => task()).finally(() => pending.delete(key))
+      const done = tail.then(() => task()).then(
+        value => { release(key, true); return value },
+        error => { release(key, false); throw error },
+      )
       tail = done.catch(() => {})
       return done
     },
