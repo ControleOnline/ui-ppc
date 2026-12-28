@@ -1,8 +1,11 @@
 const {
   LABEL_PRINT_MODE_BROWSER,
   LABEL_PRINT_MODE_SERVER,
+  createLabelRequestQueue,
   findPrinterOption,
+  labelRequestKey,
   pickServerPrinter,
+  resolveServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
   withLabelTimeout,
@@ -71,5 +74,58 @@ describe('labels request with a time limit (ui-ppc#162)', () => {
 
   it('passes the answer through when the API answers in time', async () => {
     await expect(withLabelTimeout(Promise.resolve({ pages: 1 }), 1000)).resolves.toEqual({ pages: 1 })
+  })
+})
+
+describe('Etiqueta button on the tablet (ui-ppc#166)', () => {
+  const BT = '66:32:0F:E0:D3:49'
+  const getValue = option => option.configIri
+
+  it('prints to the fixed device while the printer options are still loading', () => {
+    expect(resolveServerPrinter({ printerOptions: [], configuredValue: BT, getValue })).toEqual({ device: BT })
+    expect(resolveServerPrinter({ printerOptions: undefined, configuredValue: ` ${BT} `, getValue })).toEqual({ device: BT })
+  })
+
+  it('keeps the loaded option when it exists, and no guess once options loaded without it', () => {
+    const options = [{ device: BT, configIri: '/device_configs/486', alias: 'Bluetooth' }]
+    expect(resolveServerPrinter({ printerOptions: options, configuredValue: BT, getValue }).alias).toBe('Bluetooth')
+    expect(resolveServerPrinter({ printerOptions: options, configuredValue: 'AA:BB', getValue })).toBe(null)
+  })
+
+  it('a config IRI or nothing fixed is not a device id', () => {
+    expect(resolveServerPrinter({ printerOptions: [], configuredValue: '/device_configs/486', getValue })).toBe(null)
+    expect(resolveServerPrinter({ printerOptions: [], configuredValue: '', getValue })).toBe(null)
+  })
+
+  it('same labels share a key whatever the order', () => {
+    expect(labelRequestKey([74650, 74649])).toBe(labelRequestKey([74649, 74650]))
+    expect(labelRequestKey(null)).toBe('all')
+    expect(labelRequestKey([])).toBe('all')
+  })
+
+  it('runs label requests one at a time and drops a repeat of labels already on their way', async () => {
+    const queue = createLabelRequestQueue()
+    const events = []
+    let releaseFirst
+    const first = queue.run('1', () => new Promise(resolve => {
+      events.push('start 1')
+      releaseFirst = () => { events.push('end 1'); resolve('one') }
+    }))
+    expect(queue.run('1', () => Promise.resolve('again'))).toBe(null)
+    const second = queue.run('2', () => { events.push('start 2'); return Promise.resolve('two') })
+    await Promise.resolve()
+    expect(events).toEqual(['start 1'])
+    releaseFirst()
+    await expect(first).resolves.toBe('one')
+    await expect(second).resolves.toBe('two')
+    expect(events).toEqual(['start 1', 'end 1', 'start 2'])
+    // Finished: the same labels can be printed again.
+    await expect(queue.run('1', () => Promise.resolve('reprint'))).resolves.toBe('reprint')
+  })
+
+  it('a failed request does not block the next one', async () => {
+    const queue = createLabelRequestQueue()
+    await expect(queue.run('1', () => Promise.reject(new Error('lock')))).rejects.toThrow('lock')
+    await expect(queue.run('1', () => Promise.resolve('ok'))).resolves.toBe('ok')
   })
 })
