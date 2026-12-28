@@ -40,8 +40,11 @@ describe('picking screens (source contract)', () => {
     const hook = read(path.join(root, 'pages/displays/orders/marketplace/useMarketplaceShipments.js'))
     const queued = hook.indexOf('onLabelPrintQueued?.(')
     expect(queued).toBeGreaterThan(0)
-    expect(queued).toBeLessThan(hook.indexOf('withLabelTimeout(requestShipmentLabels'))
-    expect(hook).not.toMatch(/await withLabelTimeout\(requestShipmentLabels/)
+    // The request goes through the serial label queue (ui-ppc#166), never awaited by the tap.
+    const request = hook.indexOf('labelQueueRef.current.run(')
+    expect(request).toBeGreaterThan(0)
+    expect(queued).toBeLessThan(request)
+    expect(hook).not.toMatch(/await\s+(withLabelTimeout\(|labelQueueRef\.current\.run\()/)
     const panel = read(path.join(root, 'pages/displays/orders/marketplace/MarketplaceLabelPrintPanel.js'))
     expect(panel).toMatch(/<PrintQueueList/)
   })
