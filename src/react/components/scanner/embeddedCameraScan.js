@@ -21,6 +21,8 @@ const parseConfigs = configs => {
 
 const CAMERA_OFF_VALUES = ['off', '0', 'false', 'no', 'none']
 
+const isDisplayDeviceConfig = deviceConfig => String(deviceConfig?.type || '').trim().toUpperCase() === 'DISPLAY'
+
 /**
  * 'off' | 'front' | 'back' from the device_config of the display (ui-ppc#158). On by default: a loaded
  * config without the key (or with an unknown value) reads the front camera; only a saved 'off' turns
@@ -30,7 +32,10 @@ export const resolveDisplayCameraScan = deviceConfig => {
   if (!deviceConfig) return 'off'
   const value = String(parseConfigs(deviceConfig.configs)?.[DISPLAY_CAMERA_SCAN_CONFIG_KEY] ?? '').trim().toLowerCase()
   if (value === 'front' || value === 'back') return value
-  return CAMERA_OFF_VALUES.includes(value) ? 'off' : 'front'
+  if (CAMERA_OFF_VALUES.includes(value)) return 'off'
+  // The default "on" is only for the display (tablet) device; a phone or manager device opening the
+  // same screen keeps the camera off unless its config asks for it (dono, 27/12; ui-ppc#162).
+  return isDisplayDeviceConfig(deviceConfig) ? 'front' : 'off'
 }
 
 /** expo-camera `facing` for the mode, or null when the camera stays off. */
