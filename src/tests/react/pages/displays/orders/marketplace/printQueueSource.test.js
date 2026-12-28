@@ -14,9 +14,7 @@ describe('print queue of the labels modal (app-community#2349)', () => {
 
   it('refreshes the queue while the modal is open', () => {
     const list = read('PrintQueueList.js')
-    expect(list).toContain('export const QUEUE_REFRESH_MS = 5000')
-    expect(list).toContain('setInterval(load, QUEUE_REFRESH_MS)')
-    expect(list).toContain('clearInterval(timer)')
+    expect(list).not.toContain('setInterval')
   })
 })
 
@@ -27,7 +25,9 @@ describe('print queue reacts to the print button (app-community#2349)', () => {
     expect(hook).toContain('setQueueVersion(version => version + 1)')
     const list = read('PrintQueueList.js')
     expect(list).toContain('}, [printerDevice, version])')
-    expect(list).toContain('const rows = [...(queue || []), ...sent]')
+    expect(list).toContain('...sent.filter(job => !known.has(String(job.id)))')
+    expect(hook).toContain("concat(spool ? [{ id: spool, registerDate: sentAt, status: 'pending' }] : [])")
+    expect(hook).toContain('useEffect(() => { setQueueVersion(version => version + 1) }, [printEventKey])')
     expect(read('MarketplaceLabelPrintPanel.js')).toContain('sent={shipments.queueSent} version={shipments.queueVersion}')
   })
 
