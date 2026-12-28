@@ -81,7 +81,7 @@ describe('cameraFacingForDeviceConfig (ui-ppc#80)', () => {
   })
 
   it('uses the front camera when the key is missing (on by default, ui-ppc#158)', () => {
-    expect(cameraFacingForDeviceConfig({ configs: '{}' })).toBe('front')
+    expect(cameraFacingForDeviceConfig({ type: 'DISPLAY', configs: '{}' })).toBe('front')
   })
 })
 
