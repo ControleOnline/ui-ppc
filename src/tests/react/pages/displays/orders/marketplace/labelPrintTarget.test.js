@@ -11,7 +11,6 @@ const {
   withLabelTimeout,
 } = require('../../../../../../react/pages/displays/orders/marketplace/labelPrintTarget')
 const { buildLabelsBody } = require('../../../../../../react/pages/displays/orders/marketplace/labelOrderIds')
-const { jest } = require('@jest/globals')
 const { describe, expect, it } = global
 
 describe('where labels print (ui-ppc#91)', () => {
@@ -125,13 +124,11 @@ describe('Etiqueta button on the tablet (ui-ppc#166)', () => {
   })
 
   it('keeps the labels taken for a moment after the answer, so a second tap of one gesture is dropped (ui-ppc#22)', async () => {
-    jest.useFakeTimers()
-    const queue = createLabelRequestQueue({ repeatGuardMs: 4000 })
+    const queue = createLabelRequestQueue({ repeatGuardMs: 30 })
     await expect(queue.run('all', () => Promise.resolve('ok'))).resolves.toBe('ok')
     expect(queue.run('all', () => Promise.resolve('again'))).toBe(null)
-    jest.advanceTimersByTime(4001)
+    await new Promise(resolve => setTimeout(resolve, 60))
     await expect(queue.run('all', () => Promise.resolve('later'))).resolves.toBe('later')
-    jest.useRealTimers()
   })
 
   it('a failed request does not block the next one', async () => {
