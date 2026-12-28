@@ -27,6 +27,9 @@ import {
   pickServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
+  LABEL_BACKGROUND_TIMEOUT_MS,
+  LABEL_TIMEOUT_ERROR,
+  withLabelTimeout,
 } from './labelPrintTarget'
 import useKeyboardScanner from '../useKeyboardScanner'
 import { normalizeScanCode } from '../orderConference'
@@ -68,7 +71,7 @@ export const REPEAT_SCAN_DISMISS_MS = 8000
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
 // `countEnabled`: the screen shows the pending count in its header (product conference, ui-ppc#72), so the
 // summary is read even when this device does not print labels.
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null }) => {
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null, onLabelPrintQueued = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [summaryStatus, setSummaryStatus] = useState(SUMMARY_STATUS_LOADING)
   const [printOptions, setPrintOptions] = useState({
@@ -333,12 +336,23 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
           getValue: getPrinterOptionValue,
         })
         if (!serverPrinter) throw new Error('printer_not_found')
-        const answer = await requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter })
-        outcome = summarizeLabelPrint(answer)
-        setPrintState({ loading: false, printed: outcome.printed, failed: outcome.failed, error: !outcome.ok && !outcome.empty })
-        void reloadSummary(false)
-        onLabelPrintResult?.(outcome)
-        return outcome.ok
+        // Background (ui-ppc#162): the API builds every label before answering, which took long enough to look
+        // frozen. The screen is released at once ("enviada para a fila") and the result arrives as a toast.
+        setPrintState({ loading: false, printed: 0, failed: 0, error: false })
+        setPrintPanelOpen(false)
+        onLabelPrintQueued?.({ printer: getPrinterLabel(serverPrinter) })
+        withLabelTimeout(requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter }), LABEL_BACKGROUND_TIMEOUT_MS)
+          .then(answer => {
+            const result = summarizeLabelPrint(answer)
+            setPrintState({ loading: false, printed: result.printed, failed: result.failed, error: !result.ok && !result.empty })
+            onLabelPrintResult?.(result)
+          })
+          .catch(error => {
+            setPrintState({ loading: false, printed: 0, failed: 0, error: true })
+            onLabelPrintResult?.({ printed: 0, failed: 0, pages: 0, ok: false, timeout: error?.message === LABEL_TIMEOUT_ERROR })
+          })
+          .finally(() => { void reloadSummary(false) })
+        return true
       }
       const response = await requestShipmentLabels(companyId, { ...printOptions, orderIds })
       const printer = printerOptions.find(option => getPrinterOptionValue(option) === printOptions.destination)
@@ -368,13 +382,14 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       })
       printedOk = pages > 0
       outcome = { printed: outcome.printed, failed: outcome.failed, pages, ok: printedOk }
-    } catch {
+    } catch (error) {
       setPrintState({ loading: false, printed: 0, failed: 0, error: true })
+      outcome = { ...outcome, timeout: error?.message === LABEL_TIMEOUT_ERROR }
     }
     void reloadSummary(false)
     onLabelPrintResult?.(outcome)
     return printedOk
-  }, [companyId, configuredPrinterValue, currentDeviceId, onLabelPrintResult, printActions, printCapability.mode, printOptions, printState.loading, printerOptions, reloadSummary])
+  }, [companyId, configuredPrinterValue, currentDeviceId, onLabelPrintQueued, onLabelPrintResult, printActions, printCapability.mode, printOptions, printState.loading, printerOptions, reloadSummary])
 
   const printLabels = useCallback(() => runLabelPrint(null), [runLabelPrint])
   const printOrderLabels = useCallback(orderIds => {
@@ -393,6 +408,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     noPrinter: active && labelPrintEnabled && !printCapability.canPrint,
     printerChangeAllowed,
     devicePrinterLabel: devicePrinter ? getPrinterLabel(devicePrinter) : '',
+    queuePrinterDevice: String(devicePrinter?.device || configuredPrinterValue || '').trim(),
     summary,
     summaryStatus,
     retrySummary,
