@@ -1,27 +1,25 @@
 {
-  "version": "1.0.130",
+  "version": "1.0.132",
   "rc": 1,
-  "branch": "rc/1.0.130-rc.1",
-  "baseMaster": "05bd071d949423624fc7df1509e153b6302566d2",
+  "branch": "rc/1.0.132-rc.1",
+  "baseMaster": "74ab6e15faecebbc73c0d74f62a08efea978fb97",
   "tasks": [
-    170
+    22
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#170",
-    "ControleOnline/app-community#2349"
+    "ControleOnline/ui-ppc#22"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "05bd071d949423624fc7df1509e153b6302566d2"
+    "ControleOnline/ui-ppc": "74ab6e15faecebbc73c0d74f62a08efea978fb97"
   },
   "sources": {
-    "task-170": [
-      "e28519c",
-      "e89f7cd",
-      "d8c9747"
+    "ui-ppc#175": [
+      "ab774d5dcc79cec7406ac635580cff658a3bce68",
+      "ebbea5115283af77832e09a2e8de02d38bdc5a3d"
     ]
   },
-  "policy": "Merge autorizado pelo dono em 28/12 sem nova revisão (QA só barrou o testMatch, já corrigido; jest verde no PR #171).",
+  "validation": "Só a parte de correção do #175 (um toque = uma requisição e uma mensagem; import de pickServerPrinter que faltava). A tela de bipar e a lista do dia ficam fora até o gate de Design/UX.",
   "force_deploy": true
 }
