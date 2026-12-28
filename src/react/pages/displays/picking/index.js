@@ -16,6 +16,7 @@ import EmbeddedCameraScanner from '../../../components/scanner/EmbeddedCameraSca
 import { cameraFacingForDeviceConfig } from '../../../components/scanner/embeddedCameraScan'
 import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipments'
 import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
+import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLabelPrintPanel'
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
 import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled, isDisplayPickingScanPicksAll } from '../orders/marketplace/labelPrintSetting'
 import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAutoPrintDispatcher'
@@ -56,10 +57,14 @@ const PickingDisplay = ({ display }) => {
   // Result of a label print (all or one line) shows as the same toast as the picking messages (ui-ppc#91).
   const labelResultRef = useRef(null)
   const onLabelPrintResult = useCallback(result => labelResultRef.current?.(result), [])
+  // Printing runs in background (ui-ppc#162): say at once where the labels went.
+  const queuedRef = useRef(null)
+  const onLabelPrintQueued = useCallback(info => queuedRef.current?.(info), [])
   const shipments = useMarketplaceShipments({
     companyId: currentCompany?.id,
     enabled: true,
     onLabelPrintResult,
+    onLabelPrintQueued,
     labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
     scanEnabled: false,
     ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
@@ -88,6 +93,9 @@ const PickingDisplay = ({ display }) => {
     resolveUnknown: resolveLabel,
     scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
+  queuedRef.current = info => {
+    picking.toast(`${pt('labelsQueued')}${info?.printer ? ` · ${info.printer}` : ''}`)
+  }
   labelResultRef.current = result => {
     if (result?.empty) {
       picking.toast(pt('labelsNone'))
@@ -144,6 +152,7 @@ const PickingDisplay = ({ display }) => {
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <HiddenScannerInput enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
+        <MarketplaceLabelPrintButton shipments={shipments} />
       <EmbeddedCameraScanner deviceConfig={currentDeviceConfig} enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
       <View style={styles.header}>
         <View style={styles.headerTitleWrap}>
@@ -162,23 +171,11 @@ const PickingDisplay = ({ display }) => {
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
         </View>
         {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
-        {/* One print button only (ui-ppc#146): the labelled "Imprimir etiquetas" below opens the modal. */}
+        {/* One print button only (ui-ppc#146), the small printer icon beside the camera (dono, ui-ppc#162). */}
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
         {/* Manual search lives here, never inside a scan result (ui-ppc#71). */}
         <HeaderIconButton icon="magnify" label={pt('searchLabel')} onPress={picking.openSearch} active={Boolean(picking.search)} />
       </View>
-      {shipments.printEnabled ? (
-        <View style={styles.topActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={pt('printLabelsTop')}
-            onPress={shipments.printPanelOpen ? shipments.closePrintPanel : shipments.openPrintPanel}
-            style={styles.topPrintButton}
-          >
-            <Text style={styles.topPrintButtonText}>{`🖨 ${pt('printLabelsTop')}${shipments.summary.unprinted ? ` (${shipments.summary.unprinted})` : ''}`}</Text>
-          </Pressable>
-        </View>
-      ) : null}
       {picking.loadError ? <Text style={styles.errorText}>{pt('loadError')}</Text> : null}
       <MarketplacePrintPanel shipments={shipments} />
       {autoPrint.jobs.length > 0 ? (

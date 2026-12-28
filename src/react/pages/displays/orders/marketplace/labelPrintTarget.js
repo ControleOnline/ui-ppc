@@ -56,6 +56,8 @@ export const summarizeLabelPrint = response => {
 // request kept the print buttons grey for good (ui-ppc#162); after this delay the print fails with a message.
 export const LABEL_REQUEST_TIMEOUT_MS = 60000
 export const LABEL_TIMEOUT_ERROR = 'label_timeout'
+// "Imprimir todas" builds every label of the day on the API; in background it may take longer.
+export const LABEL_BACKGROUND_TIMEOUT_MS = 180000
 
 export const withLabelTimeout = (promise, ms = LABEL_REQUEST_TIMEOUT_MS) => {
   let timer
