@@ -1,26 +1,26 @@
 {
-  "version": "1.0.124",
+  "version": "1.0.127",
   "rc": 1,
-  "branch": "rc/1.0.124-rc.1",
-  "baseMaster": "8a45da31dc8363f3d1b383c1e0227815f1a0d686",
-  "baseStaging": "6b3ff383d2c7b3abfd8cf63741670d1e068fcaa2",
+  "branch": "rc/1.0.127-rc.1",
+  "baseMaster": "be3d9d278598a90797674249b23bf2d7c45a9d1e",
+  "baseStaging": "ccadcc6eebace1e4c25b524ecb164708783a423a",
   "tasks": [
-    158
+    162
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#158"
+    "ControleOnline/ui-ppc#162"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "a662cf7605faaaffdfceb825272edaf7f25fa232"
+    "ControleOnline/ui-ppc": "da01d451cbe0d56bcfca636c4757ca780241900d"
   },
-  "policy": "Ordem do Kim 27/12 17:11: camera do display ligada por padrao e configuravel (par de ui-common#342)",
+  "policy": "Gates QA + Security + Design/UX aceitos no head 2469d04 (ui-ppc#162); gates-complete -> homologacao (#534)",
   "force_deploy": true,
   "sources": {
-    "task-158": [
-      "PR #159"
+    "task-162": [
+      "PR #163"
     ]
   },
-  "validation": "master 1.0.122 + cherry-pick -x do PR #159 (jest verde). Versao 1.0.124 (npm latest 1.0.123 do dev)."
+  "validation": "master 1.0.124 + cherry-pick -x de 75dce8f 521fba3 9d1c063 2469d04 (PR #163); delta identico ao merge 34671d8 em dev, exceto package.json. Versao 1.0.127 (npm latest 1.0.126 do dev)."
 }
