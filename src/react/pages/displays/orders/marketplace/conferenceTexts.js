@@ -3,9 +3,11 @@
 const DEFAULTS = {
   title: {
     shippingConference: 'Expedição · Conferência',
+    workedToday: 'Trabalhados hoje',
   },
   label: {
     scannerReady: 'Leitor pronto',
+    scannedLabel: 'Etiqueta bipada',
     unit: 'unidade',
     units: 'unidades',
     productOf: 'Produto',

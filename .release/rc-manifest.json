@@ -1,8 +1,8 @@
 {
-  "version": "1.0.132",
+  "version": "1.0.134",
   "rc": 1,
-  "branch": "rc/1.0.132-rc.1",
-  "baseMaster": "74ab6e15faecebbc73c0d74f62a08efea978fb97",
+  "branch": "rc/1.0.134-rc.1",
+  "baseMaster": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd",
   "tasks": [
     22
   ],
@@ -12,7 +12,7 @@
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "74ab6e15faecebbc73c0d74f62a08efea978fb97"
+    "ControleOnline/ui-ppc": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd"
   },
   "sources": {
     "ui-ppc#175": [
@@ -20,6 +20,6 @@
       "ebbea5115283af77832e09a2e8de02d38bdc5a3d"
     ]
   },
-  "validation": "Só a parte de correção do #175 (um toque = uma requisição e uma mensagem; import de pickServerPrinter que faltava). A tela de bipar e a lista do dia ficam fora até o gate de Design/UX.",
+  "validation": "Resto do #175: tela de bipar (etiqueta à direita, 'Trabalhados hoje' por canal e tipo, acordeão). Dono autorizou publicar e aprovar o visual depois no tablet (28/12 19:14). workedToday.test incluído no jest.",
   "force_deploy": true
 }

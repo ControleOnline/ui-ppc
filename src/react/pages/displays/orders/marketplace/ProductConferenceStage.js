@@ -6,6 +6,9 @@ import ProductFocusCard from './ProductFocusCard'
 import useProductCoverUrls, { normalizeProductId } from './useProductCoverUrls'
 import { formatQuantity, pendingProducts, resolveStageScale, shipmentDetails } from './productConference'
 import { formatPackedAt } from './scanAlert'
+import { resolveBrand } from './channelBrands'
+import { workedRows } from './workedToday'
+import WorkedTodayList, { ChannelLogo } from './WorkedTodayList'
 import { conferenceText } from './conferenceTexts'
 import DisplayProductAssistant from '../../../../components/assistant/DisplayProductAssistant'
 import { productAssistantCode } from '../../../../components/assistant/assistantRules'
@@ -17,6 +20,22 @@ const DETAIL_LABELS = { order: 'detailOrder', mode: 'detailMode', receiver: 'det
 // "Pedido 2000… · Envio Flex · Para Maria · CEP 07010-000" (ui-ppc#73), on alerts and on the open shipment.
 export const formatShipmentDetails = result =>
   shipmentDetails(result).map(row => `${conferenceText('label', DETAIL_LABELS[row.key])} ${row.value}`).join(' · ')
+
+// The scanned label, on the right while products wait to be checked (ui-ppc#22): channel, delivery type and shipment.
+const ScannedLabelCard = ({ packing, styles }) => {
+  const brand = resolveBrand(packing?.channel)
+  const details = formatShipmentDetails(packing)
+  return (
+    <View accessibilityLabel={conferenceText('label', 'scannedLabel')} style={styles.labelCard}>
+      <Text style={styles.queueText}>{conferenceText('label', 'scannedLabel')}</Text>
+      <View style={styles.labelBrand}>
+        <ChannelLogo brand={brand} size={44} />
+        <Text style={styles.labelBrandText}>{[brand.label, packing?.mode].filter(Boolean).join(' ')}</Text>
+      </View>
+      {details ? <Text style={styles.queueText}>{details}</Text> : null}
+    </View>
+  )
+}
 
 const ALERTS = {
   cancelled: { title: 'alertCancelledTitle', text: 'alertCancelledText', tone: 'error' },
@@ -82,9 +101,6 @@ const ProductConferenceStage = ({ shipments, actions = null, assistant = false }
             </Text>
           </View>
         ) : null}
-        {formatShipmentDetails(packing) ? (
-          <Text style={styles.queueText}>{formatShipmentDetails(packing)}</Text>
-        ) : null}
         <View style={[styles.focusRow, !stacked && styles.focusRowWide]}>
           <View style={!stacked && styles.focusMain}>
             <ProductFocusCard
@@ -95,7 +111,10 @@ const ProductConferenceStage = ({ shipments, actions = null, assistant = false }
               stacked={stacked}
             />
           </View>
-          {assistantCode ? <DisplayProductAssistant code={assistantCode} /> : null}
+          <View style={!stacked && styles.sideColumn}>
+            <ScannedLabelCard packing={packing} styles={styles} />
+            {assistantCode ? <DisplayProductAssistant code={assistantCode} /> : null}
+          </View>
         </View>
         <View style={styles.queueRow}>
           <Text style={styles.queueText}>
@@ -116,6 +135,8 @@ const ProductConferenceStage = ({ shipments, actions = null, assistant = false }
       <View style={styles.idle}>
         <Text style={styles.idleTitle}>{conferenceText('message', 'scanTheLabel')}</Text>
         <Text style={styles.idleText}>{conferenceText('message', 'shipmentProductsAppearHere')}</Text>
+        {/* Nothing left to scan: the right side is gone and what was worked today stays (ui-ppc#22). */}
+        <WorkedTodayList rows={workedRows(shipments.summary)} />
       </View>
     )
   }
@@ -148,7 +169,11 @@ const createStyles = (scale, ppcColors) => {
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
     ready: { flexDirection: 'row', alignItems: 'center', gap: s(14) },
     readyDot: { width: Math.max(10, s(16)), height: Math.max(10, s(16)), borderRadius: 99, backgroundColor: ppcColors.success },
-    idle: { flexGrow: 1, minHeight: s(700), alignItems: 'center', justifyContent: 'center', gap: s(28) },
+    idle: { flexGrow: 1, minHeight: s(500), alignItems: 'center', justifyContent: 'center', gap: s(28) },
+    sideColumn: { flex: 0.6, gap: s(24) },
+    labelCard: { backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border, borderRadius: s(20), padding: s(24), gap: s(16) },
+    labelBrand: { flexDirection: 'row', alignItems: 'center', gap: s(16) },
+    labelBrandText: { flex: 1, fontSize: Math.max(18, s(40)), fontWeight: '800', color: ppcColors.textPrimary },
     idleTitle: { fontSize: s(84), fontWeight: '800', color: ppcColors.textPrimary, textAlign: 'center' },
     idleText: { fontSize: s(40), color: ppcColors.textPrimary, textAlign: 'center' },
     productStage: { flexGrow: 1, gap: s(24), minHeight: s(800) },

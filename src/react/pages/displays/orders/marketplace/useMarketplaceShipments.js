@@ -47,7 +47,7 @@ import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } fr
 // counting shipments that had already left until one of them was scanned.
 export const SUMMARY_REFRESH_MS = 60000
 
-const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [] }
+const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null }
 
 const normalizeSummary = response => ({
   total: Number(response?.total || 0),
@@ -55,6 +55,8 @@ const normalizeSummary = response => ({
   waiting: response?.waiting && typeof response.waiting === 'object' ? response.waiting : {},
   printDanfe: typeof response?.print_danfe === 'boolean' ? response.print_danfe : null,
   shipments: Array.isArray(response?.shipments) ? response.shipments : [],
+  // Everything packed today, even what already left (ui-ppc#22); null with an API that does not send it.
+  workedToday: Array.isArray(response?.worked_today) ? response.worked_today : null,
 })
 
 const countPacked = (summary, packingOrderId) =>
@@ -358,8 +360,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
           requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter }),
           LABEL_BACKGROUND_TIMEOUT_MS,
         ))
-        if (!queued) return true
         // A repeated tap is dropped before anything is announced: one tap, one request, one message.
+        if (!queued) return true
         onLabelPrintQueued?.({ printer: getPrinterLabel(serverPrinter) })
         // The queue of the modal shows the job at once; the answer carries the pending spool (api-platform-integration#594).
         const sentAt = new Date().toISOString()

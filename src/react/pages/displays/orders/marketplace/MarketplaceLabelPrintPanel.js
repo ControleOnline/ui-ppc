@@ -17,6 +17,7 @@ import { scannerText } from '../../../../components/scanner/scannerTexts'
 import { labelPanelText as t } from './labelPanelTexts'
 import { resolveLabelPanelState } from './labelPanelState'
 import PrintQueueList from './PrintQueueList'
+import { resolveChannelCaption } from './workedToday'
 
 const SELECTION_LABEL_KEYS = {
   [LABEL_SELECTION_UNPRINTED]: 'unprintedLabels',
@@ -185,6 +186,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   const statusMessage = resolveStatusMessage(printState)
   const waitingCaption = resolveWaitingCaption(summary.waiting)
   const cachedCaption = resolveCachedCaption(summary.shipments)
+  const channelCaption = resolveChannelCaption(summary.shipments)
   // No shipment today (Design/UX, ui-ppc#116): a notice and only "Entendi". Shipments today but every label
   // printed (ui-ppc#146): the same notice plus "Todas (reimprimir)" and the "Reimprimir N" button.
   const empty = panel.empty
@@ -205,6 +207,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
               {`${summary.total} ${t('label', 'pendingShipments')} · ${summary.unprinted} ${t('label', 'withoutPrintedLabel')}`}
             </Text>
             {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
+            {channelCaption ? <Text style={styles.caption}>{channelCaption}</Text> : null}
             {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
           </View>
 
