@@ -99,6 +99,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const { currentCompany } = peopleStore?.getters || {}
   const [printPanelOpen, setPrintPanelOpen] = useState(false)
   const [printState, setPrintState] = useState({ loading: false, printed: 0, failed: 0, error: false })
+  // Print queue of the modal (app-community#2349): a job sent shows up at once, then the list reloads from the API.
+  const [queueSent, setQueueSent] = useState([])
+  const [queueVersion, setQueueVersion] = useState(0)
   const [packing, setPacking] = useState(null)
   const [scanAlert, setScanAlert] = useState(null)
   const [checkedProductKeys, setCheckedProductKeys] = useState([])
@@ -352,7 +355,22 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
           LABEL_BACKGROUND_TIMEOUT_MS,
         ))
         if (!queued) return true
+        // The queue of the modal shows the job at once; the answer carries the pending spool (api-platform-integration#594).
+        const sentAt = new Date().toISOString()
+        setQueueSent(current => [...current, { id: `sent-${sentAt}`, registerDate: sentAt, sending: true }])
         queued
+          .then(answer => {
+            const spool = Number(answer?.spool) || null
+            setQueueSent(current => current
+              .filter(job => job.registerDate !== sentAt)
+              .concat(spool ? [{ id: spool, registerDate: sentAt, status: 'pending' }] : []))
+            setQueueVersion(version => version + 1)
+            return answer
+          }, error => {
+            setQueueSent(current => current.filter(job => job.registerDate !== sentAt))
+            setQueueVersion(version => version + 1)
+            throw error
+          })
           .then(answer => {
             const result = summarizeLabelPrint(answer)
             setPrintState({ loading: false, printed: result.printed, failed: result.failed, error: !result.ok && !result.empty })
@@ -424,6 +442,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
       pickServerPrinter({ printerOptions, selectedValue: printOptions.destination, configuredValue: configuredPrinterValue, getValue: getPrinterOptionValue })?.device
         || devicePrinter?.device || '',
     ).trim(),
+    queueSent,
+    queueVersion,
     summary,
     summaryStatus,
     retrySummary,

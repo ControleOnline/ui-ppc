@@ -19,3 +19,21 @@ describe('print queue of the labels modal (app-community#2349)', () => {
     expect(list).toContain('clearInterval(timer)')
   })
 })
+
+describe('print queue reacts to the print button (app-community#2349)', () => {
+  it('shows a job as sent at once and reloads when the API answers', () => {
+    const hook = read('useMarketplaceShipments.js')
+    expect(hook).toContain("setQueueSent(current => [...current, { id: `sent-${sentAt}`, registerDate: sentAt, sending: true }])")
+    expect(hook).toContain('setQueueVersion(version => version + 1)')
+    const list = read('PrintQueueList.js')
+    expect(list).toContain('}, [printerDevice, version])')
+    expect(list).toContain('const rows = [...(queue || []), ...sent]')
+    expect(read('MarketplaceLabelPrintPanel.js')).toContain('sent={shipments.queueSent} version={shipments.queueVersion}')
+  })
+
+  it('names the pending and error states of the spool', () => {
+    const list = read('PrintQueueList.js')
+    expect(list).toContain("if (job.status === 'pending') return t('label', 'printQueuePending')")
+    expect(list).toContain("if (job.status === 'error') return t('label', 'printQueueError')")
+  })
+})
