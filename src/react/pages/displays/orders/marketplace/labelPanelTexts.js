@@ -25,6 +25,10 @@ export const LABEL_PANEL_DEFAULTS = {
     printQueue: 'Fila de impressão',
     printQueueEmpty: 'Nada na fila de impressão.',
     printQueueWaiting: 'aguardando',
+    // app-community#2349: just sent / label being built on the server / could not be built.
+    printQueueSending: 'enviando',
+    printQueuePending: 'gerando etiqueta',
+    printQueueError: 'erro ao gerar',
   },
   message: {
     // The old top hint about A4/thermal layouts is gone (ui-ppc#114): the "Formato" group already says it.
