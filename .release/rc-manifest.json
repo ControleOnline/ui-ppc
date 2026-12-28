@@ -1,26 +1,20 @@
 {
-  "version": "1.0.127",
+  "version": "1.0.111",
   "rc": 1,
-  "branch": "rc/1.0.127-rc.1",
-  "baseMaster": "be3d9d278598a90797674249b23bf2d7c45a9d1e",
-  "baseStaging": "ccadcc6eebace1e4c25b524ecb164708783a423a",
+  "branch": "rc/1.0.111-rc.1",
+  "baseMaster": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
+  "sourceSnapshot": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
   "tasks": [
-    162
+    134
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#162"
+    134
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "da01d451cbe0d56bcfca636c4757ca780241900d"
+    "ControleOnline/ui-ppc": "6dc0e5eb8372ba294bdac10b3d61b846281797f2"
   },
-  "policy": "Gates QA + Security + Design/UX aceitos no head 2469d04 (ui-ppc#162); gates-complete -> homologacao (#534)",
-  "force_deploy": true,
-  "sources": {
-    "task-162": [
-      "PR #163"
-    ]
-  },
-  "validation": "master 1.0.124 + cherry-pick -x de 75dce8f 521fba3 9d1c063 2469d04 (PR #163); delta identico ao merge 34671d8 em dev, exceto package.json. Versao 1.0.127 (npm latest 1.0.126 do dev)."
+  "policy": "hotfix ui-ppc#134 (agents-brain-community shared-github-github-flow: Hotfix P2) — delta único da task sobre a produção; prova Android em app-community#2260",
+  "force_deploy": true
 }
