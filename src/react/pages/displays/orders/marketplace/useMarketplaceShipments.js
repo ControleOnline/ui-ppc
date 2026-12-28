@@ -23,8 +23,10 @@ import { canPrintLabels, printLabelDocuments } from './labelPrint'
 import { buildThermalLabelJobs } from './labelEscPos'
 import {
   LABEL_PRINT_MODE_SERVER,
+  createLabelRequestQueue,
   findPrinterOption,
-  pickServerPrinter,
+  labelRequestKey,
+  resolveServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
   LABEL_BACKGROUND_TIMEOUT_MS,
@@ -103,6 +105,8 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const packingRef = useRef(null)
   const checkedRef = useRef([])
   const scanQueueRef = useRef(Promise.resolve())
+  const labelQueueRef = useRef(null)
+  if (!labelQueueRef.current) labelQueueRef.current = createLabelRequestQueue()
 
   const active = Boolean(enabled && companyId)
 
@@ -329,7 +333,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     let outcome = { printed: 0, failed: 0, pages: 0, ok: false }
     try {
       if (printCapability.mode === LABEL_PRINT_MODE_SERVER) {
-        const serverPrinter = pickServerPrinter({
+        const serverPrinter = resolveServerPrinter({
           printerOptions,
           selectedValue: printOptions.destination,
           configuredValue: configuredPrinterValue,
@@ -341,7 +345,14 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
         setPrintState({ loading: false, printed: 0, failed: 0, error: false })
         setPrintPanelOpen(false)
         onLabelPrintQueued?.({ printer: getPrinterLabel(serverPrinter) })
-        withLabelTimeout(requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter }), LABEL_BACKGROUND_TIMEOUT_MS)
+        // One request at a time; the same labels tapped again while on their way are not asked twice (ui-ppc#166).
+        // The time limit counts from when the request starts, not while it waits in the queue.
+        const queued = labelQueueRef.current.run(labelRequestKey(orderIds), () => withLabelTimeout(
+          requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter }),
+          LABEL_BACKGROUND_TIMEOUT_MS,
+        ))
+        if (!queued) return true
+        queued
           .then(answer => {
             const result = summarizeLabelPrint(answer)
             setPrintState({ loading: false, printed: result.printed, failed: result.failed, error: !result.ok && !result.empty })
