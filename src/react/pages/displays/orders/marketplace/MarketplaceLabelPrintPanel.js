@@ -208,7 +208,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
           </View>
 
-          {toThermalQueue(shipments) ? <PrintQueueList printerDevice={shipments.queuePrinterDevice} styles={styles} /> : null}
+          {toThermalQueue(shipments) ? <PrintQueueList printerDevice={shipments.queuePrinterDevice} sent={shipments.queueSent} version={shipments.queueVersion} styles={styles} /> : null}
 
           {noticeShown ? (
             <View accessibilityRole="alert" style={styles.emptyNotice}>
