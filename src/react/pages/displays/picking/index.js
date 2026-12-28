@@ -152,7 +152,6 @@ const PickingDisplay = ({ display }) => {
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <HiddenScannerInput enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
-        <MarketplaceLabelPrintButton shipments={shipments} />
       <EmbeddedCameraScanner deviceConfig={currentDeviceConfig} enabled={Boolean(currentCompany?.id)} onScan={picking.handleScan} />
       <View style={styles.header}>
         <View style={styles.headerTitleWrap}>
@@ -173,6 +172,7 @@ const PickingDisplay = ({ display }) => {
         {/* Camera reading on the phone, same path as the USB scanner (app-community#2057). */}
         {/* One print button only (ui-ppc#146), the small printer icon beside the camera (dono, ui-ppc#162). */}
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
+        <MarketplaceLabelPrintButton shipments={shipments} />
         {/* Manual search lives here, never inside a scan result (ui-ppc#71). */}
         <HeaderIconButton icon="magnify" label={pt('searchLabel')} onPress={picking.openSearch} active={Boolean(picking.search)} />
       </View>
