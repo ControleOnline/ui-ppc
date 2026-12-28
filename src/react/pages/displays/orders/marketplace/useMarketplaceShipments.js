@@ -25,11 +25,13 @@ import {
   LABEL_PRINT_MODE_SERVER,
   createLabelRequestQueue,
   findPrinterOption,
+  pickServerPrinter,
   labelRequestKey,
   resolveServerPrinter,
   resolveLabelPrintCapability,
   summarizeLabelPrint,
   LABEL_BACKGROUND_TIMEOUT_MS,
+  LABEL_REPEAT_GUARD_MS,
   LABEL_TIMEOUT_ERROR,
   withLabelTimeout,
 } from './labelPrintTarget'
@@ -112,7 +114,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const checkedRef = useRef([])
   const scanQueueRef = useRef(Promise.resolve())
   const labelQueueRef = useRef(null)
-  if (!labelQueueRef.current) labelQueueRef.current = createLabelRequestQueue()
+  if (!labelQueueRef.current) labelQueueRef.current = createLabelRequestQueue({ repeatGuardMs: LABEL_REPEAT_GUARD_MS })
 
   const active = Boolean(enabled && companyId)
 
@@ -350,14 +352,15 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
         // frozen. The screen is released at once ("enviada para a fila") and the result arrives as a toast.
         setPrintState({ loading: false, printed: 0, failed: 0, error: false })
         setPrintPanelOpen(false)
-        onLabelPrintQueued?.({ printer: getPrinterLabel(serverPrinter) })
-        // One request at a time; the same labels tapped again while on their way are not asked twice (ui-ppc#166).
-        // The time limit counts from when the request starts, not while it waits in the queue.
+        // One request at a time; the same labels tapped again while on their way (or just sent) are not asked
+        // twice (ui-ppc#166, ui-ppc#22). The time limit counts from when the request starts, not while it waits.
         const queued = labelQueueRef.current.run(labelRequestKey(orderIds), () => withLabelTimeout(
           requestShipmentLabels(companyId, { ...printOptions, orderIds, printer: serverPrinter }),
           LABEL_BACKGROUND_TIMEOUT_MS,
         ))
         if (!queued) return true
+        // A repeated tap is dropped before anything is announced: one tap, one request, one message.
+        onLabelPrintQueued?.({ printer: getPrinterLabel(serverPrinter) })
         // The queue of the modal shows the job at once; the answer carries the pending spool (api-platform-integration#594).
         const sentAt = new Date().toISOString()
         setQueueSent(current => [...current, { id: `sent-${sentAt}`, registerDate: sentAt, sending: true }])
