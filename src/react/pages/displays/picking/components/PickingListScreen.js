@@ -12,7 +12,11 @@ const LabelButton = ({ group, labels, styles }) => {
   if (!labels?.canPrintOrderLabels) return null
   const { orderIds, keys, reprint } = labelTargets(group, labels.printedKeys)
   if (!orderIds.length) return null
-  const print = async () => {
+  // Not `disabled` while printing: a disabled Pressable lets the tap fall to the row, which opened
+  // the product card (ui-ppc#162). The tap is taken and ignored instead.
+  const print = async event => {
+    event?.stopPropagation?.()
+    if (labels.labelPrintLoading) return
     const ok = await labels.printOrderLabels(orderIds)
     if (ok) labels.markPrinted(keys)
   }
@@ -20,7 +24,7 @@ const LabelButton = ({ group, labels, styles }) => {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${pt('printLabelHint')}: ${group.name}`}
-      disabled={labels.labelPrintLoading}
+      accessibilityState={{ busy: Boolean(labels.labelPrintLoading) }}
       onPress={print}
       style={[styles.labelButton, labels.labelPrintLoading && styles.disabled]}
     >

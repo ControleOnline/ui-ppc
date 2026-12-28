@@ -16,6 +16,7 @@ import { scannerText } from '../../../../components/scanner/scannerTexts'
 
 import { labelPanelText as t } from './labelPanelTexts'
 import { resolveLabelPanelState } from './labelPanelState'
+import PrintQueueList from './PrintQueueList'
 
 const SELECTION_LABEL_KEYS = {
   [LABEL_SELECTION_UNPRINTED]: 'unprintedLabels',
@@ -154,6 +155,8 @@ const PrintOptionFields = ({ shipments, canChoose, toThermal, styles, panel }) =
   )
 }
 
+const toThermalQueue = shipments => Boolean(shipments.queuePrinterDevice)
+
 const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   const visible = Boolean(shipments.canPrint && shipments.printPanelOpen)
   const { summary, printOptions, printState, setPrintOptions } = shipments
@@ -204,6 +207,8 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
             {waitingCaption ? <Text style={styles.caption}>{waitingCaption}</Text> : null}
             {cachedCaption ? <Text style={styles.caption}>{cachedCaption}</Text> : null}
           </View>
+
+          {toThermalQueue(shipments) ? <PrintQueueList printerDevice={shipments.queuePrinterDevice} styles={styles} /> : null}
 
           {noticeShown ? (
             <View accessibilityRole="alert" style={styles.emptyNotice}>
