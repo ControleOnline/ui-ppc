@@ -1,26 +1,28 @@
 {
-  "version": "1.0.127",
+  "version": "1.0.129",
   "rc": 1,
-  "branch": "rc/1.0.127-rc.1",
-  "baseMaster": "be3d9d278598a90797674249b23bf2d7c45a9d1e",
-  "baseStaging": "ccadcc6eebace1e4c25b524ecb164708783a423a",
+  "branch": "rc/1.0.129-rc.1",
+  "baseMaster": "4cecfc11b90726ef4497cf7e8ff64d1d800893e2",
+  "baseStaging": "657b83184a6cc561f3017384387c57113c892348",
   "tasks": [
-    162
+    166
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#162"
+    "ControleOnline/ui-ppc#166",
+    "ControleOnline/app-community#2330"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "da01d451cbe0d56bcfca636c4757ca780241900d"
+    "ControleOnline/ui-ppc": "4cecfc11b90726ef4497cf7e8ff64d1d800893e2"
   },
-  "policy": "Gates QA + Security + Design/UX aceitos no head 2469d04 (ui-ppc#162); gates-complete -> homologacao (#534)",
+  "policy": "Gates QA + Security + Design/UX aceitos em app-community#2330; gates-complete -> homologacao (#534)",
   "force_deploy": true,
   "sources": {
-    "task-162": [
-      "PR #163"
+    "task-166": [
+      "c765706",
+      "22be61e"
     ]
   },
-  "validation": "master 1.0.124 + cherry-pick -x de 75dce8f 521fba3 9d1c063 2469d04 (PR #163); delta identico ao merge 34671d8 em dev, exceto package.json. Versao 1.0.127 (npm latest 1.0.126 do dev)."
+  "validation": "master 1.0.127 + cherry-pick -x de c765706 22be61e (PR #167); arvore identica a origin/dev exceto este manifesto. Pacote npm 1.0.129 (publicado do dev) byte-identico a arvore da RC (229 arquivos), entao a RC reusa 1.0.129 sem novo publish."
 }
