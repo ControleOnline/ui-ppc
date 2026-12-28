@@ -43,6 +43,46 @@ export const pickServerPrinter = ({ printerOptions = [], selectedValue = '', con
   return null
 }
 
+/**
+ * Server-mode printer, also while the printer options are still loading (ui-ppc#166): the API only needs the
+ * device id, and the device config `printer` already holds it (a Bluetooth address, for example). Before this,
+ * a tap right after opening the app threw `printer_not_found` and showed "Confira a impressora".
+ * A config IRI (`/device_configs/…`) is not a device id, so it still waits for the options.
+ */
+export const resolveServerPrinter = ({ printerOptions = [], selectedValue = '', configuredValue = '', getValue }) => {
+  const found = pickServerPrinter({ printerOptions, selectedValue, configuredValue, getValue })
+  if (found) return found
+  const configured = String(configuredValue || '').trim()
+  const loaded = Array.isArray(printerOptions) && printerOptions.length > 0
+  return !loaded && configured && !configured.startsWith('/') ? { device: configured } : null
+}
+
+/** Same labels asked again (one line, or "all"): the key of the request queue below. */
+export const labelRequestKey = orderIds => {
+  const ids = Array.isArray(orderIds) ? orderIds.map(Number).filter(Boolean).sort((a, b) => a - b) : []
+  return ids.length ? ids.join(',') : 'all'
+}
+
+/**
+ * Label requests run one at a time (ui-ppc#166). The button is free at once since ui-ppc#162, so taps used to
+ * send parallel POSTs: on the API each one syncs the same shipments and they waited on each other's row locks
+ * (500, lock wait timeout) while every finished one queued the same label again. `run` returns null when the
+ * same labels are already queued or printing, so no second request and no duplicate paper.
+ */
+export const createLabelRequestQueue = () => {
+  let tail = Promise.resolve()
+  const pending = new Set()
+  return {
+    run: (key, task) => {
+      if (pending.has(key)) return null
+      pending.add(key)
+      const done = tail.then(() => task()).finally(() => pending.delete(key))
+      tail = done.catch(() => {})
+      return done
+    },
+  }
+}
+
 /** Reads the API answer of the labels request: pages queued, labels marked as printed, failures. */
 export const summarizeLabelPrint = response => {
   const printed = Array.isArray(response?.printed) ? response.printed.length : 0
