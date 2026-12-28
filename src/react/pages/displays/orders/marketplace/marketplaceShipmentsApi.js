@@ -57,3 +57,12 @@ export const fetchMercadoLivreConnected = async providerId => {
   const userId = String(detail?.configs?.['mercado-livre-user-id'] || '').trim()
   return userId !== ''
 }
+
+/** Jobs still waiting in the spool of a printer (Bluetooth MAC / device id), oldest first (ui-ppc#162). */
+export const fetchPrintQueue = async printerDevice => {
+  const device = String(printerDevice || '').trim()
+  if (!device) return []
+  const answer = await api.fetch('/spools', { params: { 'device.device': device, 'order[id]': 'asc', itemsPerPage: 50 } })
+  const rows = Array.isArray(answer) ? answer : answer?.['hydra:member'] || answer?.member || []
+  return rows.map(row => ({ id: row.id, registerDate: row.registerDate || null }))
+}

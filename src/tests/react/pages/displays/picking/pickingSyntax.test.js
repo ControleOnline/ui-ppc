@@ -29,10 +29,21 @@ describe('picking files parse', () => {
 })
 
 describe('picking screens (source contract)', () => {
-  it('one print button on the picking display (ui-ppc#146)', () => {
+  it('one print button, the printer icon beside the camera (ui-ppc#146, ui-ppc#162)', () => {
     const source = read(path.join(root, 'pages/displays/picking/index.js'))
-    expect(source).not.toMatch(/<MarketplaceLabelPrintButton/)
-    expect((source.match(/printLabelsTop/g) || []).length).toBeGreaterThan(0)
+    expect((source.match(/<MarketplaceLabelPrintButton/g) || []).length).toBe(1)
+    expect(source).not.toMatch(/printLabelsTop/)
+    expect(source.indexOf('<CameraScanButton')).toBeLessThan(source.indexOf('<MarketplaceLabelPrintButton'))
+  })
+
+  it('label printing runs in background and the modal shows the print queue (ui-ppc#162)', () => {
+    const hook = read(path.join(root, 'pages/displays/orders/marketplace/useMarketplaceShipments.js'))
+    const queued = hook.indexOf('onLabelPrintQueued?.(')
+    expect(queued).toBeGreaterThan(0)
+    expect(queued).toBeLessThan(hook.indexOf('withLabelTimeout(requestShipmentLabels'))
+    expect(hook).not.toMatch(/await withLabelTimeout\(requestShipmentLabels/)
+    const panel = read(path.join(root, 'pages/displays/orders/marketplace/MarketplaceLabelPrintPanel.js'))
+    expect(panel).toMatch(/<PrintQueueList/)
   })
 
   it('product, lookup, choice and unknown-code screens all have the "✕ Fechar" bar (ui-ppc#147)', () => {

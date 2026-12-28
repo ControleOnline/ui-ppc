@@ -16,6 +16,7 @@ const PT_BR = {
   printLabelHint: 'Imprimir a etiqueta só deste produto',
   labelsSent: 'Etiqueta enviada para a impressora',
   labelsSentTo: 'Etiqueta enviada para',
+  labelsQueued: 'Etiqueta enviada para a fila de impressão',
   labelPrintTimeout: 'A impressão demorou demais e foi cancelada. Tente de novo.',
   labelsNone: 'Nenhuma etiqueta pendente para imprimir',
   labelsFailed: 'com falha',

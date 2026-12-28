@@ -21,6 +21,10 @@ export const LABEL_PANEL_DEFAULTS = {
     shipmentToPack: 'envio para embalar',
     nothingToPack: 'Nada para embalar',
     updating: 'Atualizando…',
+    // ui-ppc#162: jobs waiting in the spool of the device printer.
+    printQueue: 'Fila de impressão',
+    printQueueEmpty: 'Nada na fila de impressão.',
+    printQueueWaiting: 'aguardando',
   },
   message: {
     // The old top hint about A4/thermal layouts is gone (ui-ppc#114): the "Formato" group already says it.
