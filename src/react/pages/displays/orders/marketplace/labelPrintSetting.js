@@ -50,3 +50,10 @@ export const COMPANY_LABEL_PRINTER_CHANGE_CONFIG_KEY = 'label-print-allow-printe
 
 export const isCompanyPrinterChangeAllowed = companyConfigs =>
   isTruthyConfig(parseConfigs(companyConfigs)?.[COMPANY_LABEL_PRINTER_CHANGE_CONFIG_KEY])
+
+// Display option "Permitir reconferir": on by default, only a stored falsy value hides the button. The API
+// reads the same key (api-platform-integration, POST /marketplace/picking/recheck).
+export const DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY = 'display-picking-allow-recheck'
+
+export const isDisplayPickingRecheckAllowed = deviceConfig =>
+  !isFalsyConfig(parseConfigs(deviceConfig?.configs)?.[DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY])
