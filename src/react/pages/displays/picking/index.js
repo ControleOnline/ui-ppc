@@ -24,6 +24,7 @@ import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAut
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
 import usePickingAutoPrint from './usePickingAutoPrint'
+import usePickingDelivery from './usePickingDelivery'
 import { decideScanSound, isScanSoundEnabled } from './scanSound'
 import { playScanSound } from './scanSoundPlayer'
 import ListScreen from './components/PickingListScreen'
@@ -144,6 +145,13 @@ const PickingDisplay = ({ display }) => {
     companyId: currentCompany?.id,
     enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),
   })
+  // "Entregas de hoje": summary list + realtime `marketplace.shipment.updated` (ui-ppc#205).
+  const delivery = usePickingDelivery({
+    companyId: currentCompany?.id,
+    summary: shipments.summary,
+    reloadSummary: shipments.reloadSummary,
+    consume: !isDisplayAutoPrintEnabled(currentDeviceConfig),
+  })
   // Shipments whose label went out in this session: a pack shared by several lines prints once.
   const [printedKeys, setPrintedKeys] = useState([])
   const labels = useMemo(
@@ -175,7 +183,7 @@ const PickingDisplay = ({ display }) => {
   )
   const pickedGroups = useMemo(() => board.groups.filter(group => group.complete), [board.groups])
   const packed = useMemo(() => packedPackages(localPacked, shipments.summary), [localPacked, shipments.summary])
-  const view = useMemo(() => ({ ...picking, board, packed }), [board, packed, picking])
+  const view = useMemo(() => ({ ...picking, board, packed, delivery }), [board, packed, picking, delivery])
   const packingProducts = shipments.packing?.products
   const productIds = useMemo(
     () => [

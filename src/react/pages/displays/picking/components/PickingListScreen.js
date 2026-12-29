@@ -5,7 +5,7 @@ import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls
 import { buildPackInfo, packBadgeText } from '../../orders/marketplace/labelOrderIds'
 import { resolveBrand } from '../../orders/marketplace/channelBrands'
 import { formatQuantity } from '../pickingRules'
-import { arrangeLists, cardColumns, gridRows, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
+import { arrangeLists, cardColumns, gridRows, LIST_DELIVERY, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
 import { pt } from '../pickingTexts'
 import { QuantityBadge, Thumb, Variations } from './PickingParts'
 
@@ -94,6 +94,24 @@ const PackedCard = memo(({ item, coverUrls, styles, onPress }) => (
   </View>
 ))
 
+// "Entregas de hoje": one info card per order with the Mercado Livre status (updated by the realtime event).
+const DeliveryCard = memo(({ item, styles }) => (
+  <View style={[styles.packedCard, styles.card]} testID={`delivery-card-${item.key}`}>
+    <View style={styles.packedFooter}>
+      <Text style={styles.doneName}>{`${pt('order')} ${item.orderNumber}`}</Text>
+      <Text style={styles.doneLabel}>{item.label}</Text>
+    </View>
+    <Text style={styles.meta}>
+      {[item.receiver ? `${pt('recipient')}: ${item.receiver}` : '', [resolveBrand(item.channel).label, item.mode].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}
+    </Text>
+    {item.products.map((product, index) => (
+      <Text key={`${product.name}-${index}`} style={styles.meta}>
+        {`${formatQuantity(product.quantity)}x ${product.name}${product.variation ? ` · ${product.variation}` : ''}`}
+      </Text>
+    ))}
+  </View>
+))
+
 // A tap on a card only opens its detail (`onDetail`), where the actions are (label, recheck, pick one); the card is info only.
 const ListScreen = ({ picking, coverUrls, styles, onDetail }) => {
   const { board, loading } = picking
@@ -103,12 +121,14 @@ const ListScreen = ({ picking, coverUrls, styles, onDetail }) => {
     [LIST_PENDING]: board.groups.filter(group => !group.complete),
     [LIST_PICKED]: board.groups.filter(group => group.complete),
     [LIST_PACKED]: Array.isArray(picking.packed) ? picking.packed : [],
-  }), [board.groups, picking.packed])
+    [LIST_DELIVERY]: Array.isArray(picking.delivery) ? picking.delivery : [],
+  }), [board.groups, picking.packed, picking.delivery])
   // An empty list is not rendered; the first one with items comes first (the focus).
   const { main, side } = arrangeLists({
     pending: items[LIST_PENDING].length,
     picked: items[LIST_PICKED].length,
     packed: items[LIST_PACKED].length,
+    delivery: items[LIST_DELIVERY].length,
   })
   const data = useMemo(
     () => gridRows([main, ...side].filter(Boolean).map(name => ({ name, items: items[name] })), columns),
@@ -121,10 +141,12 @@ const ListScreen = ({ picking, coverUrls, styles, onDetail }) => {
     [LIST_PENDING]: { title: pt('pendingTitle'), hint: pt('scanHint') },
     [LIST_PICKED]: { title: pt('pickedTitle'), hint: pt('labelHint') },
     [LIST_PACKED]: { title: pt('packedListTitle'), hint: '' },
+    [LIST_DELIVERY]: { title: pt('deliveryTitle'), hint: pt('deliveryHint') },
   }
 
   const card = (name, item) => {
     const shared = { styles, onPress: onDetail }
+    if (name === LIST_DELIVERY) return <DeliveryCard item={item} styles={styles} />
     if (name === LIST_PACKED) return <PackedCard item={item} coverUrls={coverUrls} {...shared} />
     const coverUrl = coverUrls[normalizeProductId(item.product_id)]
     if (name === LIST_PICKED) return <PickedCard group={item} coverUrl={coverUrl} {...shared} />

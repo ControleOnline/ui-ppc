@@ -47,7 +47,7 @@ import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } fr
 // counting shipments that had already left until one of them was scanned.
 export const SUMMARY_REFRESH_MS = 60000
 
-const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null }
+const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null, deliveryToday: null }
 
 const normalizeSummary = response => ({
   total: Number(response?.total || 0),
@@ -57,6 +57,8 @@ const normalizeSummary = response => ({
   shipments: Array.isArray(response?.shipments) ? response.shipments : [],
   // Everything packed today, even what already left (ui-ppc#22); null with an API that does not send it.
   workedToday: Array.isArray(response?.worked_today) ? response.worked_today : null,
+  // "Entregas de hoje" (ui-ppc#205); null with an API that does not send it.
+  deliveryToday: Array.isArray(response?.delivery_today) ? response.delivery_today : null,
 })
 
 const countPacked = (summary, packingOrderId) =>
