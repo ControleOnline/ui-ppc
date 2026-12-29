@@ -1,26 +1,26 @@
 {
-  "version": "1.0.138",
+  "version": "1.0.139",
   "rc": 1,
-  "branch": "rc/1.0.138-rc.1",
-  "baseMaster": "6539c29b2a83eaa623b37a8765868755f499240a",
+  "branch": "rc/1.0.139-rc.1",
+  "baseMaster": "a55d97a4c45b2a560c6f2ced5e4645b788e05a74",
   "tasks": [
-    637
+    188
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#185"
+    "ControleOnline/ui-ppc#188"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "73941fbd121ef17f038100183d3a35b33f5e8eb8"
+    "ControleOnline/ui-ppc": "a55d97a4c45b2a560c6f2ced5e4645b788e05a74"
   },
   "sources": {
-    "task-182": [
-      "f36200d (PR #182)"
+    "task-188": [
+      "7a3dfe9 (PR #189)"
     ]
   },
-  "validation": "master 1.0.135 + PR #185: bipar etiqueta leva para Embalados; Separados em cima, Embalados embaixo; lista vazia some; foco A separar → Separados → Embalados. Urgente (Kim 29/12, separando às cegas).",
+  "validation": "master 1.0.138 + PR #189: quantidade grande no lugar do check (1 normal, >1 vermelho), foto pequena por item, toque abre detalhe (foto, estoque, separado, entregar hoje, preço). Jest 249/249. Pedido do Kim 29/12 14:37-14:51Z, executar em seguida.",
   "force_deploy": true,
   "target": "master",
-  "baseTag": "v1.0.135"
+  "baseTag": "v1.0.138"
 }
