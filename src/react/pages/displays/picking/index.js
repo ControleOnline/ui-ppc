@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, Text, View, useWindowDimensions } from 'react-native'
+import { AppState, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useStore } from '@store'
 
@@ -35,7 +35,8 @@ import DetailModal from './components/PickingDetailModal'
 import { itemDetail } from './pickingDetail'
 import RecheckConfirm from './components/PickingRecheckConfirm'
 import usePickingRecheck from './usePickingRecheck'
-import { recheckTargetOfSelection, withoutRechecked } from './pickingRecheck'
+import RecheckPicker from './components/PickingRecheckPicker'
+import { recheckChoices, recheckTargetOfSelection, withoutRechecked } from './pickingRecheck'
 import { SUMMARY_STATUS_READY } from '../orders/marketplace/shipmentCounter'
 import DisplayProductAssistant from '../../../components/assistant/DisplayProductAssistant'
 import { displayAssistantCode } from '../../../components/assistant/assistantRules'
@@ -49,6 +50,8 @@ import { displayAssistantCode } from '../../../components/assistant/assistantRul
 
 // Time to undo a label scan before the shipment is marked as packed.
 const PACKED_UNDO_MS = 6000
+// No board polling while the app is in background.
+const isAppInBackground = () => AppState.currentState === 'background'
 
 const PickingDisplay = ({ display }) => {
   const { ppcColors, currentCompany } = useDisplayTheme()
@@ -103,9 +106,11 @@ const PickingDisplay = ({ display }) => {
   // Row tapped on a list (ui-ppc#188): read-only detail; any scan closes it.
   const [selection, setSelection] = useState(null)
   const cancelRecheckRef = useRef(null)
+  const [recheckPickerOpen, setRecheckPickerOpen] = useState(false)
   const onScanResult = useCallback(
     outcome => {
       setSelection(null)
+      setRecheckPickerOpen(false)
       cancelRecheckRef.current?.()
       playScanSound(decideScanSound({ enabled: scanSoundEnabled, outcome }))
     },
@@ -117,6 +122,7 @@ const PickingDisplay = ({ display }) => {
     displayId: display?.id,
     onScanResult,
     interceptScan,
+    isBackground: isAppInBackground,
     resolveUnknown: resolveLabel,
     scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
@@ -245,6 +251,16 @@ const PickingDisplay = ({ display }) => {
         {/* One print button only (ui-ppc#146), the small printer icon beside the camera (dono, ui-ppc#162). */}
         <CameraScanButton enabled={Boolean(currentCompany?.id)} facing={cameraFacingForDeviceConfig(currentDeviceConfig)} onScan={picking.handleScan} />
         <MarketplaceLabelPrintButton shipments={shipments} />
+        {recheckAllowed ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pt('recheck')}
+            onPress={() => setRecheckPickerOpen(true)}
+            style={styles.headerRecheck}
+          >
+            <Text style={styles.labelButtonText}>{`↺ ${pt('recheck')}`}</Text>
+          </Pressable>
+        ) : null}
         {/* Manual search lives here, never inside a scan result (ui-ppc#71). */}
         <HeaderIconButton icon="magnify" label={pt('searchLabel')} onPress={picking.openSearch} active={Boolean(picking.search)} />
       </View>
@@ -306,6 +322,18 @@ const PickingDisplay = ({ display }) => {
             setSelection(null)
             recheck.ask(detailRecheck)
           } : null}
+        />
+      ) : null}
+      {recheckPickerOpen && recheckAllowed ? (
+        <RecheckPicker
+          choices={recheckChoices({ groups: board.groups, packed })}
+          styles={styles}
+          onClose={() => setRecheckPickerOpen(false)}
+          onChoose={target => {
+            setRecheckPickerOpen(false)
+            recheck.ask(target)
+          }}
+          onScan={picking.handleScan}
         />
       ) : null}
       {recheck.target ? <RecheckConfirm recheck={recheck} styles={styles} onScan={picking.handleScan} /> : null}

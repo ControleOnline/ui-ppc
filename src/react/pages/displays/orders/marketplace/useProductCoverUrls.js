@@ -11,9 +11,9 @@ const normalizeProductId = value => {
 const useProductCoverUrls = productIds => {
   const productsActions = useStore('products')?.actions
   const [coverUrls, setCoverUrls] = useState({})
-  const idsKey = (Array.isArray(productIds) ? productIds : [])
+  const idsKey = [...new Set((Array.isArray(productIds) ? productIds : [])
     .map(normalizeProductId)
-    .filter(Boolean)
+    .filter(Boolean))]
     .sort((left, right) => left - right)
     .join(',')
 

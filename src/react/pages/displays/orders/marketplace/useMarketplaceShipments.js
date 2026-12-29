@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 
 import { useStore } from '@store'
 import { resolvePrinterOptions, resolveConfiguredPrinterValue } from '@controleonline/ui-common/src/react/print/selection'
@@ -164,7 +164,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   useEffect(() => {
     if (!active) return undefined
     void reloadSummary(false).then(() => reloadSummary(true))
-    const interval = setInterval(() => { void reloadSummary(false) }, SUMMARY_REFRESH_MS)
+    const interval = setInterval(() => {
+      if (AppState.currentState !== 'background') void reloadSummary(false)
+    }, SUMMARY_REFRESH_MS)
     return () => clearInterval(interval)
   }, [active, reloadSummary])
 

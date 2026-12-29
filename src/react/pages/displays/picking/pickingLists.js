@@ -60,3 +60,22 @@ export const arrangeLists = ({ pending = 0, picked = 0, packed = 0 } = {}) => {
     .map(([name]) => name)
   return { main: filled[0] || null, side: filled.slice(1) }
 }
+
+/** Cards per row: phone 1, portrait tablet 2, wide (landscape) tablet 3. */
+export const cardColumns = (width, height) => {
+  if (!(width >= 600)) return 1
+  return width >= 900 && width > height ? 3 : 2
+}
+
+/**
+ * Flat data of the card grid, for one virtualised list: each section is its title followed by rows of
+ * `columns` items. `sections` = `[{name, items}]`.
+ */
+export const gridRows = (sections, columns) => sections.flatMap(({ name, items }) => {
+  const rows = [{ key: `title-${name}`, name, title: true }]
+  for (let start = 0; start < items.length; start += columns) {
+    const slice = items.slice(start, start + columns)
+    rows.push({ key: `${name}-${slice.map(item => item.key).join('|')}`, name, items: slice })
+  }
+  return rows
+})

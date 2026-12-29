@@ -32,7 +32,7 @@ const EMPTY_BOARD = { groups: [], totals: { pendingGroups: 0, pendingUnits: 0, p
 // with something to pick opens the quantity box (or, with `scanPicksAll`, records everything left); a
 // product with nothing to pick opens the lookup screen ('consult'); a code that is no product is tried as
 // a label (packing); only a code that is neither shows "Código não reconhecido" ('notFound').
-const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, resolveUnknown = null, onScanResult = null, scanPicksAll = false }) => {
+const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, resolveUnknown = null, onScanResult = null, scanPicksAll = false, isBackground = null }) => {
   const [board, setBoard] = useState(EMPTY_BOARD)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -72,7 +72,7 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
   useEffect(() => {
     if (!companyId) return undefined
     void loadBoard(companyId, displayId)
-    const poller = createBoardPoller({ getArgs: () => boardArgsRef.current, load: loadBoard, intervalMs: BOARD_REFRESH_MS })
+    const poller = createBoardPoller({ getArgs: () => (isBackground?.() ? null : boardArgsRef.current), load: loadBoard, intervalMs: BOARD_REFRESH_MS })
     return poller.stop
   }, [companyId, displayId, loadBoard])
 
