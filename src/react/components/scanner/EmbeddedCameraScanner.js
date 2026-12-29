@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { AppState, Platform, StyleSheet, View } from 'react-native'
+import { useIsFocused } from '@react-navigation/native'
 
 import { useDisplayTheme } from '../../theme/displayTheme'
 import { hasExpoCamera } from './CameraScanModal'
 import CameraErrorBoundary from './CameraErrorBoundary'
 import CameraTrouble from './CameraTrouble'
+import { isCameraHeld, subscribeCameraHeld } from './cameraBusy'
 import { CAMERA_STABLE_AFTER_MS, createCameraGuard, deliverScanSafely, resolveDefaultStorage } from './cameraGuard'
 import { cameraFacingForMode, createScanDebouncer, EMBEDDED_BARCODE_TYPES, resolveDisplayCameraScan } from './embeddedCameraScan'
 
@@ -18,7 +20,26 @@ try {
 // Same object on every render: a new settings object made the native view reconfigure the scanner.
 const BARCODE_SETTINGS = { barcodeTypes: EMBEDDED_BARCODE_TYPES }
 
-const Reader = ({ facing, onScan, onTrouble, guard, styles }) => {
+/** False while the screen is not focused, the app is in background or the full screen camera is open. */
+const useCameraWanted = () => {
+  const focused = useIsFocused()
+  const [foreground, setForeground] = useState(() => AppState.currentState !== 'background')
+  const [held, setHeld] = useState(isCameraHeld)
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => setForeground(state !== 'background'))
+    return () => subscription?.remove?.()
+  }, [])
+
+  useEffect(() => {
+    setHeld(isCameraHeld())
+    return subscribeCameraHeld(setHeld)
+  }, [])
+
+  return focused && foreground && !held
+}
+
+const Reader = ({ facing, onScan, onTrouble, guard, styles, wanted }) => {
   const { CameraView, useCameraPermissions } = expoCamera
   const [permission, requestPermission] = useCameraPermissions()
   const debouncerRef = useRef(createScanDebouncer())
@@ -49,11 +70,16 @@ const Reader = ({ facing, onScan, onTrouble, guard, styles }) => {
 
   const granted = Boolean(permission?.granted)
   // "starting" is written before the native camera opens; it turns "stable" once the camera has run.
+  // Released on purpose (not a crash): the record is cleared so the next start is not suspended.
+  const running = granted && wanted
   useEffect(() => {
-    if (!granted) return undefined
+    if (!running) return undefined
     void guard.starting(facing)
-    return () => clearTimeout(stableTimerRef.current)
-  }, [facing, granted, guard])
+    return () => {
+      clearTimeout(stableTimerRef.current)
+      void guard.clear()
+    }
+  }, [facing, guard, running])
 
   const handleReady = useCallback(() => {
     clearTimeout(stableTimerRef.current)
@@ -71,7 +97,8 @@ const Reader = ({ facing, onScan, onTrouble, guard, styles }) => {
     deliverScanSafely(onScanRef.current, code)
   }, [])
 
-  if (!granted) return null
+  // The permission state stays mounted while the preview is released, so it is not asked again.
+  if (!running) return null
 
   return (
     <View pointerEvents="none" style={styles.box}>
@@ -103,6 +130,7 @@ const EmbeddedCameraScanner = ({ deviceConfig, onScan, enabled = true }) => {
   // 'checking' until the guard is read, then null (camera on) or the reason it is off.
   const [trouble, setTrouble] = useState('checking')
   const [attempt, setAttempt] = useState(0)
+  const wanted = useCameraWanted()
 
   useEffect(() => {
     if (!active) return undefined
@@ -137,7 +165,7 @@ const EmbeddedCameraScanner = ({ deviceConfig, onScan, enabled = true }) => {
       renderFallback={() => null}
       resetKey={`${facing}-${attempt}`}
     >
-      <Reader key={`${facing}-${attempt}`} facing={facing} guard={guard} onScan={onScan} onTrouble={onTrouble} styles={styles} />
+      <Reader key={`${facing}-${attempt}`} facing={facing} guard={guard} onScan={onScan} onTrouble={onTrouble} styles={styles} wanted={wanted} />
     </CameraErrorBoundary>
   )
 }

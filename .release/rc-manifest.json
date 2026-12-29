@@ -1,26 +1,26 @@
 {
-  "version": "1.0.140",
+  "version": "1.0.142",
   "rc": 1,
-  "branch": "rc/1.0.140-rc.1",
-  "baseMaster": "33b4c6f10a770d4187301446bd419f0e318dd38f",
+  "branch": "rc/1.0.142-rc.1",
+  "baseMaster": "ad16a52a4ebb7fa988a56c3eb70e17be6a14e8b6",
   "tasks": [
-    192
+    196
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#192"
+    "ControleOnline/ui-ppc#196"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "33b4c6f10a770d4187301446bd419f0e318dd38f"
+    "ControleOnline/ui-ppc": "ad16a52a4ebb7fa988a56c3eb70e17be6a14e8b6"
   },
   "sources": {
-    "task-192": [
-      "f60a742 (PR #193)"
+    "task-196": [
+      "c95848f5 (PR #197)"
     ]
   },
-  "validation": "master 1.0.139 + PR #193: botão Reconferir ao lado de Etiqueta e no detalhe, com confirmação; escondido se display-picking-allow-recheck=false (padrão sim). Jest 256/256. Depende de integration 1.0.135-rc.1 (api-community 1.10.375). Pedido do Kim 29/12 15:13Z.",
+  "validation": "master 1.0.141 + PR #197: Reconferir no cabeçalho ao lado da impressora; listas em cards 3/2/1 por linha; Já separado conta embalados; câmera liberada fora de tela; miniaturas reduzidas; listas virtualizadas; polling pausado em segundo plano. Jest verde no CI. Pedidos do Kim 29/12 17:17-17:41Z.",
   "force_deploy": true,
   "target": "master",
-  "baseTag": "v1.0.139"
+  "baseTag": "v1.0.141"
 }

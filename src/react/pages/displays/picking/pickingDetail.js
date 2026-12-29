@@ -21,15 +21,22 @@ const asGroup = product => ({ product_id: product.productId, sku: product.sku, n
 /**
  * Units of one product + variation still to deliver today: the pending shipments with the dispatch limit
  * today or before (or unknown), plus what the list group holds for orders the summary does not carry
- * (waiting for the invoice, they also go out today). Null while the summary was not read.
+ * (waiting for the invoice, they also go out today). Each order is counted once: a repeated shipment is
+ * skipped, and a group whose orders are all in the summary adds nothing. Null while it was not read.
  */
 export const todayQuantity = ({ shipments, target, group = null, now = new Date() }) => {
   if (!Array.isArray(shipments)) return null
   const today = dayOf(now)
   const inGroup = new Set((group?.order_ids || []).map(Number))
+  const seen = new Set()
+  const covered = new Set()
   let sum = 0
   let known = 0
   shipments.forEach(shipment => {
+    const key = shipmentKey(shipment)
+    if (key && seen.has(key)) return
+    seen.add(key)
+    ;[shipment?.order_id, ...(shipment?.order_ids || [])].forEach(id => covered.add(Number(id)))
     const day = limitDay(shipment?.handling_limit)
     ;(Array.isArray(shipment?.products) ? shipment.products : []).map(asProduct).forEach(product => {
       if (!isProductOfGroup(product, target)) return
@@ -38,7 +45,8 @@ export const todayQuantity = ({ shipments, target, group = null, now = new Date(
       if (!day || day <= today) sum += quantity
     })
   })
-  return sum + (inGroup.size ? Math.max(0, toNumber(group.total) - known) : 0)
+  const uncovered = [...inGroup].some(id => !covered.has(id))
+  return sum + (uncovered ? Math.max(0, toNumber(group.total) - known) : 0)
 }
 
 const listDetail = ({ group, shipments, now }) => ({
@@ -64,9 +72,6 @@ const packedDetail = ({ item, index, groups, shipments, now }) => {
   if (!product) return null
   const target = asGroup(product)
   const shipment = (shipments || []).find(row => shipmentKey(row) === item.key)
-  const source = (shipment?.products || []).map(asProduct).find(row => isProductOfGroup(row, target))
-  // `worked_today` rows carry no picked quantity: unknown is not zero.
-  const picked = source?.picked_quantity ?? (product.picked > 0 ? product.picked : null)
   const group = groups.find(candidate => isProductOfGroup(product, candidate)) || null
   return {
     packed: true,
@@ -78,7 +83,8 @@ const packedDetail = ({ item, index, groups, shipments, now }) => {
     variations: product.variation ? [{ label: '', value: product.variation }] : [],
     barcodes: group?.barcodes || [],
     quantity: toNumber(product.quantity),
-    picked: picked === null ? null : toNumber(picked),
+    // Packed counts as separated, even when the label was scanned without picking first.
+    picked: toNumber(product.quantity),
     today: todayQuantity({ shipments, target, group, now }),
     orders: 1,
     shipBy: limitDay(shipment?.handling_limit),

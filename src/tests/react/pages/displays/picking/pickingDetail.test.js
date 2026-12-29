@@ -56,12 +56,19 @@ describe('itemDetail', () => {
     expect(itemDetail(null, { groups: [group] })).toBeNull()
   })
 
-  it('reads the picked quantity of a packed product from the summary; unknown is not zero', () => {
-    const product = { orderId: 1, productId: 7, name: 'Cabo', sku: 'C1', variation: 'Cor: Preto', quantity: 2, picked: 0 }
+  it('a packed product counts as separated, also when it was packed without picking', () => {
+    const product = { orderId: 1, productId: 7, name: 'Cabo', sku: 'C1', variation: 'Cor: Preto', quantity: 3, picked: 0 }
     const packed = [{ key: 's1', mode: 'Flex', externalCode: 'X1', products: [product] }]
     const selection = { packageKey: 's1', index: 0 }
-    expect(itemDetail(selection, { packed, shipments: [shipment(1, 2, null, { picked_quantity: 2 })], now }))
-      .toMatchObject({ quantity: 2, picked: 2, today: 2, externalCode: 'X1', packed: true, group: null })
-    expect(itemDetail(selection, { packed, now })).toMatchObject({ picked: null, today: null })
+    expect(itemDetail(selection, { packed, shipments: [shipment(1, 3, null, { picked_quantity: 0 })], now }))
+      .toMatchObject({ quantity: 3, picked: 3, today: 3, externalCode: 'X1', packed: true, group: null })
+    expect(itemDetail(selection, { packed, now })).toMatchObject({ picked: 3, today: null })
+  })
+
+  it('counts each order once for "deliver today"', () => {
+    // The list still holds the order the summary already carries, under another line id.
+    const stale = { ...group, total: 3, order_ids: [1] }
+    const row = { order_id: 1, shipment_id: 's1', order_ids: [1], products: [line(99, 3)] }
+    expect(todayQuantity({ shipments: [row, row], target: stale, group: stale, now })).toBe(3)
   })
 })
