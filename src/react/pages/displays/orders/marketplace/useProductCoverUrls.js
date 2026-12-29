@@ -21,7 +21,7 @@ const useProductCoverUrls = productIds => {
     if (!idsKey || !productsActions?.getItems) return undefined
 
     let cancelled = false
-    productsActions.getItems({ id: idsKey.split(',') })
+    productsActions.getItems({ id: idsKey.split(','), itemsPerPage: idsKey.split(',').length })
       .then(items => {
         if (cancelled) return
         const next = {}

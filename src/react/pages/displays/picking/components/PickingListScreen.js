@@ -7,7 +7,7 @@ import { resolveBrand } from '../../orders/marketplace/channelBrands'
 import { formatQuantity } from '../pickingRules'
 import { arrangeLists, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
 import { pt } from '../pickingTexts'
-import { Thumb, Variations } from './PickingParts'
+import { QuantityBadge, Thumb, Variations } from './PickingParts'
 
 // Small printer button of a product: prints only the labels of the shipments that contain it (ui-ppc#84).
 const LabelButton = ({ group, labels, styles }) => {
@@ -50,7 +50,9 @@ const PackBadge = ({ group, groups, styles }) => {
 const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, saving, labels }) => {
   const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
   return (
-    <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.row}>
+    <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={styles.row}>
+      <View style={styles.rowMain}>
+      <QuantityBadge quantity={group.total} styles={styles} />
       <Thumb group={group} coverUrl={coverUrl} styles={styles} />
       <View style={styles.rowInfo}>
         <Text style={styles.rowName}>{group.name}</Text>
@@ -62,6 +64,7 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, savin
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${percent}%` }]} />
         </View>
+      </View>
       </View>
       <View style={styles.rowCount}>
         <Text style={styles.meta}>{`${pt('pickedOf')} ${formatQuantity(group.picked)} ${pt('of')} ${formatQuantity(group.total)}`}</Text>
@@ -84,40 +87,51 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, savin
   )
 }
 
-const PickedRow = ({ group, styles, onPress, labels }) => (
-  <Pressable accessibilityRole="button" onPress={() => onPress(group)} style={styles.doneRow}>
-    <View style={styles.doneIcon}><Text style={styles.doneIconText}>✓</Text></View>
-    <View style={styles.rowInfo}>
-      <Text style={styles.doneName}>{group.name}</Text>
-      <Text style={styles.meta}>
-        {[group.variations?.map(v => v.value).join(' · '), `${formatQuantity(group.total)} ${pt('units')}`].filter(Boolean).join(' · ')}
-      </Text>
+const PickedRow = ({ group, coverUrl, styles, onPress, labels }) => (
+  <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={styles.doneRow}>
+    <View style={styles.doneMain}>
+      <QuantityBadge quantity={group.total} styles={styles} />
+      <Thumb group={group} coverUrl={coverUrl} styles={styles} />
+      <View style={styles.doneInfo}>
+        <Text style={styles.doneName}>{group.name}</Text>
+        {group.variations?.length ? <Text style={styles.meta}>{group.variations.map(v => v.value).join(' · ')}</Text> : null}
+      </View>
     </View>
     <Text style={styles.doneLabel}>{pt('picked')}</Text>
     <LabelButton group={group} labels={labels} styles={styles} />
   </Pressable>
 )
 
-// One scanned package (one label): its products; the label can be printed again while the order is known.
-const PackedRow = ({ item, styles, labels }) => (
-  <View style={styles.doneRow}>
-    <View style={styles.doneIcon}><Text style={styles.doneIconText}>✓</Text></View>
-    <View style={styles.rowInfo}>
-      {item.products.map((product, index) => (
-        <Text key={`${product.productId}-${index}`} style={styles.doneName}>
-          {[`${formatQuantity(product.quantity)}× ${product.name}`, product.variation].filter(Boolean).join(' · ')}
-        </Text>
-      ))}
-      <Text style={styles.meta}>
+// One scanned package (one label): one line per product; the label can be printed again while the order is known.
+const PackedRow = ({ item, coverUrls, styles, onPress, labels }) => (
+  <View style={styles.packedCard}>
+    {item.products.map((product, index) => (
+      <Pressable
+        key={`${product.productId}-${index}`}
+        accessibilityRole="button"
+        onPress={() => onPress({ packageKey: item.key, index })}
+        style={[styles.doneMain, styles.packedLine]}
+      >
+        <QuantityBadge quantity={product.quantity} styles={styles} />
+        <Thumb group={product} coverUrl={coverUrls[normalizeProductId(product.productId)]} styles={styles} />
+        <View style={styles.doneInfo}>
+          <Text style={styles.doneName}>{product.name}</Text>
+          {product.variation ? <Text style={styles.meta}>{product.variation}</Text> : null}
+        </View>
+      </Pressable>
+    ))}
+    <View style={styles.packedFooter}>
+      <Text style={[styles.meta, styles.packedMeta]}>
         {[[resolveBrand(item.channel).label, item.mode].filter(Boolean).join(' '), item.externalCode ? `${pt('order')} ${item.externalCode}` : ''].filter(Boolean).join(' · ')}
       </Text>
+      <Text style={styles.doneLabel}>{pt('packedOne')}</Text>
+      {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: [item.orderId] }} labels={labels} styles={styles} /> : null}
     </View>
-    <Text style={styles.doneLabel}>{pt('packedOne')}</Text>
-    {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: [item.orderId] }} labels={labels} styles={styles} /> : null}
   </View>
 )
 
-const ListScreen = ({ picking, coverUrls, styles, labels }) => {
+// A tap on a row only opens its detail (`onDetail`): picking and packing stay on the buttons and the scanner.
+const ListScreen = ({ picking, coverUrls, styles, labels, onDetail }) => {
   const { board, loading } = picking
   const pending = board.groups.filter(group => !group.complete)
   const picked = board.groups.filter(group => group.complete)
@@ -138,7 +152,7 @@ const ListScreen = ({ picking, coverUrls, styles, labels }) => {
           groups={board.groups}
           coverUrl={coverUrls[normalizeProductId(group.product_id)]}
           styles={styles}
-          onPress={picking.openGroup}
+          onPress={onDetail}
           onPickOne={picking.pickOne}
           saving={picking.saving}
           labels={labels}
@@ -149,13 +163,22 @@ const ListScreen = ({ picking, coverUrls, styles, labels }) => {
       title: pt('pickedTitle'),
       hint: pt('labelHint'),
       rows: () => picked.map(group => (
-        <PickedRow key={group.key} group={group} styles={styles} onPress={picking.openGroup} labels={labels} />
+        <PickedRow
+          key={group.key}
+          group={group}
+          coverUrl={coverUrls[normalizeProductId(group.product_id)]}
+          styles={styles}
+          onPress={onDetail}
+          labels={labels}
+        />
       )),
     },
     [LIST_PACKED]: {
       title: pt('packedListTitle'),
       hint: '',
-      rows: () => packed.map(item => <PackedRow key={item.key} item={item} styles={styles} labels={labels} />),
+      rows: () => packed.map(item => (
+        <PackedRow key={item.key} item={item} coverUrls={coverUrls} styles={styles} onPress={onDetail} labels={labels} />
+      )),
     },
   }
   const section = (name, focused) => (

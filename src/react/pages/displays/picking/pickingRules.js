@@ -22,6 +22,17 @@ export const formatQuantity = value => {
   return Number.isInteger(quantity) ? String(quantity) : quantity.toLocaleString('pt-BR')
 }
 
+/** "R$ 10,00"; "—" when there is no price. */
+export const formatMoney = value => {
+  const amount = Number(value)
+  return Number.isFinite(amount) && amount > 0
+    ? amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    : '—'
+}
+
+/** Quantity of an item on the lists: more than one unit is highlighted in red (ui-ppc#188). */
+export const quantityTone = quantity => (Number(quantity) > 1 ? 'alert' : 'normal')
+
 /** Groups whose name, SKU or variation contain every word typed. */
 export const searchGroups = (groups, query) => {
   const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean)
@@ -65,7 +76,7 @@ const recount = groups => ({
 
 const sameText = (a, b) => String(a || '').trim() === String(b || '').trim() && String(a || '').trim() !== ''
 
-const isProductOfGroup = (product, group) =>
+export const isProductOfGroup = (product, group) =>
   String(product?.variation || '').trim() === String(group?.variation || '').trim()
   && (Number(product?.productId) === Number(group?.product_id) || sameText(product?.sku, group?.sku) || sameText(product?.name, group?.name))
 

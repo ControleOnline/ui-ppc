@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useStore } from '@store'
 
 import { useDisplayTheme } from '@controleonline/ui-ppc/src/react/theme/displayTheme'
-import useProductCoverUrls from '../orders/marketplace/useProductCoverUrls'
+import useProductCoverUrls, { normalizeProductId } from '../orders/marketplace/useProductCoverUrls'
 import createStyles from './index.styles'
 import usePicking from './usePicking'
 import HiddenScannerInput from '../orders/HiddenScannerInput'
@@ -31,6 +31,9 @@ import ProductScreen, { ChooseScreen } from './components/PickingProductScreen'
 import ConsultScreen, { NotFoundScreen } from './components/PickingConsultScreen'
 import SearchModal from './components/PickingSearchModal'
 import PackageView from './components/PickingPackageView'
+import DetailModal from './components/PickingDetailModal'
+import { itemDetail } from './pickingDetail'
+import { SUMMARY_STATUS_READY } from '../orders/marketplace/shipmentCounter'
 import DisplayProductAssistant from '../../../components/assistant/DisplayProductAssistant'
 import { displayAssistantCode } from '../../../components/assistant/assistantRules'
 
@@ -94,8 +97,13 @@ const PickingDisplay = ({ display }) => {
   )
   // Beep on every scan (camera or USB scanner): high = found, low double = not found / error (ui-ppc#94).
   const scanSoundEnabled = isScanSoundEnabled(currentDeviceConfig)
+  // Row tapped on a list (ui-ppc#188): read-only detail; any scan closes it.
+  const [selection, setSelection] = useState(null)
   const onScanResult = useCallback(
-    outcome => playScanSound(decideScanSound({ enabled: scanSoundEnabled, outcome })),
+    outcome => {
+      setSelection(null)
+      playScanSound(decideScanSound({ enabled: scanSoundEnabled, outcome }))
+    },
     [scanSoundEnabled],
   )
   const picking = usePicking({
@@ -162,12 +170,25 @@ const PickingDisplay = ({ display }) => {
     () => [
       ...board.groups.map(group => group.product_id),
       ...pickedGroups.map(group => group.product_id),
+      ...packed.flatMap(item => item.products.map(product => product.productId)),
       ...(Array.isArray(packingProducts) ? packingProducts.map(product => product?.product_id) : []),
       ...(picking.notFound?.product?.product_id ? [picking.notFound.product.product_id] : []),
     ],
-    [board.groups, pickedGroups, packingProducts, picking.notFound],
+    [board.groups, pickedGroups, packed, packingProducts, picking.notFound],
   )
   const coverUrls = useProductCoverUrls(productIds)
+  const { summary, summaryStatus } = shipments
+  const detail = picking.screen === 'list' && !packingView
+    ? itemDetail(selection, {
+      groups: board.groups,
+      packed,
+      shipments: summaryStatus === SUMMARY_STATUS_READY ? summary.shipments : null,
+    })
+    : null
+  const openQuantity = group => {
+    setSelection(null)
+    picking.openGroup(group)
+  }
   const { width } = useWindowDimensions()
   const isWide = width >= 900
   const assistantCode = displayAssistantCode(picking)
@@ -241,7 +262,7 @@ const PickingDisplay = ({ display }) => {
       {hasScreen ? (
         <View style={[styles.assistantRow, isWide && styles.assistantRowWide]}>
           <View style={{ flex: 1 }}>
-            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} /> : null}
+            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} onDetail={setSelection} /> : null}
             {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} companyId={currentCompany?.id} /> : null}
             {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
             {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
@@ -251,6 +272,17 @@ const PickingDisplay = ({ display }) => {
         </View>
       ) : null}
       <SearchModal picking={view} styles={styles} />
+      {detail ? (
+        <DetailModal
+          detail={detail}
+          coverUrl={coverUrls[normalizeProductId(detail.productId)]}
+          companyId={currentCompany?.id}
+          styles={styles}
+          onClose={() => setSelection(null)}
+          onOpenQuantity={openQuantity}
+          onScan={picking.handleScan}
+        />
+      ) : null}
 
       {picking.message ? (
         <View accessibilityRole="alert" style={[styles.toast, picking.message.tone === 'danger' && styles.toastDanger]}>
