@@ -33,6 +33,7 @@ module.exports = {
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/labelPrintSetting.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/labelPrintTarget.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/printQueueSource.test.js',
+    '<rootDir>/src/tests/react/pages/displays/orders/marketplace/printQueueRows.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/productConference.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/scanAlert.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/marketplace/shipmentCounter.test.js',

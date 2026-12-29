@@ -371,7 +371,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
             const spool = Number(answer?.spool) || null
             setQueueSent(current => current
               .filter(job => job.registerDate !== sentAt)
-              .concat(spool ? [{ id: spool, registerDate: sentAt, status: 'pending' }] : []))
+              .concat(spool ? [{ id: spool, registerDate: sentAt, status: 'pending', confirmedAt: Date.now() }] : []))
             setQueueVersion(version => version + 1)
             return answer
           }, error => {
