@@ -86,6 +86,21 @@ const PT_BR = {
   saveError: 'Não foi possível gravar. Confira a conexão e tente de novo.',
   loadError: 'Não foi possível carregar a lista. Tentando de novo…',
   loading: 'Carregando a lista de separação…',
+  // ui-ppc#188: detail opened by a tap on a list row.
+  orderQuantity: 'Quantidade do pedido',
+  listQuantity: 'Quantidade nos pedidos',
+  todayQuantity: 'Entregar hoje',
+  salePrice: 'Preço de venda',
+  variation: 'Variação',
+  ordersLabel: 'Pedidos',
+  shipBy: 'Despachar até',
+  shipping: 'Envio',
+  condition: 'Condição',
+  conditionNew: 'Novo',
+  conditionUsed: 'Usado',
+  description: 'Descrição',
+  enterQuantity: 'Informar quantidade separada',
+  fixPicking: 'Corrigir separação',
   invalidQuantity: 'Digite uma quantidade maior que zero.',
 }
 
