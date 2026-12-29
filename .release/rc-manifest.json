@@ -1,26 +1,26 @@
 {
-  "version": "1.0.139",
+  "version": "1.0.140",
   "rc": 1,
-  "branch": "rc/1.0.139-rc.1",
-  "baseMaster": "a55d97a4c45b2a560c6f2ced5e4645b788e05a74",
+  "branch": "rc/1.0.140-rc.1",
+  "baseMaster": "33b4c6f10a770d4187301446bd419f0e318dd38f",
   "tasks": [
-    188
+    192
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#188"
+    "ControleOnline/ui-ppc#192"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "a55d97a4c45b2a560c6f2ced5e4645b788e05a74"
+    "ControleOnline/ui-ppc": "33b4c6f10a770d4187301446bd419f0e318dd38f"
   },
   "sources": {
-    "task-188": [
-      "7a3dfe9 (PR #189)"
+    "task-192": [
+      "f60a742 (PR #193)"
     ]
   },
-  "validation": "master 1.0.138 + PR #189: quantidade grande no lugar do check (1 normal, >1 vermelho), foto pequena por item, toque abre detalhe (foto, estoque, separado, entregar hoje, preço). Jest 249/249. Pedido do Kim 29/12 14:37-14:51Z, executar em seguida.",
+  "validation": "master 1.0.139 + PR #193: botão Reconferir ao lado de Etiqueta e no detalhe, com confirmação; escondido se display-picking-allow-recheck=false (padrão sim). Jest 256/256. Depende de integration 1.0.135-rc.1 (api-community 1.10.375). Pedido do Kim 29/12 15:13Z.",
   "force_deploy": true,
   "target": "master",
-  "baseTag": "v1.0.138"
+  "baseTag": "v1.0.139"
 }
