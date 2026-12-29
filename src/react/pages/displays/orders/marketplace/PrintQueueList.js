@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 
 import { fetchPrintQueue } from './marketplaceShipmentsApi'
+import { mergePrintQueueRows } from './printQueueRows'
 import { labelPanelText as t } from './labelPanelTexts'
 
 
@@ -21,20 +22,26 @@ const formatTime = value => {
 // Jobs still waiting for the device printer (ui-ppc#162): the owner sees what is queued when the modal opens.
 const PrintQueueList = ({ printerDevice, sent = [], version = 0, styles }) => {
   const [queue, setQueue] = useState(null)
+  // Start time of the last successful reload: confirmed spools older than it come from the API (ui-ppc#170).
+  const [syncedAt, setSyncedAt] = useState(null)
 
   // No polling (owner, 28/12): reloads only on events — modal opened, the print answer, a print event of the app.
   useEffect(() => {
     let alive = true
+    const startedAt = Date.now()
     fetchPrintQueue(printerDevice)
-      .then(rows => { if (alive) setQueue(rows) })
+      .then(rows => {
+        if (!alive) return
+        setQueue(rows)
+        setSyncedAt(startedAt)
+      })
       .catch(() => { if (alive) setQueue(current => current ?? []) })
     return () => { alive = false }
   }, [printerDevice, version])
 
   if (!printerDevice) return null
   // Jobs just sent appear at once, before the API answers (app-community#2349).
-  const known = new Set((queue || []).map(job => String(job.id)))
-  const rows = [...(queue || []), ...sent.filter(job => !known.has(String(job.id)))]
+  const rows = mergePrintQueueRows(queue, sent, syncedAt)
   return (
     <View accessibilityLabel={t('label', 'printQueue')} style={styles.printSummary}>
       <Text style={styles.title}>{`${t('label', 'printQueue')} (${rows.length})`}</Text>
