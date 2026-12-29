@@ -42,6 +42,7 @@ module.exports = {
     '<rootDir>/src/tests/react/pages/displays/orders/orderVisibility.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/ordersTopCounter.test.js',
     '<rootDir>/src/tests/react/pages/displays/picking/pickingPolling.test.js',
+    '<rootDir>/src/tests/react/pages/displays/picking/pickingLists.test.js',
     '<rootDir>/src/tests/react/pages/displays/picking/pickingRules.test.js',
     '<rootDir>/src/tests/react/pages/displays/picking/scanSound.test.js',
     '<rootDir>/src/tests/react/pages/displays/products/autoPrint.test.js',

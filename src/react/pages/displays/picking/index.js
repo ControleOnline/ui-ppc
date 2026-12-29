@@ -8,7 +8,8 @@ import useProductCoverUrls from '../orders/marketplace/useProductCoverUrls'
 import createStyles from './index.styles'
 import usePicking from './usePicking'
 import HiddenScannerInput from '../orders/HiddenScannerInput'
-import { formatQuantity, rememberPicked, removeShipmentsFromBoard } from './pickingRules'
+import { formatQuantity, removeShipmentsFromBoard } from './pickingRules'
+import { addPacked, packedFromScan, packedPackages } from './pickingLists'
 import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import HeaderIconButton from '../../../components/HeaderIconButton'
@@ -60,12 +61,25 @@ const PickingDisplay = ({ display }) => {
   // Printing runs in background (ui-ppc#162): say at once where the labels went.
   const queuedRef = useRef(null)
   const onLabelPrintQueued = useCallback(info => queuedRef.current?.(info), [])
+  // Packages of the label scans of this session: they are on "Embalados" before the API answers.
+  const [localPacked, setLocalPacked] = useState([])
+  const onPacked = useCallback(packing => setLocalPacked(current => addPacked(current, packedFromScan(packing))), [])
+  const packErrorRef = useRef(null)
+  const onPackError = useCallback(packing => {
+    const failed = packedFromScan(packing)?.key
+    setLocalPacked(current => current.filter(entry => entry.key !== failed))
+    packErrorRef.current?.()
+  }, [])
   const shipments = useMarketplaceShipments({
     companyId: currentCompany?.id,
     enabled: true,
     onLabelPrintResult,
     onLabelPrintQueued,
     labelPrintEnabled: isDisplayLabelPrintEnabled(currentDeviceConfig),
+    // "Embalados" comes from the pending summary, also on a device that does not print labels.
+    countEnabled: true,
+    onPacked,
+    onPackError,
     scanEnabled: false,
     ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
   })
@@ -93,6 +107,7 @@ const PickingDisplay = ({ display }) => {
     resolveUnknown: resolveLabel,
     scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
+  packErrorRef.current = () => picking.toast(pt('saveError'), 'danger')
   queuedRef.current = info => {
     picking.toast(`${pt('labelsQueued')}${info?.printer ? ` · ${info.printer}` : ''}`)
   }
@@ -121,25 +136,27 @@ const PickingDisplay = ({ display }) => {
     [printedKeys, shipments],
   )
   const packingView = picking.screen === 'list' && Boolean(shipments.packing || shipments.scanAlert)
-  // Shipments packed by their label scan leave the list at once (the API drops them on the next load).
-  const [packedOrderIds, setPackedOrderIds] = useState([])
-  const openOrderId = !itemScan && shipments.packing && !shipments.packing.packed ? Number(shipments.packing.order_id) : 0
+  // A label scan packs the shipment (item scan off): it moves to "Embalados" at once, with the undo window.
+  const openPacking = !itemScan && shipments.packing && !shipments.packing.packed ? shipments.packing : null
   useEffect(() => {
-    if (openOrderId) setPackedOrderIds(current => (current.includes(openOrderId) ? current : [...current, openOrderId]))
-  }, [openOrderId])
+    if (openPacking) onPacked(openPacking)
+  }, [onPacked, openPacking])
   const undoPacking = useCallback(() => {
-    setPackedOrderIds(current => current.filter(id => id !== openOrderId))
+    const undone = packedFromScan(openPacking)?.key
+    setLocalPacked(current => current.filter(entry => entry.key !== undone))
     shipments.cancelPacking()
-  }, [openOrderId, shipments.cancelPacking])
-  const board = useMemo(() => removeShipmentsFromBoard(picking.board, packedOrderIds), [packedOrderIds, picking.board])
-  // Separated products stay in the right column after their shipment is packed (and leaves the board).
-  const seenPickedRef = useRef(new Map())
-  const pickedGroups = useMemo(() => {
-    const { seen, done } = rememberPicked(seenPickedRef.current, board.groups)
-    seenPickedRef.current = seen
-    return done
-  }, [board.groups])
-  const view = useMemo(() => ({ ...picking, board, pickedGroups }), [board, picking, pickedGroups])
+  }, [openPacking, shipments.cancelPacking])
+  const board = useMemo(
+    () => removeShipmentsFromBoard(
+      picking.board,
+      localPacked.flatMap(entry => entry.orderIds),
+      localPacked.flatMap(entry => entry.products),
+    ),
+    [localPacked, picking.board],
+  )
+  const pickedGroups = useMemo(() => board.groups.filter(group => group.complete), [board.groups])
+  const packed = useMemo(() => packedPackages(localPacked, shipments.summary), [localPacked, shipments.summary])
+  const view = useMemo(() => ({ ...picking, board, packed }), [board, packed, picking])
   const packingProducts = shipments.packing?.products
   const productIds = useMemo(
     () => [
@@ -174,6 +191,11 @@ const PickingDisplay = ({ display }) => {
         <View style={[styles.pill, styles.pillSuccess]}>
           <Text style={[styles.pillText, styles.pillSuccessText]}>{`${pickedGroups.length} ${pt('picked')}`}</Text>
         </View>
+        {packed.length ? (
+          <View style={[styles.pill, styles.pillSuccess]}>
+            <Text style={[styles.pillText, styles.pillSuccessText]}>{`${packed.length} ${pt('packed')}`}</Text>
+          </View>
+        ) : null}
         <View style={[styles.pill, styles.pillNeutral]}>
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
         </View>
