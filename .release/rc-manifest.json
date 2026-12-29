@@ -1,25 +1,24 @@
 {
-  "version": "1.0.134",
+  "version": "1.0.135",
   "rc": 1,
-  "branch": "rc/1.0.134-rc.1",
-  "baseMaster": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd",
+  "branch": "rc/1.0.135-rc.1",
+  "baseMaster": "2094667260a32bacdfd6c9aac09d1b44e9cacdeb",
   "tasks": [
-    22
+    182
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#22"
+    "ControleOnline/ui-ppc#182"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd"
+    "ControleOnline/ui-ppc": "2094667260a32bacdfd6c9aac09d1b44e9cacdeb"
   },
   "sources": {
-    "ui-ppc#175": [
-      "ab774d5dcc79cec7406ac635580cff658a3bce68",
-      "ebbea5115283af77832e09a2e8de02d38bdc5a3d"
+    "task-182": [
+      "f36200d (PR #182)"
     ]
   },
-  "validation": "Resto do #175: tela de bipar (etiqueta à direita, 'Trabalhados hoje' por canal e tipo, acordeão). Dono autorizou publicar e aprovar o visual depois no tablet (28/12 19:14). workedToday.test incluído no jest.",
+  "validation": "master + cherry-pick -x do PR #182 (separados ficam na coluna direita e a lista fica na tela no fim). CI verde no PR.",
   "force_deploy": true
 }
