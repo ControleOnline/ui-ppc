@@ -8,7 +8,7 @@ import useProductCoverUrls from '../orders/marketplace/useProductCoverUrls'
 import createStyles from './index.styles'
 import usePicking from './usePicking'
 import HiddenScannerInput from '../orders/HiddenScannerInput'
-import { formatQuantity, removeShipmentsFromBoard } from './pickingRules'
+import { formatQuantity, rememberPicked, removeShipmentsFromBoard } from './pickingRules'
 import { pt } from './pickingTexts'
 import CameraScanButton from '../../../components/scanner/CameraScanButton'
 import HeaderIconButton from '../../../components/HeaderIconButton'
@@ -132,15 +132,23 @@ const PickingDisplay = ({ display }) => {
     shipments.cancelPacking()
   }, [openOrderId, shipments.cancelPacking])
   const board = useMemo(() => removeShipmentsFromBoard(picking.board, packedOrderIds), [packedOrderIds, picking.board])
-  const view = useMemo(() => ({ ...picking, board }), [board, picking])
+  // Separated products stay in the right column after their shipment is packed (and leaves the board).
+  const seenPickedRef = useRef(new Map())
+  const pickedGroups = useMemo(() => {
+    const { seen, done } = rememberPicked(seenPickedRef.current, board.groups)
+    seenPickedRef.current = seen
+    return done
+  }, [board.groups])
+  const view = useMemo(() => ({ ...picking, board, pickedGroups }), [board, picking, pickedGroups])
   const packingProducts = shipments.packing?.products
   const productIds = useMemo(
     () => [
       ...board.groups.map(group => group.product_id),
+      ...pickedGroups.map(group => group.product_id),
       ...(Array.isArray(packingProducts) ? packingProducts.map(product => product?.product_id) : []),
       ...(picking.notFound?.product?.product_id ? [picking.notFound.product.product_id] : []),
     ],
-    [board.groups, packingProducts, picking.notFound],
+    [board.groups, pickedGroups, packingProducts, picking.notFound],
   )
   const coverUrls = useProductCoverUrls(productIds)
   const { width } = useWindowDimensions()
@@ -164,7 +172,7 @@ const PickingDisplay = ({ display }) => {
           </Text>
         </View>
         <View style={[styles.pill, styles.pillSuccess]}>
-          <Text style={[styles.pillText, styles.pillSuccessText]}>{`${totals.pickedGroups} ${pt('picked')}`}</Text>
+          <Text style={[styles.pillText, styles.pillSuccessText]}>{`${pickedGroups.length} ${pt('picked')}`}</Text>
         </View>
         <View style={[styles.pill, styles.pillNeutral]}>
           <Text style={styles.pillNeutralText}>{pt('scannerReady')}</Text>
