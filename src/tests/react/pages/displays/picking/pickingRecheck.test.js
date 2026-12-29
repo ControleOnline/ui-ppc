@@ -1,6 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const {
+  recheckChoices,
   recheckErrorText,
   recheckTargetOfGroup,
   recheckTargetOfPackage,
@@ -46,5 +47,12 @@ describe('Reconferir', () => {
     expect(read('usePickingRecheck.js')).toMatch(/return \{ target, saving, ask: setTarget, cancel, confirm \}/)
     expect(read('components/PickingRecheckConfirm.js')).toMatch(/onPress=\{recheck\.confirm\}/)
     expect(read('components/PickingListScreen.js')).not.toMatch(/recheckPicking/)
+  })
+})
+
+describe('header "Reconferir"', () => {
+  it('offers the packed shipments and the picked products only', () => {
+    const choices = recheckChoices({ groups: [group, { key: '2:', complete: false }], packed: [item] })
+    expect(choices.map(choice => choice.id)).toEqual(['packed-s1', 'picked-1:'])
   })
 })

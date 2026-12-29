@@ -104,6 +104,8 @@ const PT_BR = {
   invalidQuantity: 'Digite uma quantidade maior que zero.',
   recheck: 'Reconferir',
   recheckTitle: 'Reconferir?',
+  recheckChoose: 'Toque no que deve voltar para "A separar".',
+  recheckNothing: 'Nada separado nem embalado para reconferir.',
   recheckPackageText: 'O pacote inteiro volta para "A separar": deixa de estar embalado e a separação é zerada.',
   recheckPickedText: 'O produto volta para "A separar" e a separação dele é zerada.',
   recheckConfirm: 'Sim, reconferir',

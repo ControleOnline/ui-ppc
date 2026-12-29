@@ -1,11 +1,11 @@
-import React from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import React, { memo, useCallback, useMemo, useRef } from 'react'
+import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native'
 
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
 import { buildPackInfo, labelTargets, packBadgeText } from '../../orders/marketplace/labelOrderIds'
 import { resolveBrand } from '../../orders/marketplace/channelBrands'
 import { formatQuantity } from '../pickingRules'
-import { arrangeLists, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
+import { arrangeLists, cardColumns, gridRows, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
 import { recheckTargetOfGroup, recheckTargetOfPackage } from '../pickingRecheck'
 import { pt } from '../pickingTexts'
 import { QuantityBadge, Thumb, Variations } from './PickingParts'
@@ -66,11 +66,11 @@ const PackBadge = ({ group, groups, styles }) => {
   )
 }
 
-const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, saving, labels }) => {
+const PendingCard = memo(({ group, groups, coverUrl, styles, onPress, onPickOne, saving, labels }) => {
   const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
   return (
-    <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={styles.row}>
-      <View style={styles.rowMain}>
+    <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={[styles.row, styles.card]}>
+      <View style={[styles.rowMain, styles.cardMain]}>
       <QuantityBadge quantity={group.total} styles={styles} />
       <Thumb group={group} coverUrl={coverUrl} styles={styles} />
       <View style={styles.rowInfo}>
@@ -85,6 +85,7 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, savin
         </View>
       </View>
       </View>
+      <View style={styles.cardFooter}>
       <View style={styles.rowCount}>
         <Text style={styles.meta}>{`${pt('pickedOf')} ${formatQuantity(group.picked)} ${pt('of')} ${formatQuantity(group.total)}`}</Text>
         <Text style={styles.rowCountNumber}>{formatQuantity(group.remaining)}</Text>
@@ -102,13 +103,14 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, savin
         </Pressable>
         <LabelButton group={group} labels={labels} styles={styles} />
       </View>
+      </View>
     </Pressable>
   )
-}
+})
 
-const PickedRow = ({ group, coverUrl, styles, onPress, labels, onRecheck }) => (
-  <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={styles.doneRow}>
-    <View style={styles.doneMain}>
+const PickedCard = memo(({ group, coverUrl, styles, onPress, labels, onRecheck }) => (
+  <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={[styles.doneRow, styles.card]}>
+    <View style={[styles.doneMain, styles.cardMain]}>
       <QuantityBadge quantity={group.total} styles={styles} />
       <Thumb group={group} coverUrl={coverUrl} styles={styles} />
       <View style={styles.doneInfo}>
@@ -116,15 +118,17 @@ const PickedRow = ({ group, coverUrl, styles, onPress, labels, onRecheck }) => (
         {group.variations?.length ? <Text style={styles.meta}>{group.variations.map(v => v.value).join(' · ')}</Text> : null}
       </View>
     </View>
-    <Text style={styles.doneLabel}>{pt('picked')}</Text>
-    <LabelButton group={group} labels={labels} styles={styles} />
-    <RecheckButton target={recheckTargetOfGroup(group)} onRecheck={onRecheck} styles={styles} />
+    <View style={styles.cardFooter}>
+      <Text style={styles.doneLabel}>{pt('picked')}</Text>
+      <LabelButton group={group} labels={labels} styles={styles} />
+      <RecheckButton target={recheckTargetOfGroup(group)} onRecheck={onRecheck} styles={styles} />
+    </View>
   </Pressable>
-)
+))
 
 // One scanned package (one label): one line per product; the label can be printed again while the order is known.
-const PackedRow = ({ item, coverUrls, styles, onPress, labels, onRecheck }) => (
-  <View style={styles.packedCard}>
+const PackedCard = memo(({ item, coverUrls, styles, onPress, labels, onRecheck }) => (
+  <View style={[styles.packedCard, styles.card]}>
     {item.products.map((product, index) => (
       <Pressable
         key={`${product.productId}-${index}`}
@@ -149,86 +153,104 @@ const PackedRow = ({ item, coverUrls, styles, onPress, labels, onRecheck }) => (
       <RecheckButton target={recheckTargetOfPackage(item)} onRecheck={onRecheck} styles={styles} />
     </View>
   </View>
-)
+))
 
-// A tap on a row only opens its detail (`onDetail`): picking and packing stay on the buttons and the scanner.
+/**
+ * The printing state and the pick action are new objects on every render; the memoised cards get stable
+ * ones that always call the latest.
+ */
+const useStableActions = (labels, pickOne) => {
+  const latest = useRef({})
+  latest.current = { labels, pickOne }
+  const { canPrintOrderLabels, labelPrintLoading, printedKeys } = labels || {}
+  const stableLabels = useMemo(() => ({
+    canPrintOrderLabels,
+    labelPrintLoading,
+    printedKeys,
+    printOrderLabels: orderIds => latest.current.labels.printOrderLabels(orderIds),
+    markPrinted: keys => latest.current.labels.markPrinted(keys),
+  }), [canPrintOrderLabels, labelPrintLoading, printedKeys])
+  const stablePickOne = useCallback(group => latest.current.pickOne?.(group), [])
+  return { stableLabels, stablePickOne }
+}
+
+// A tap on a card only opens its detail (`onDetail`): picking and packing stay on the buttons and the scanner.
 const ListScreen = ({ picking, coverUrls, styles, labels, onDetail, onRecheck }) => {
   const { board, loading } = picking
-  const pending = board.groups.filter(group => !group.complete)
-  const picked = board.groups.filter(group => group.complete)
-  const packed = Array.isArray(picking.packed) ? picking.packed : []
-  // An empty list is not rendered; the first one with items takes the main column (the focus).
-  const { main, side } = arrangeLists({ pending: pending.length, picked: picked.length, packed: packed.length })
+  const { width, height } = useWindowDimensions()
+  const columns = cardColumns(width, height)
+  const { stableLabels, stablePickOne } = useStableActions(labels, picking.pickOne)
+  const items = useMemo(() => ({
+    [LIST_PENDING]: board.groups.filter(group => !group.complete),
+    [LIST_PICKED]: board.groups.filter(group => group.complete),
+    [LIST_PACKED]: Array.isArray(picking.packed) ? picking.packed : [],
+  }), [board.groups, picking.packed])
+  // An empty list is not rendered; the first one with items comes first (the focus).
+  const { main, side } = arrangeLists({
+    pending: items[LIST_PENDING].length,
+    picked: items[LIST_PICKED].length,
+    packed: items[LIST_PACKED].length,
+  })
+  const data = useMemo(
+    () => gridRows([main, ...side].filter(Boolean).map(name => ({ name, items: items[name] })), columns),
+    [columns, items, main, side.join()],
+  )
 
   if (loading) return <Text style={styles.loadingText}>{pt('loading')}</Text>
 
-  const lists = {
-    [LIST_PENDING]: {
-      title: pt('pendingTitle'),
-      hint: pt('scanHint'),
-      rows: () => pending.map(group => (
-        <PendingRow
-          key={group.key}
-          group={group}
-          groups={board.groups}
-          coverUrl={coverUrls[normalizeProductId(group.product_id)]}
-          styles={styles}
-          onPress={onDetail}
-          onPickOne={picking.pickOne}
-          saving={picking.saving}
-          labels={labels}
-        />
-      )),
-    },
-    [LIST_PICKED]: {
-      title: pt('pickedTitle'),
-      hint: pt('labelHint'),
-      rows: () => picked.map(group => (
-        <PickedRow
-          key={group.key}
-          group={group}
-          coverUrl={coverUrls[normalizeProductId(group.product_id)]}
-          styles={styles}
-          onPress={onDetail}
-          labels={labels}
-          onRecheck={onRecheck}
-        />
-      )),
-    },
-    [LIST_PACKED]: {
-      title: pt('packedListTitle'),
-      hint: '',
-      rows: () => packed.map(item => (
-        <PackedRow key={item.key} item={item} coverUrls={coverUrls} styles={styles} onPress={onDetail} labels={labels} onRecheck={onRecheck} />
-      )),
-    },
+  const headings = {
+    [LIST_PENDING]: { title: pt('pendingTitle'), hint: pt('scanHint') },
+    [LIST_PICKED]: { title: pt('pickedTitle'), hint: pt('labelHint') },
+    [LIST_PACKED]: { title: pt('packedListTitle'), hint: '' },
   }
-  const section = (name, focused) => (
-    <View key={name} testID={`picking-list-${name}`} style={styles.listSection}>
-      <View style={styles.sectionHeader}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>{lists[name].title}</Text>
-        {focused && lists[name].hint ? <Text style={styles.sectionHint}>{lists[name].hint}</Text> : null}
+
+  const card = (name, item) => {
+    const shared = { styles, onPress: onDetail, labels: stableLabels }
+    if (name === LIST_PACKED) return <PackedCard item={item} coverUrls={coverUrls} onRecheck={onRecheck} {...shared} />
+    const coverUrl = coverUrls[normalizeProductId(item.product_id)]
+    if (name === LIST_PICKED) return <PickedCard group={item} coverUrl={coverUrl} onRecheck={onRecheck} {...shared} />
+    return (
+      <PendingCard group={item} groups={board.groups} coverUrl={coverUrl} onPickOne={stablePickOne} saving={picking.saving} {...shared} />
+    )
+  }
+
+  const renderRow = ({ item: row }) => {
+    if (row.title) {
+      const { title, hint } = headings[row.name]
+      return (
+        <View testID={`picking-list-${row.name}`} style={styles.sectionHeader}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
+          {row.name === main && hint ? <Text style={styles.sectionHint}>{hint}</Text> : null}
+        </View>
+      )
+    }
+    return (
+      <View style={styles.cardRow}>
+        {Array.from({ length: columns }, (_, index) => (
+          <View key={row.items[index]?.key || `empty-${index}`} style={styles.cardCell}>
+            {row.items[index] ? card(row.name, row.items[index]) : null}
+          </View>
+        ))}
       </View>
-      {lists[name].rows()}
-    </View>
-  )
+    )
+  }
 
   return (
-    <ScrollView contentContainerStyle={styles.body}>
-      {main ? (
-        <View testID="picking-main-column" style={styles.pendingColumn}>{section(main, true)}</View>
-      ) : (
-        <View style={styles.pendingColumn}>
-          <View style={[styles.banner, styles.bannerNeutral]}>
-            <Text style={styles.bannerTitleNeutral}>{pt('emptyTitle')}</Text>
-            <Text style={styles.bannerText}>{pt('emptyText')}</Text>
-          </View>
+    <FlatList
+      data={data}
+      keyExtractor={row => row.key}
+      renderItem={renderRow}
+      contentContainerStyle={styles.listContent}
+      initialNumToRender={6}
+      maxToRenderPerBatch={6}
+      windowSize={5}
+      ListEmptyComponent={(
+        <View style={[styles.banner, styles.bannerNeutral]}>
+          <Text style={styles.bannerTitleNeutral}>{pt('emptyTitle')}</Text>
+          <Text style={styles.bannerText}>{pt('emptyText')}</Text>
         </View>
       )}
-      {side.length ? (
-        <View testID="picking-side-column" style={styles.pickedColumn}>{side.map(name => section(name, false))}</View>
-      ) : null}
-    </ScrollView>
+    />
   )
 }
 

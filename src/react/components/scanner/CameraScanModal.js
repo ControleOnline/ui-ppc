@@ -9,6 +9,7 @@ import { otherCameraFacing } from './embeddedCameraScan'
 import CameraErrorBoundary from './CameraErrorBoundary'
 import CameraTrouble from './CameraTrouble'
 import { deliverScanSafely } from './cameraGuard'
+import { holdCamera } from './cameraBusy'
 
 // Camera reading of product codes and marketplace labels (app-community#2057). In the app it is
 // expo-camera (every barcode type); on the web WebBarcodeCamera (BarcodeDetector, or ZXing where the
@@ -80,6 +81,8 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
   const [webReady, setWebReady] = useState(false)
   const lockedRef = useRef(false)
   const mode = resolveCameraMode()
+
+  useEffect(() => (visible ? holdCamera() : undefined), [visible])
 
   useEffect(() => {
     if (visible) {
