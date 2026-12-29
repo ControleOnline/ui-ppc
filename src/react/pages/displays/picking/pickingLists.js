@@ -4,6 +4,7 @@ import { workedRows } from '../orders/marketplace/workedToday'
 export const LIST_PENDING = 'pending'
 export const LIST_PICKED = 'picked'
 export const LIST_PACKED = 'packed'
+export const LIST_DELIVERY = 'delivery'
 
 const packageKey = row => String(row?.shipment_id || row?.order_id || '')
 
@@ -60,10 +61,10 @@ export const packedPackages = (localPacked, summary, now = new Date()) => {
 
 /**
  * An empty list is not on screen. The focus (the wide main column) goes to the first list with items:
- * A separar, then Separados, then Embalados; the others stay on the side in that same order.
+ * A separar, Separados, Embalados, then Entregas de hoje; the others stay on the side in that same order.
  */
-export const arrangeLists = ({ pending = 0, picked = 0, packed = 0 } = {}) => {
-  const filled = [[LIST_PENDING, pending], [LIST_PICKED, picked], [LIST_PACKED, packed]]
+export const arrangeLists = ({ pending = 0, picked = 0, packed = 0, delivery = 0 } = {}) => {
+  const filled = [[LIST_PENDING, pending], [LIST_PICKED, picked], [LIST_PACKED, packed], [LIST_DELIVERY, delivery]]
     .filter(([, count]) => count > 0)
     .map(([name]) => name)
   return { main: filled[0] || null, side: filled.slice(1) }

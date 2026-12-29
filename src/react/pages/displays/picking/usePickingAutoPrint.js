@@ -9,6 +9,7 @@ import {
   normalizeConferenceAutoPrintOrderId,
   removePendingConferenceAutoPrintJob,
 } from '../orders/conferenceAutoPrint'
+import { isShipmentUpdatedMessage } from './pickingDelivery'
 
 const MAX_PROCESSED_EVENTS = 200
 
@@ -45,8 +46,8 @@ const usePickingAutoPrint = ({ companyId, enabled }) => {
     if (fresh.length) {
       setJobs(current => fresh.reduce((list, entry) => appendPendingConferenceAutoPrintJob(list, entry.orderId), current))
     }
-    // Consumed: the order messages of this company are not read again.
-    ordersActions.setMessages(messages.filter(message => !isOrdersMessageForCompany(message, companyId)))
+    // Consumed: the order messages of this company are not read again (shipment updates are for "Entregas de hoje").
+    ordersActions.setMessages(messages.filter(message => !isOrdersMessageForCompany(message, companyId) || isShipmentUpdatedMessage(message)))
   }, [companyId, enabled, ordersActions, ordersMessages])
 
   const settle = useCallback(orderId => setJobs(current => removePendingConferenceAutoPrintJob(current, orderId)), [])
