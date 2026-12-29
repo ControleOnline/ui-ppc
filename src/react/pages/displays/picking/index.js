@@ -299,7 +299,7 @@ const PickingDisplay = ({ display }) => {
       {hasScreen ? (
         <View style={[styles.assistantRow, isWide && styles.assistantRowWide]}>
           <View style={{ flex: 1 }}>
-            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} onDetail={setSelection} onRecheck={recheckAllowed ? recheck.ask : null} /> : null}
+            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} onDetail={setSelection} /> : null}
             {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} companyId={currentCompany?.id} /> : null}
             {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
             {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
@@ -318,6 +318,9 @@ const PickingDisplay = ({ display }) => {
           onClose={() => setSelection(null)}
           onOpenQuantity={openQuantity}
           onScan={picking.handleScan}
+          labels={labels}
+          onPickOne={picking.pickOne}
+          saving={picking.saving}
           onRecheck={detailRecheck ? () => {
             setSelection(null)
             recheck.ask(detailRecheck)
