@@ -144,3 +144,18 @@ describe('empty lists and focus', () => {
     expect(arrangeLists()).toEqual({ main: null, side: [] })
   })
 })
+
+describe('card grid', () => {
+  const { cardColumns, gridRows } = require('../../../../../react/pages/displays/picking/pickingLists')
+
+  it('has 1, 2 or 3 cards per row by screen', () => {
+    expect(cardColumns(390, 844)).toBe(1)
+    expect(cardColumns(800, 1280)).toBe(2)
+    expect(cardColumns(1280, 800)).toBe(3)
+  })
+
+  it('puts a title before the rows of each list', () => {
+    const rows = gridRows([{ name: 'packed', items: [{ key: 'a' }, { key: 'b' }, { key: 'c' }] }], 2)
+    expect(rows.map(row => row.key)).toEqual(['title-packed', 'packed-a|b', 'packed-c'])
+  })
+})
