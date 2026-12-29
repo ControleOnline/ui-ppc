@@ -2,19 +2,12 @@ import React from 'react'
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
-import { formatQuantity } from '../pickingRules'
+import { formatMoney, formatQuantity } from '../pickingRules'
 import { pt } from '../pickingTexts'
 import { ScreenBar, Thumb } from './PickingParts'
 
 // Phone width: the photo is capped (Design/UX, ui-ppc#116) so price, stock and "Voltar" show without scrolling.
 const COMPACT_WIDTH = 600
-
-const formatMoney = value => {
-  const amount = Number(value)
-  return Number.isFinite(amount) && amount > 0
-    ? amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-    : '—'
-}
 
 /**
  * Product lookup (ui-ppc#115): a product scanned with nothing to pick. Shows photo, price, stock per
