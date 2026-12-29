@@ -460,6 +460,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     summary,
     summaryStatus,
     retrySummary,
+    reloadSummary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
     openPrintPanel: () => {

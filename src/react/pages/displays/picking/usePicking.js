@@ -267,6 +267,7 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
     message,
     toast,
     openGroup,
+    reload,
     backToList,
     handleScan,
     submitQuantity,

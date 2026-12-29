@@ -27,3 +27,18 @@ export const learnPickingBarcode = (providerId, { key, code, displayId }) =>
 
 export const newIdempotencyKey = () =>
   `pk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+
+/**
+ * "Reconferir": back to "A separar". `orderId` sends the whole shipment (unpacked, nothing picked), `key`
+ * only the picking of that product. Sending it again changes nothing.
+ */
+export const recheckPicking = (providerId, { orderId, key, device, displayId }) =>
+  api.fetch(`${PICKING_ENDPOINT}/recheck`, {
+    method: 'POST',
+    body: {
+      provider_id: providerId,
+      ...(orderId ? { order_id: orderId } : { key }),
+      device,
+      display_id: displayId || undefined,
+    },
+  })
