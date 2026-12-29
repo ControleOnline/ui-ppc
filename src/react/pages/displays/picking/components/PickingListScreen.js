@@ -3,7 +3,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
 import { buildPackInfo, labelTargets, packBadgeText } from '../../orders/marketplace/labelOrderIds'
+import { resolveBrand } from '../../orders/marketplace/channelBrands'
 import { formatQuantity } from '../pickingRules'
+import { arrangeLists, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
 import { pt } from '../pickingTexts'
 import { Thumb, Variations } from './PickingParts'
 
@@ -96,53 +98,91 @@ const PickedRow = ({ group, styles, onPress, labels }) => (
   </Pressable>
 )
 
+// One scanned package (one label): its products; the label can be printed again while the order is known.
+const PackedRow = ({ item, styles, labels }) => (
+  <View style={styles.doneRow}>
+    <View style={styles.doneIcon}><Text style={styles.doneIconText}>✓</Text></View>
+    <View style={styles.rowInfo}>
+      {item.products.map((product, index) => (
+        <Text key={`${product.productId}-${index}`} style={styles.doneName}>
+          {[`${formatQuantity(product.quantity)}× ${product.name}`, product.variation].filter(Boolean).join(' · ')}
+        </Text>
+      ))}
+      <Text style={styles.meta}>
+        {[[resolveBrand(item.channel).label, item.mode].filter(Boolean).join(' '), item.externalCode ? `${pt('order')} ${item.externalCode}` : ''].filter(Boolean).join(' · ')}
+      </Text>
+    </View>
+    <Text style={styles.doneLabel}>{pt('packedOne')}</Text>
+    {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: [item.orderId] }} labels={labels} styles={styles} /> : null}
+  </View>
+)
+
 const ListScreen = ({ picking, coverUrls, styles, labels }) => {
   const { board, loading } = picking
   const pending = board.groups.filter(group => !group.complete)
-  // The parent keeps the separated products that left the board with their packed shipment.
-  const picked = Array.isArray(picking.pickedGroups) ? picking.pickedGroups : board.groups.filter(group => group.complete)
+  const picked = board.groups.filter(group => group.complete)
+  const packed = Array.isArray(picking.packed) ? picking.packed : []
+  // An empty list is not rendered; the first one with items takes the main column (the focus).
+  const { main, side } = arrangeLists({ pending: pending.length, picked: picked.length, packed: packed.length })
 
   if (loading) return <Text style={styles.loadingText}>{pt('loading')}</Text>
 
+  const lists = {
+    [LIST_PENDING]: {
+      title: pt('pendingTitle'),
+      hint: pt('scanHint'),
+      rows: () => pending.map(group => (
+        <PendingRow
+          key={group.key}
+          group={group}
+          groups={board.groups}
+          coverUrl={coverUrls[normalizeProductId(group.product_id)]}
+          styles={styles}
+          onPress={picking.openGroup}
+          onPickOne={picking.pickOne}
+          saving={picking.saving}
+          labels={labels}
+        />
+      )),
+    },
+    [LIST_PICKED]: {
+      title: pt('pickedTitle'),
+      hint: pt('labelHint'),
+      rows: () => picked.map(group => (
+        <PickedRow key={group.key} group={group} styles={styles} onPress={picking.openGroup} labels={labels} />
+      )),
+    },
+    [LIST_PACKED]: {
+      title: pt('packedListTitle'),
+      hint: '',
+      rows: () => packed.map(item => <PackedRow key={item.key} item={item} styles={styles} labels={labels} />),
+    },
+  }
+  const section = (name, focused) => (
+    <View key={name} testID={`picking-list-${name}`} style={styles.listSection}>
+      <View style={styles.sectionHeader}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{lists[name].title}</Text>
+        {focused && lists[name].hint ? <Text style={styles.sectionHint}>{lists[name].hint}</Text> : null}
+      </View>
+      {lists[name].rows()}
+    </View>
+  )
+
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <View style={styles.pendingColumn}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{pt('pendingTitle')}</Text>
-          <Text style={styles.sectionHint}>{pt('scanHint')}</Text>
-        </View>
-        {pending.map(group => (
-          <PendingRow
-            key={group.key}
-            group={group}
-            groups={board.groups}
-            coverUrl={coverUrls[normalizeProductId(group.product_id)]}
-            styles={styles}
-            onPress={picking.openGroup}
-            onPickOne={picking.pickOne}
-            saving={picking.saving}
-            labels={labels}
-          />
-        ))}
-        {!pending.length && picked.length ? (
-          <View accessibilityRole="alert" style={[styles.banner, styles.bannerSuccess]}>
-            <Text style={styles.bannerTitle}>{pt('doneTitle')}</Text>
-            <Text style={styles.bannerText}>{pt('doneText')}</Text>
-          </View>
-        ) : null}
-        {!pending.length && !picked.length ? (
+      {main ? (
+        <View testID="picking-main-column" style={styles.pendingColumn}>{section(main, true)}</View>
+      ) : (
+        <View style={styles.pendingColumn}>
           <View style={[styles.banner, styles.bannerNeutral]}>
             <Text style={styles.bannerTitleNeutral}>{pt('emptyTitle')}</Text>
             <Text style={styles.bannerText}>{pt('emptyText')}</Text>
           </View>
-        ) : null}
-      </View>
-      <View style={styles.pickedColumn}>
-        <Text style={styles.sectionTitle}>{pt('pickedTitle')}</Text>
-        {picked.map(group => (
-          <PickedRow key={group.key} group={group} styles={styles} onPress={picking.openGroup} labels={labels} />
-        ))}
-      </View>
+        </View>
+      )}
+      {side.length ? (
+        <View testID="picking-side-column" style={styles.pickedColumn}>{side.map(name => section(name, false))}</View>
+      ) : null}
     </ScrollView>
   )
 }

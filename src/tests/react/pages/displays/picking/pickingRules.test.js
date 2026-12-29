@@ -3,7 +3,6 @@ const {
   looksLikeCode,
   normalizeBoard,
   packageRows,
-  rememberPicked,
   parseQuantity,
   removeShipmentsFromBoard,
   searchGroups,
@@ -89,33 +88,5 @@ describe('packageRows (ui-ppc#97)', () => {
   })
   it('tolerates a missing list', () => {
     expect(packageRows(null)).toEqual([])
-  })
-
-  describe('separated products stay on the right column', () => {
-    const group = (key, extra = {}) => ({ key, name: key, total: 1, picked: 1, remaining: 0, complete: true, ...extra })
-
-    it('keeps a complete group after its shipment is packed and leaves the board', () => {
-      const first = rememberPicked(new Map(), [group('a'), group('b'), group('c', { picked: 0, remaining: 1, complete: false })])
-      expect(first.done.map(item => item.key)).toEqual(['a', 'b'])
-      // Label scanned: a and b leave the board, only c is left to pick.
-      const second = rememberPicked(first.seen, [group('c', { picked: 0, remaining: 1, complete: false })])
-      expect(second.done.map(item => item.key)).toEqual(['a', 'b'])
-      // The end: nothing left on the board, the list is still there ("Nada para separar" never shows).
-      const third = rememberPicked(second.seen, [])
-      expect(third.done.map(item => item.key)).toEqual(['a', 'b'])
-    })
-
-    it('does not repeat a group that is on the board, and forgets one whose pick was undone', () => {
-      const first = rememberPicked(new Map(), [group('a')])
-      const again = rememberPicked(first.seen, [group('a')])
-      expect(again.done).toHaveLength(1)
-      const undone = rememberPicked(again.seen, [group('a', { picked: 0, remaining: 1, complete: false })])
-      expect(undone.done).toEqual([])
-      expect(rememberPicked(undone.seen, []).done).toEqual([])
-    })
-
-    it('tolerates a missing memory or board', () => {
-      expect(rememberPicked(undefined, undefined).done).toEqual([])
-    })
   })
 })

@@ -77,7 +77,7 @@ export const REPEAT_SCAN_DISMISS_MS = 8000
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
 // `countEnabled`: the screen shows the pending count in its header (product conference, ui-ppc#72), so the
 // summary is read even when this device does not print labels.
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null, onLabelPrintQueued = null }) => {
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null, onLabelPrintQueued = null, onPacked = null, onPackError = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [summaryStatus, setSummaryStatus] = useState(SUMMARY_STATUS_LOADING)
   const [printOptions, setPrintOptions] = useState({
@@ -115,6 +115,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const packingRef = useRef(null)
   const checkedRef = useRef([])
   const scanQueueRef = useRef(Promise.resolve())
+  // Callbacks of the screen, read at call time so `finishPacking` stays stable.
+  const packedCallbacksRef = useRef({})
+  packedCallbacksRef.current = { onPacked, onPackError }
   const labelQueueRef = useRef(null)
   if (!labelQueueRef.current) labelQueueRef.current = createLabelRequestQueue({ repeatGuardMs: LABEL_REPEAT_GUARD_MS })
 
@@ -177,10 +180,12 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     if (!current?.order_id) return
     updatePacking(null)
     if (current.packed) return
+    packedCallbacksRef.current.onPacked?.(current)
     try {
       await markShipmentPacked(companyId, current.order_id)
     } catch {
       // The shipment stays unpacked and shows up again on the next scan of its label.
+      packedCallbacksRef.current.onPackError?.(current)
     }
   }, [companyId, updatePacking])
 
