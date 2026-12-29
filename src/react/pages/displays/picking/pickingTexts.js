@@ -33,6 +33,7 @@ const PT_BR = {
   labelHint: 'Bipe a etiqueta do envio para embalar',
   packedListTitle: 'Embalados',
   packedOne: 'embalado',
+  packedLeft: 'já saiu',
   packed: 'embalados',
   order: 'Pedido',
   pickedOf: 'separado',

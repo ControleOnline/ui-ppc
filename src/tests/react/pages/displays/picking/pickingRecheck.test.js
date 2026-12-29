@@ -24,6 +24,8 @@ describe('Reconferir', () => {
   it('targets a packed shipment or a picked product, never one still to pick', () => {
     expect(recheckTargetOfPackage(item)).toEqual({ orderId: 7, name: 'Cabo' })
     expect(recheckTargetOfPackage({ ...item, orderId: null })).toBeNull()
+    // A parcel the driver already collected cannot go back to "A separar" (CON-1814).
+    expect(recheckTargetOfPackage({ ...item, left: true })).toBeNull()
     expect(recheckTargetOfGroup(group)).toEqual({ key: '1:', name: 'Hub' })
     expect(recheckTargetOfGroup({ ...group, complete: false })).toBeNull()
     const lists = { groups: [group], packed: [item] }
