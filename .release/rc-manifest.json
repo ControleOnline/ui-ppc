@@ -1,20 +1,25 @@
 {
-  "version": "1.0.111",
+  "version": "1.0.134",
   "rc": 1,
-  "branch": "rc/1.0.111-rc.1",
-  "baseMaster": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
-  "sourceSnapshot": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
+  "branch": "rc/1.0.134-rc.1",
+  "baseMaster": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd",
   "tasks": [
-    134
+    22
   ],
   "coveredIssues": [
-    134
+    "ControleOnline/ui-ppc#22"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "6dc0e5eb8372ba294bdac10b3d61b846281797f2"
+    "ControleOnline/ui-ppc": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd"
   },
-  "policy": "hotfix ui-ppc#134 (agents-brain-community shared-github-github-flow: Hotfix P2) — delta único da task sobre a produção; prova Android em app-community#2260",
+  "sources": {
+    "ui-ppc#175": [
+      "ab774d5dcc79cec7406ac635580cff658a3bce68",
+      "ebbea5115283af77832e09a2e8de02d38bdc5a3d"
+    ]
+  },
+  "validation": "Resto do #175: tela de bipar (etiqueta à direita, 'Trabalhados hoje' por canal e tipo, acordeão). Dono autorizou publicar e aprovar o visual depois no tablet (28/12 19:14). workedToday.test incluído no jest.",
   "force_deploy": true
 }
