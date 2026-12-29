@@ -1,24 +1,26 @@
 {
-  "version": "1.0.135",
+  "version": "1.0.138",
   "rc": 1,
-  "branch": "rc/1.0.135-rc.1",
-  "baseMaster": "2094667260a32bacdfd6c9aac09d1b44e9cacdeb",
+  "branch": "rc/1.0.138-rc.1",
+  "baseMaster": "6539c29b2a83eaa623b37a8765868755f499240a",
   "tasks": [
-    182
+    637
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#182"
+    "ControleOnline/ui-ppc#185"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "2094667260a32bacdfd6c9aac09d1b44e9cacdeb"
+    "ControleOnline/ui-ppc": "73941fbd121ef17f038100183d3a35b33f5e8eb8"
   },
   "sources": {
     "task-182": [
       "f36200d (PR #182)"
     ]
   },
-  "validation": "master + cherry-pick -x do PR #182 (separados ficam na coluna direita e a lista fica na tela no fim). CI verde no PR.",
-  "force_deploy": true
+  "validation": "master 1.0.135 + PR #185: bipar etiqueta leva para Embalados; Separados em cima, Embalados embaixo; lista vazia some; foco A separar → Separados → Embalados. Urgente (Kim 29/12, separando às cegas).",
+  "force_deploy": true,
+  "target": "master",
+  "baseTag": "v1.0.135"
 }

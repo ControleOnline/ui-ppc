@@ -31,6 +31,7 @@ const createStyles = ppcColors => {
     body: { flexDirection: 'row', gap: 20, padding: 20, flexWrap: 'wrap', width: '100%', maxWidth: '100%' },
     pendingColumn: { flexGrow: 3, flexShrink: 1, flexBasis: 560, minWidth: 0, maxWidth: '100%', gap: 10 },
     pickedColumn: { flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0, maxWidth: '100%', gap: 10 },
+    listSection: { gap: 10, minWidth: 0 },
     sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 4, columnGap: 12, minWidth: 0 },
     sectionTitle: { fontSize: 18, fontWeight: '800', color: text, flexShrink: 1 },
     sectionHint: { fontSize: 14, color: muted, flexShrink: 1, minWidth: 0 },
@@ -96,9 +97,7 @@ const createStyles = ppcColors => {
     doneLabel: { fontSize: 13, fontWeight: '700', color: success },
 
     banner: { padding: 24, borderRadius: 12, gap: 10, alignItems: 'flex-start', minWidth: 0, maxWidth: '100%' },
-    bannerSuccess: { backgroundColor: tint(success, 0.12) },
     bannerNeutral: { backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border },
-    bannerTitle: { fontSize: 26, fontWeight: '800', color: success },
     bannerTitleNeutral: { fontSize: 22, fontWeight: '800', color: text },
     bannerText: { fontSize: 16, color: text, flexShrink: 1 },
 
