@@ -35,7 +35,7 @@ const Field = ({ label, value, styles }) => (
  * Detail of a list row (ui-ppc#188): large photo, quantities, stock and price. Read only — the quantity
  * screen (`onOpenQuantity`) is behind its own button. A scan closes it and follows the usual path.
  */
-const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuantity, onScan }) => {
+const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuantity, onScan, onRecheck = null }) => {
   const { width } = useWindowDimensions()
   const record = useProductRecord(normalizeProductId(detail.productId))
   const stock = usePickingStock({ companyId, group: { product_id: detail.productId, variation_id: detail.variationId } })
@@ -91,6 +91,11 @@ const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuant
                 <Text style={styles.fieldLabel}>{pt('description')}</Text>
                 <Text style={styles.alertText}>{description}</Text>
               </View>
+            ) : null}
+            {onRecheck ? (
+              <Pressable accessibilityRole="button" onPress={onRecheck} style={styles.secondaryButton}>
+                <Text style={styles.secondaryButtonText}>{`↺ ${pt('recheck')}`}</Text>
+              </Pressable>
             ) : null}
             {detail.group ? (
               <Pressable accessibilityRole="button" onPress={() => onOpenQuantity(detail.group)} style={styles.secondaryButton}>

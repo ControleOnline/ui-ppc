@@ -102,6 +102,17 @@ const PT_BR = {
   enterQuantity: 'Informar quantidade separada',
   fixPicking: 'Corrigir separação',
   invalidQuantity: 'Digite uma quantidade maior que zero.',
+  recheck: 'Reconferir',
+  recheckTitle: 'Reconferir?',
+  recheckPackageText: 'O pacote inteiro volta para "A separar": deixa de estar embalado e a separação é zerada.',
+  recheckPickedText: 'O produto volta para "A separar" e a separação dele é zerada.',
+  recheckConfirm: 'Sim, reconferir',
+  recheckCancel: 'Cancelar',
+  recheckDone: 'voltou para "A separar"',
+  recheckNotAllowed: 'Reconferir está desligado neste display.',
+  recheckShipped: 'Este pedido já saiu e não pode ser reconferido.',
+  recheckCancelled: 'Este pedido foi cancelado e não pode ser reconferido.',
+  recheckError: 'Não foi possível reconferir. Confira a conexão e tente de novo.',
 }
 
 const formatKey = key => String(key).replace(/([A-Z])/g, ' $1').replace(/^./, char => char.toUpperCase()).trim()

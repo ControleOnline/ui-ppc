@@ -12,6 +12,7 @@ const files = [
   path.join(root, 'pages/displays/picking/index.styles.js'),
   path.join(root, 'pages/displays/picking/usePickingStock.js'),
   path.join(root, 'pages/displays/picking/useProductRecord.js'),
+  path.join(root, 'pages/displays/picking/usePickingRecheck.js'),
   path.join(root, 'pages/displays/orders/marketplace/MarketplaceLabelPrintPanel.js'),
 ]
 

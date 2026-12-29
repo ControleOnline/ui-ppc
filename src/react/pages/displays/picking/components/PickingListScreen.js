@@ -6,6 +6,7 @@ import { buildPackInfo, labelTargets, packBadgeText } from '../../orders/marketp
 import { resolveBrand } from '../../orders/marketplace/channelBrands'
 import { formatQuantity } from '../pickingRules'
 import { arrangeLists, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
+import { recheckTargetOfGroup, recheckTargetOfPackage } from '../pickingRecheck'
 import { pt } from '../pickingTexts'
 import { QuantityBadge, Thumb, Variations } from './PickingParts'
 
@@ -31,6 +32,24 @@ const LabelButton = ({ group, labels, styles }) => {
       style={[styles.labelButton, labels.labelPrintLoading && styles.disabled]}
     >
       <Text style={styles.labelButtonText}>{`🖨 ${reprint ? pt('printedAgain') : pt('printLabel')}${orderIds.length > 1 ? ` (${orderIds.length})` : ''}`}</Text>
+    </Pressable>
+  )
+}
+
+// "Reconferir" beside the print button; hidden when the display does not allow it (`onRecheck` null).
+const RecheckButton = ({ target, onRecheck, styles }) => {
+  if (!onRecheck || !target) return null
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${pt('recheck')}: ${target.name}`}
+      onPress={event => {
+        event?.stopPropagation?.()
+        onRecheck(target)
+      }}
+      style={styles.labelButton}
+    >
+      <Text style={styles.labelButtonText}>{`↺ ${pt('recheck')}`}</Text>
     </Pressable>
   )
 }
@@ -87,7 +106,7 @@ const PendingRow = ({ group, groups, coverUrl, styles, onPress, onPickOne, savin
   )
 }
 
-const PickedRow = ({ group, coverUrl, styles, onPress, labels }) => (
+const PickedRow = ({ group, coverUrl, styles, onPress, labels, onRecheck }) => (
   <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={styles.doneRow}>
     <View style={styles.doneMain}>
       <QuantityBadge quantity={group.total} styles={styles} />
@@ -99,11 +118,12 @@ const PickedRow = ({ group, coverUrl, styles, onPress, labels }) => (
     </View>
     <Text style={styles.doneLabel}>{pt('picked')}</Text>
     <LabelButton group={group} labels={labels} styles={styles} />
+    <RecheckButton target={recheckTargetOfGroup(group)} onRecheck={onRecheck} styles={styles} />
   </Pressable>
 )
 
 // One scanned package (one label): one line per product; the label can be printed again while the order is known.
-const PackedRow = ({ item, coverUrls, styles, onPress, labels }) => (
+const PackedRow = ({ item, coverUrls, styles, onPress, labels, onRecheck }) => (
   <View style={styles.packedCard}>
     {item.products.map((product, index) => (
       <Pressable
@@ -126,12 +146,13 @@ const PackedRow = ({ item, coverUrls, styles, onPress, labels }) => (
       </Text>
       <Text style={styles.doneLabel}>{pt('packedOne')}</Text>
       {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: [item.orderId] }} labels={labels} styles={styles} /> : null}
+      <RecheckButton target={recheckTargetOfPackage(item)} onRecheck={onRecheck} styles={styles} />
     </View>
   </View>
 )
 
 // A tap on a row only opens its detail (`onDetail`): picking and packing stay on the buttons and the scanner.
-const ListScreen = ({ picking, coverUrls, styles, labels, onDetail }) => {
+const ListScreen = ({ picking, coverUrls, styles, labels, onDetail, onRecheck }) => {
   const { board, loading } = picking
   const pending = board.groups.filter(group => !group.complete)
   const picked = board.groups.filter(group => group.complete)
@@ -170,6 +191,7 @@ const ListScreen = ({ picking, coverUrls, styles, labels, onDetail }) => {
           styles={styles}
           onPress={onDetail}
           labels={labels}
+          onRecheck={onRecheck}
         />
       )),
     },
@@ -177,7 +199,7 @@ const ListScreen = ({ picking, coverUrls, styles, labels, onDetail }) => {
       title: pt('packedListTitle'),
       hint: '',
       rows: () => packed.map(item => (
-        <PackedRow key={item.key} item={item} coverUrls={coverUrls} styles={styles} onPress={onDetail} labels={labels} />
+        <PackedRow key={item.key} item={item} coverUrls={coverUrls} styles={styles} onPress={onDetail} labels={labels} onRecheck={onRecheck} />
       )),
     },
   }
