@@ -19,7 +19,7 @@ import useMarketplaceShipments from '../orders/marketplace/useMarketplaceShipmen
 import { MarketplacePrintPanel } from '../orders/marketplace/MarketplaceShipmentsPanels'
 import { MarketplaceLabelPrintButton } from '../orders/marketplace/MarketplaceLabelPrintPanel'
 import ProductConferenceStage from '../orders/marketplace/ProductConferenceStage'
-import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled, isDisplayPickingScanPicksAll } from '../orders/marketplace/labelPrintSetting'
+import { isDisplayLabelPrintEnabled, isDisplayPackingItemScanEnabled, isDisplayPickingRecheckAllowed, isDisplayPickingScanPicksAll } from '../orders/marketplace/labelPrintSetting'
 import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAutoPrintDispatcher'
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
@@ -33,6 +33,9 @@ import SearchModal from './components/PickingSearchModal'
 import PackageView from './components/PickingPackageView'
 import DetailModal from './components/PickingDetailModal'
 import { itemDetail } from './pickingDetail'
+import RecheckConfirm from './components/PickingRecheckConfirm'
+import usePickingRecheck from './usePickingRecheck'
+import { recheckTargetOfSelection, withoutRechecked } from './pickingRecheck'
 import { SUMMARY_STATUS_READY } from '../orders/marketplace/shipmentCounter'
 import DisplayProductAssistant from '../../../components/assistant/DisplayProductAssistant'
 import { displayAssistantCode } from '../../../components/assistant/assistantRules'
@@ -99,9 +102,11 @@ const PickingDisplay = ({ display }) => {
   const scanSoundEnabled = isScanSoundEnabled(currentDeviceConfig)
   // Row tapped on a list (ui-ppc#188): read-only detail; any scan closes it.
   const [selection, setSelection] = useState(null)
+  const cancelRecheckRef = useRef(null)
   const onScanResult = useCallback(
     outcome => {
       setSelection(null)
+      cancelRecheckRef.current?.()
       playScanSound(decideScanSound({ enabled: scanSoundEnabled, outcome }))
     },
     [scanSoundEnabled],
@@ -189,6 +194,22 @@ const PickingDisplay = ({ display }) => {
     setSelection(null)
     picking.openGroup(group)
   }
+  const onRechecked = useCallback(async result => {
+    setLocalPacked(current => withoutRechecked(current, result?.order_ids))
+    await Promise.all([shipments.reloadSummary(false), picking.reload()])
+  }, [picking.reload, shipments.reloadSummary])
+  const recheck = usePickingRecheck({
+    companyId: currentCompany?.id,
+    deviceId: currentDevice?.device || currentDevice?.id,
+    displayId: display?.id,
+    toast: picking.toast,
+    onDone: onRechecked,
+  })
+  cancelRecheckRef.current = recheck.cancel
+  const recheckAllowed = isDisplayPickingRecheckAllowed(currentDeviceConfig)
+  const detailRecheck = detail && recheckAllowed
+    ? recheckTargetOfSelection(selection, { groups: board.groups, packed })
+    : null
   const { width } = useWindowDimensions()
   const isWide = width >= 900
   const assistantCode = displayAssistantCode(picking)
@@ -262,7 +283,7 @@ const PickingDisplay = ({ display }) => {
       {hasScreen ? (
         <View style={[styles.assistantRow, isWide && styles.assistantRowWide]}>
           <View style={{ flex: 1 }}>
-            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} onDetail={setSelection} /> : null}
+            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} onDetail={setSelection} onRecheck={recheckAllowed ? recheck.ask : null} /> : null}
             {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} companyId={currentCompany?.id} /> : null}
             {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
             {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
@@ -281,8 +302,13 @@ const PickingDisplay = ({ display }) => {
           onClose={() => setSelection(null)}
           onOpenQuantity={openQuantity}
           onScan={picking.handleScan}
+          onRecheck={detailRecheck ? () => {
+            setSelection(null)
+            recheck.ask(detailRecheck)
+          } : null}
         />
       ) : null}
+      {recheck.target ? <RecheckConfirm recheck={recheck} styles={styles} onScan={picking.handleScan} /> : null}
 
       {picking.message ? (
         <View accessibilityRole="alert" style={[styles.toast, picking.message.tone === 'danger' && styles.toastDanger]}>
