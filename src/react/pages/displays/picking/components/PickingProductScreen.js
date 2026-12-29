@@ -4,35 +4,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
 import { formatQuantity, swatchOf } from '../pickingRules'
 import { pt } from '../pickingTexts'
-import { ScreenBar, Thumb, Variations } from './PickingParts'
+import { ScreenBar, StockCard, Thumb, Variations } from './PickingParts'
 import usePickingStock from '../usePickingStock'
-
-// Stock of the product (ui-ppc#147): own warehouses and Full, read from the product assistant scan.
-const StockCard = ({ stock, styles }) => {
-  const value = stock.state === 'ready' ? stock.stock : null
-  const placeholder = stock.state === 'loading' ? '…' : '—'
-  return (
-    <View style={styles.stockCard}>
-      <View style={styles.statGrid}>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>{pt('stockOwn')}</Text>
-          <Text style={styles.statValueSmall}>{value ? formatQuantity(value.own) : placeholder}</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>{pt('stockFull')}</Text>
-          <Text style={styles.statValueSmall}>{value && value.full !== null ? formatQuantity(value.full) : (value ? '—' : placeholder)}</Text>
-        </View>
-      </View>
-      {value && value.warehouses.length > 1 ? value.warehouses.map(warehouse => (
-        <View key={warehouse.id || warehouse.name} style={styles.resultRow}>
-          <Text style={[styles.doneName, { flex: 1 }]}>{warehouse.name || '—'}</Text>
-          <Text style={styles.rowCountNumberSmall}>{formatQuantity(warehouse.available)}</Text>
-        </View>
-      )) : null}
-      {stock.state === 'error' ? <Text style={styles.meta}>{pt('stockUnavailable')}</Text> : null}
-    </View>
-  )
-}
 
 /**
  * Product screen of the picking (ui-ppc#147): top bar with "✕ Fechar" (back to the list at once), small
