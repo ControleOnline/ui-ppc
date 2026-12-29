@@ -7,6 +7,12 @@ export const recheckTargetOfPackage = item =>
 export const recheckTargetOfGroup = group =>
   group?.key && group.complete ? { key: group.key, name: group.name || '' } : null
 
+/** Everything the header "Reconferir" can send back: "Embalados" first, then "Separados". */
+export const recheckChoices = ({ groups = [], packed = [] } = {}) => [
+  ...packed.map(item => ({ id: `packed-${item.key}`, target: recheckTargetOfPackage(item), code: item.externalCode || '', packed: true })),
+  ...groups.map(group => ({ id: `picked-${group.key}`, target: recheckTargetOfGroup(group), code: group.sku || '', packed: false })),
+].filter(choice => choice.target)
+
 /** Target of the open detail (`{key}` or `{packageKey}`); null for a product still to pick. */
 export const recheckTargetOfSelection = (selection, { groups = [], packed = [] } = {}) => {
   if (!selection) return null

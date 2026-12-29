@@ -31,6 +31,8 @@ export const Thumb = ({ group, coverUrl, styles, big = false, photoStyle = null,
         source={{ uri: coverUrl }}
         style={big ? styles.productPhotoImage : styles.thumbImage}
         resizeMode={big ? 'contain' : 'cover'}
+        // Android decodes the photo at the size shown, not at the original one (tablet memory).
+        resizeMethod="resize"
       />
     ) : (
       <Text style={[big ? styles.productInitial : styles.thumbInitial, initialStyle]}>{String(group.name || '?').charAt(0).toUpperCase()}</Text>
