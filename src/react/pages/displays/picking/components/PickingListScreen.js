@@ -99,7 +99,8 @@ const PickedRow = ({ group, styles, onPress, labels }) => (
 const ListScreen = ({ picking, coverUrls, styles, labels }) => {
   const { board, loading } = picking
   const pending = board.groups.filter(group => !group.complete)
-  const picked = board.groups.filter(group => group.complete)
+  // The parent keeps the separated products that left the board with their packed shipment.
+  const picked = Array.isArray(picking.pickedGroups) ? picking.pickedGroups : board.groups.filter(group => group.complete)
 
   if (loading) return <Text style={styles.loadingText}>{pt('loading')}</Text>
 
