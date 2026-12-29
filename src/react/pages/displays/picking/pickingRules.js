@@ -103,6 +103,33 @@ export const removeShipmentsFromBoard = (board, orderIds = []) => {
   return { ...board, groups, totals: { ...board.totals, ...recount(groups) } }
 }
 
+/**
+ * Separated products stay on the right column while the operator scans the rest, and the list stays on screen
+ * at the end (Kim, 28/12: two separated products vanished and the screen said "Nada para separar agora").
+ * A packed shipment leaves the board (removeShipmentsFromBoard, and the API drops it on the next load), so the
+ * groups seen complete are remembered here: `seen` is key → group, `done` is what the column shows.
+ * A group that is on the board again but not complete (a pick undone) is forgotten.
+ *
+ * @returns {{seen: Map<string, object>, done: object[]}}
+ */
+export const rememberPicked = (seen, groups) => {
+  const list = Array.isArray(groups) ? groups : []
+  const onBoard = new Map(list.map(group => [group?.key, group]))
+  const next = new Map()
+  ;(seen instanceof Map ? seen : new Map()).forEach((group, key) => {
+    const current = onBoard.get(key)
+    if (!current) next.set(key, group)
+  })
+  list.forEach(group => {
+    if (group?.complete) next.set(group.key, group)
+  })
+  const done = [
+    ...list.filter(group => group?.complete),
+    ...[...next.values()].filter(group => !onBoard.has(group.key)),
+  ]
+  return { seen: next, done }
+}
+
 // Packing view (ui-ppc#97): shipment products as read-only rows shaped like picking groups
 // (cover photo, name, variation chip, quantity as text, never an input).
 export const packageRows = items =>
