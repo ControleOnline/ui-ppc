@@ -25,6 +25,8 @@ const packageOf = row => ({
   externalCode: String(row?.external_code || ''),
   channel: row?.channel || '',
   mode: String(row?.mode || ''),
+  // Already left (a Flex parcel collected by the driver): the label still prints, it cannot go back to the list.
+  left: Boolean(row?.left),
   products: packedProducts(row?.products),
 })
 
@@ -45,7 +47,13 @@ export const packedPackages = (localPacked, summary, now = new Date()) => {
   ;(Array.isArray(localPacked) ? localPacked : []).forEach(entry => packages.set(entry.key, entry))
   workedRows(summary, now).forEach(row => {
     const key = packageKey(row)
-    if (key && !packages.has(key)) packages.set(key, packageOf({ ...details.get(key), ...row }))
+    if (!key) return
+    // A package scanned in this session that the API now shows as gone keeps the scan data, marked as left.
+    if (packages.has(key)) {
+      if (row?.left) packages.set(key, { ...packages.get(key), left: true })
+      return
+    }
+    packages.set(key, packageOf({ ...details.get(key), ...row }))
   })
   return [...packages.values()]
 }

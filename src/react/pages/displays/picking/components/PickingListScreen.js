@@ -148,8 +148,8 @@ const PackedCard = memo(({ item, coverUrls, styles, onPress, labels, onRecheck }
       <Text style={[styles.meta, styles.packedMeta]}>
         {[[resolveBrand(item.channel).label, item.mode].filter(Boolean).join(' '), item.externalCode ? `${pt('order')} ${item.externalCode}` : ''].filter(Boolean).join(' · ')}
       </Text>
-      <Text style={styles.doneLabel}>{pt('packedOne')}</Text>
-      {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: [item.orderId] }} labels={labels} styles={styles} /> : null}
+      <Text style={styles.doneLabel}>{pt(item.left ? 'packedLeft' : 'packedOne')}</Text>
+      {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: item.orderIds?.length ? item.orderIds : [item.orderId] }} labels={labels} styles={styles} /> : null}
       <RecheckButton target={recheckTargetOfPackage(item)} onRecheck={onRecheck} styles={styles} />
     </View>
   </View>
