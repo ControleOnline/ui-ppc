@@ -25,6 +25,7 @@ import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
 import usePickingAutoPrint from './usePickingAutoPrint'
 import usePickingDelivery from './usePickingDelivery'
+import usePickingRealtimeReload from './usePickingRealtimeReload'
 import { decideScanSound, isScanSoundEnabled } from './scanSound'
 import { playScanSound } from './scanSoundPlayer'
 import ListScreen from './components/PickingListScreen'
@@ -141,6 +142,12 @@ const PickingDisplay = ({ display }) => {
       picking.toast(pt(result?.timeout ? 'labelPrintTimeout' : 'labelPrintError'), 'danger')
     }
   }
+  // Lists follow the socket: an order event reloads them at once, the 30 s poll stays as fallback (ui-ppc#207).
+  usePickingRealtimeReload({
+    companyId: currentCompany?.id,
+    reloadBoard: picking.reload,
+    reloadSummary: shipments.reloadSummary,
+  })
   const autoPrint = usePickingAutoPrint({
     companyId: currentCompany?.id,
     enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),

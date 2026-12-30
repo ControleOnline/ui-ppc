@@ -31,3 +31,35 @@ describe('picking board polling (ui-ppc#91)', () => {
     poller.stop()
   })
 })
+
+describe('picking realtime reload (ui-ppc#207)', () => {
+  const { createEventReloader, freshCompanyMessages } = require('../../../../../react/pages/displays/picking/pickingPolling')
+
+  it('reloads once after a burst of order events', () => {
+    jestApi.useFakeTimers()
+    const reload = jestApi.fn()
+    const reloader = createEventReloader({ reload, delayMs: 1500 })
+    reloader.trigger()
+    jestApi.advanceTimersByTime(1000)
+    reloader.trigger()
+    reloader.trigger()
+    expect(reload).not.toHaveBeenCalled()
+    jestApi.advanceTimersByTime(1500)
+    expect(reload).toHaveBeenCalledTimes(1)
+    reloader.trigger()
+    reloader.stop()
+    jestApi.advanceTimersByTime(5000)
+    expect(reload).toHaveBeenCalledTimes(1)
+    jestApi.useRealTimers()
+  })
+
+  it('takes only unseen messages of the company', () => {
+    const seen = new WeakSet()
+    const mine = { company: 1, event: 'order.updated', order: 10 }
+    const other = { company: 2, event: 'order.updated', order: 11 }
+    const isMine = message => message.company === 1
+    expect(freshCompanyMessages([mine, other, null], seen, isMine)).toEqual([mine])
+    expect(freshCompanyMessages([mine], seen, isMine)).toEqual([])
+    expect(freshCompanyMessages(undefined, seen, isMine)).toEqual([])
+  })
+})
