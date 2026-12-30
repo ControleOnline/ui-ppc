@@ -133,6 +133,24 @@ describe('label scan → Embalados', () => {
     expect(packedPackages([], summary).map(item => item.key)).toEqual(['S10', 'S30'])
     expect(packedPackages([], undefined)).toEqual([])
   })
+
+  it('keeps the order of a Flex parcel that already left, marked as left (CON-1814)', () => {
+    // Gone parcels are not in `shipments` any more: the order comes in the worked_today row itself.
+    const summary = {
+      workedToday: [
+        { shipment_id: 'S60', order_id: 74660, order_ids: [74660], external_code: '2000020494021648', left: true, channel: 'mercadolivre', mode: 'Flex', products: [] },
+        { shipment_id: 'S10', left: true, channel: 'mercadolivre', mode: 'Flex', products: [] },
+      ],
+      shipments: [],
+    }
+    const local = addPacked([], packedFromScan(scanAnswer(10, 1)))
+    const packed = packedPackages(local, summary)
+    expect(packed.map(item => [item.key, item.orderId, item.externalCode, item.left])).toEqual([
+      ['S10', 10, '20010', true],
+      ['S60', 74660, '2000020494021648', true],
+    ])
+    expect(packed[1].orderIds).toEqual([74660])
+  })
 })
 
 describe('empty lists and focus', () => {

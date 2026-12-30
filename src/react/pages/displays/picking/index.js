@@ -24,6 +24,8 @@ import DisplayConferenceAutoPrintDispatcher from '../orders/DisplayConferenceAut
 import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
 import usePickingAutoPrint from './usePickingAutoPrint'
+import usePickingDelivery from './usePickingDelivery'
+import usePickingRealtimeReload from './usePickingRealtimeReload'
 import { decideScanSound, isScanSoundEnabled } from './scanSound'
 import { playScanSound } from './scanSoundPlayer'
 import ListScreen from './components/PickingListScreen'
@@ -90,6 +92,8 @@ const PickingDisplay = ({ display }) => {
     onPacked,
     onPackError,
     scanEnabled: false,
+    // The summary follows the realtime events too (usePickingRealtimeReload), no 60 s read here.
+    summaryRefreshMs: 0,
     ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
   })
   const interceptScan = useCallback(code => {
@@ -122,7 +126,6 @@ const PickingDisplay = ({ display }) => {
     displayId: display?.id,
     onScanResult,
     interceptScan,
-    isBackground: isAppInBackground,
     resolveUnknown: resolveLabel,
     scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
@@ -140,9 +143,24 @@ const PickingDisplay = ({ display }) => {
       picking.toast(pt(result?.timeout ? 'labelPrintTimeout' : 'labelPrintError'), 'danger')
     }
   }
+  // Lists follow the realtime events (Firebase / socket): an order event reloads them at once (ui-ppc#207).
+  // Only a slow safety reload remains: app back to the foreground and every 5 min.
+  usePickingRealtimeReload({
+    companyId: currentCompany?.id,
+    isBackground: isAppInBackground,
+    reloadBoard: picking.reload,
+    reloadSummary: shipments.reloadSummary,
+  })
   const autoPrint = usePickingAutoPrint({
     companyId: currentCompany?.id,
     enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),
+  })
+  // "Entregas de hoje": summary list + realtime `marketplace.shipment.updated` (ui-ppc#205).
+  const delivery = usePickingDelivery({
+    companyId: currentCompany?.id,
+    summary: shipments.summary,
+    reloadSummary: shipments.reloadSummary,
+    consume: !isDisplayAutoPrintEnabled(currentDeviceConfig),
   })
   // Shipments whose label went out in this session: a pack shared by several lines prints once.
   const [printedKeys, setPrintedKeys] = useState([])
@@ -175,7 +193,7 @@ const PickingDisplay = ({ display }) => {
   )
   const pickedGroups = useMemo(() => board.groups.filter(group => group.complete), [board.groups])
   const packed = useMemo(() => packedPackages(localPacked, shipments.summary), [localPacked, shipments.summary])
-  const view = useMemo(() => ({ ...picking, board, packed }), [board, packed, picking])
+  const view = useMemo(() => ({ ...picking, board, packed, delivery }), [board, packed, picking, delivery])
   const packingProducts = shipments.packing?.products
   const productIds = useMemo(
     () => [
@@ -299,7 +317,7 @@ const PickingDisplay = ({ display }) => {
       {hasScreen ? (
         <View style={[styles.assistantRow, isWide && styles.assistantRowWide]}>
           <View style={{ flex: 1 }}>
-            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} labels={labels} onDetail={setSelection} onRecheck={recheckAllowed ? recheck.ask : null} /> : null}
+            {picking.screen === 'list' && !packingView ? <ListScreen picking={view} coverUrls={coverUrls} styles={styles} onDetail={setSelection} /> : null}
             {picking.screen === 'product' ? <ProductScreen picking={picking} coverUrls={coverUrls} styles={styles} companyId={currentCompany?.id} /> : null}
             {picking.screen === 'choose' ? <ChooseScreen picking={picking} styles={styles} /> : null}
             {picking.screen === 'consult' ? <ConsultScreen picking={picking} coverUrls={coverUrls} styles={styles} /> : null}
@@ -318,6 +336,9 @@ const PickingDisplay = ({ display }) => {
           onClose={() => setSelection(null)}
           onOpenQuantity={openQuantity}
           onScan={picking.handleScan}
+          labels={labels}
+          onPickOne={picking.pickOne}
+          saving={picking.saving}
           onRecheck={detailRecheck ? () => {
             setSelection(null)
             recheck.ask(detailRecheck)

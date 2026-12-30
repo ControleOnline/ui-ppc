@@ -1,58 +1,13 @@
-import React, { memo, useCallback, useMemo, useRef } from 'react'
+import React, { memo, useMemo } from 'react'
 import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native'
 
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
-import { buildPackInfo, labelTargets, packBadgeText } from '../../orders/marketplace/labelOrderIds'
+import { buildPackInfo, packBadgeText } from '../../orders/marketplace/labelOrderIds'
 import { resolveBrand } from '../../orders/marketplace/channelBrands'
 import { formatQuantity } from '../pickingRules'
-import { arrangeLists, cardColumns, gridRows, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
-import { recheckTargetOfGroup, recheckTargetOfPackage } from '../pickingRecheck'
+import { arrangeLists, cardColumns, gridRows, LIST_DELIVERY, LIST_PACKED, LIST_PENDING, LIST_PICKED } from '../pickingLists'
 import { pt } from '../pickingTexts'
 import { QuantityBadge, Thumb, Variations } from './PickingParts'
-
-// Small printer button of a product: prints only the labels of the shipments that contain it (ui-ppc#84).
-const LabelButton = ({ group, labels, styles }) => {
-  if (!labels?.canPrintOrderLabels) return null
-  const { orderIds, keys, reprint } = labelTargets(group, labels.printedKeys)
-  if (!orderIds.length) return null
-  // Not `disabled` while printing: a disabled Pressable lets the tap fall to the row, which opened
-  // the product card (ui-ppc#162). The tap is taken and ignored instead.
-  const print = async event => {
-    event?.stopPropagation?.()
-    if (labels.labelPrintLoading) return
-    const ok = await labels.printOrderLabels(orderIds)
-    if (ok) labels.markPrinted(keys)
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${pt('printLabelHint')}: ${group.name}`}
-      accessibilityState={{ busy: Boolean(labels.labelPrintLoading) }}
-      onPress={print}
-      style={[styles.labelButton, labels.labelPrintLoading && styles.disabled]}
-    >
-      <Text style={styles.labelButtonText}>{`🖨 ${reprint ? pt('printedAgain') : pt('printLabel')}${orderIds.length > 1 ? ` (${orderIds.length})` : ''}`}</Text>
-    </Pressable>
-  )
-}
-
-// "Reconferir" beside the print button; hidden when the display does not allow it (`onRecheck` null).
-const RecheckButton = ({ target, onRecheck, styles }) => {
-  if (!onRecheck || !target) return null
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${pt('recheck')}: ${target.name}`}
-      onPress={event => {
-        event?.stopPropagation?.()
-        onRecheck(target)
-      }}
-      style={styles.labelButton}
-    >
-      <Text style={styles.labelButtonText}>{`↺ ${pt('recheck')}`}</Text>
-    </Pressable>
-  )
-}
 
 // "Pacote com N itens": the products of one shipment go together and share one label.
 const PackBadge = ({ group, groups, styles }) => {
@@ -66,7 +21,7 @@ const PackBadge = ({ group, groups, styles }) => {
   )
 }
 
-const PendingCard = memo(({ group, groups, coverUrl, styles, onPress, onPickOne, saving, labels }) => {
+const PendingCard = memo(({ group, groups, coverUrl, styles, onPress }) => {
   const percent = group.total > 0 ? Math.min(100, Math.round((100 * group.picked) / group.total)) : 0
   return (
     <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={[styles.row, styles.card]}>
@@ -91,24 +46,12 @@ const PendingCard = memo(({ group, groups, coverUrl, styles, onPress, onPickOne,
         <Text style={styles.rowCountNumber}>{formatQuantity(group.remaining)}</Text>
         <Text style={styles.meta}>{pt('left')}</Text>
       </View>
-      <View style={styles.rowActions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${pt('pickOneHint')}: ${group.name}`}
-          disabled={saving}
-          onPress={() => onPickOne?.(group)}
-          style={[styles.pickButton, saving && styles.disabled]}
-        >
-          <Text style={styles.pickButtonText}>{`✓ ${pt('pickOne')}`}</Text>
-        </Pressable>
-        <LabelButton group={group} labels={labels} styles={styles} />
-      </View>
       </View>
     </Pressable>
   )
 })
 
-const PickedCard = memo(({ group, coverUrl, styles, onPress, labels, onRecheck }) => (
+const PickedCard = memo(({ group, coverUrl, styles, onPress }) => (
   <Pressable accessibilityRole="button" onPress={() => onPress({ key: group.key })} style={[styles.doneRow, styles.card]}>
     <View style={[styles.doneMain, styles.cardMain]}>
       <QuantityBadge quantity={group.total} styles={styles} />
@@ -120,14 +63,12 @@ const PickedCard = memo(({ group, coverUrl, styles, onPress, labels, onRecheck }
     </View>
     <View style={styles.cardFooter}>
       <Text style={styles.doneLabel}>{pt('picked')}</Text>
-      <LabelButton group={group} labels={labels} styles={styles} />
-      <RecheckButton target={recheckTargetOfGroup(group)} onRecheck={onRecheck} styles={styles} />
     </View>
   </Pressable>
 ))
 
 // One scanned package (one label): one line per product; the label can be printed again while the order is known.
-const PackedCard = memo(({ item, coverUrls, styles, onPress, labels, onRecheck }) => (
+const PackedCard = memo(({ item, coverUrls, styles, onPress }) => (
   <View style={[styles.packedCard, styles.card]}>
     {item.products.map((product, index) => (
       <Pressable
@@ -148,48 +89,46 @@ const PackedCard = memo(({ item, coverUrls, styles, onPress, labels, onRecheck }
       <Text style={[styles.meta, styles.packedMeta]}>
         {[[resolveBrand(item.channel).label, item.mode].filter(Boolean).join(' '), item.externalCode ? `${pt('order')} ${item.externalCode}` : ''].filter(Boolean).join(' · ')}
       </Text>
-      <Text style={styles.doneLabel}>{pt('packedOne')}</Text>
-      {item.orderId ? <LabelButton group={{ name: item.products[0]?.name || item.externalCode, order_ids: [item.orderId] }} labels={labels} styles={styles} /> : null}
-      <RecheckButton target={recheckTargetOfPackage(item)} onRecheck={onRecheck} styles={styles} />
+      <Text style={styles.doneLabel}>{pt(item.left ? 'packedLeft' : 'packedOne')}</Text>
     </View>
   </View>
 ))
 
-/**
- * The printing state and the pick action are new objects on every render; the memoised cards get stable
- * ones that always call the latest.
- */
-const useStableActions = (labels, pickOne) => {
-  const latest = useRef({})
-  latest.current = { labels, pickOne }
-  const { canPrintOrderLabels, labelPrintLoading, printedKeys } = labels || {}
-  const stableLabels = useMemo(() => ({
-    canPrintOrderLabels,
-    labelPrintLoading,
-    printedKeys,
-    printOrderLabels: orderIds => latest.current.labels.printOrderLabels(orderIds),
-    markPrinted: keys => latest.current.labels.markPrinted(keys),
-  }), [canPrintOrderLabels, labelPrintLoading, printedKeys])
-  const stablePickOne = useCallback(group => latest.current.pickOne?.(group), [])
-  return { stableLabels, stablePickOne }
-}
+// "Entregas de hoje": one info card per order with the Mercado Livre status (updated by the realtime event).
+const DeliveryCard = memo(({ item, styles }) => (
+  <View style={[styles.packedCard, styles.card]} testID={`delivery-card-${item.key}`}>
+    <View style={styles.packedFooter}>
+      <Text style={styles.doneName}>{`${pt('order')} ${item.orderNumber}`}</Text>
+      <Text style={styles.doneLabel}>{item.label}</Text>
+    </View>
+    <Text style={styles.meta}>
+      {[item.receiver ? `${pt('recipient')}: ${item.receiver}` : '', [resolveBrand(item.channel).label, item.mode].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}
+    </Text>
+    {item.products.map((product, index) => (
+      <Text key={`${product.name}-${index}`} style={styles.meta}>
+        {`${formatQuantity(product.quantity)}x ${product.name}${product.variation ? ` · ${product.variation}` : ''}`}
+      </Text>
+    ))}
+  </View>
+))
 
-// A tap on a card only opens its detail (`onDetail`): picking and packing stay on the buttons and the scanner.
-const ListScreen = ({ picking, coverUrls, styles, labels, onDetail, onRecheck }) => {
+// A tap on a card only opens its detail (`onDetail`), where the actions are (label, recheck, pick one); the card is info only.
+const ListScreen = ({ picking, coverUrls, styles, onDetail }) => {
   const { board, loading } = picking
   const { width, height } = useWindowDimensions()
   const columns = cardColumns(width, height)
-  const { stableLabels, stablePickOne } = useStableActions(labels, picking.pickOne)
   const items = useMemo(() => ({
     [LIST_PENDING]: board.groups.filter(group => !group.complete),
     [LIST_PICKED]: board.groups.filter(group => group.complete),
     [LIST_PACKED]: Array.isArray(picking.packed) ? picking.packed : [],
-  }), [board.groups, picking.packed])
+    [LIST_DELIVERY]: Array.isArray(picking.delivery) ? picking.delivery : [],
+  }), [board.groups, picking.packed, picking.delivery])
   // An empty list is not rendered; the first one with items comes first (the focus).
   const { main, side } = arrangeLists({
     pending: items[LIST_PENDING].length,
     picked: items[LIST_PICKED].length,
     packed: items[LIST_PACKED].length,
+    delivery: items[LIST_DELIVERY].length,
   })
   const data = useMemo(
     () => gridRows([main, ...side].filter(Boolean).map(name => ({ name, items: items[name] })), columns),
@@ -202,15 +141,17 @@ const ListScreen = ({ picking, coverUrls, styles, labels, onDetail, onRecheck })
     [LIST_PENDING]: { title: pt('pendingTitle'), hint: pt('scanHint') },
     [LIST_PICKED]: { title: pt('pickedTitle'), hint: pt('labelHint') },
     [LIST_PACKED]: { title: pt('packedListTitle'), hint: '' },
+    [LIST_DELIVERY]: { title: pt('deliveryTitle'), hint: pt('deliveryHint') },
   }
 
   const card = (name, item) => {
-    const shared = { styles, onPress: onDetail, labels: stableLabels }
-    if (name === LIST_PACKED) return <PackedCard item={item} coverUrls={coverUrls} onRecheck={onRecheck} {...shared} />
+    const shared = { styles, onPress: onDetail }
+    if (name === LIST_DELIVERY) return <DeliveryCard item={item} styles={styles} />
+    if (name === LIST_PACKED) return <PackedCard item={item} coverUrls={coverUrls} {...shared} />
     const coverUrl = coverUrls[normalizeProductId(item.product_id)]
-    if (name === LIST_PICKED) return <PickedCard group={item} coverUrl={coverUrl} onRecheck={onRecheck} {...shared} />
+    if (name === LIST_PICKED) return <PickedCard group={item} coverUrl={coverUrl} {...shared} />
     return (
-      <PendingCard group={item} groups={board.groups} coverUrl={coverUrl} onPickOne={stablePickOne} saving={picking.saving} {...shared} />
+      <PendingCard group={item} groups={board.groups} coverUrl={coverUrl} {...shared} />
     )
   }
 

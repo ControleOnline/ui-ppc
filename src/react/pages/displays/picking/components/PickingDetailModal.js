@@ -4,6 +4,7 @@ import { resolveProductCoverUrl } from '@controleonline/ui-products/src/react/do
 
 import { normalizeProductId } from '../../orders/marketplace/useProductCoverUrls'
 import HiddenScannerInput from '../../orders/HiddenScannerInput'
+import { labelTargets } from '../../orders/marketplace/labelOrderIds'
 import { formatMoney, formatQuantity, quantityTone } from '../pickingRules'
 import { pt } from '../pickingTexts'
 import usePickingStock from '../usePickingStock'
@@ -31,11 +32,35 @@ const Field = ({ label, value, styles }) => (
   </View>
 )
 
+// Prints only the labels of this item's shipments (moved here from the list card, ui-ppc#84/#162).
+const LabelAction = ({ group, labels, styles }) => {
+  if (!labels?.canPrintOrderLabels || !group) return null
+  const { orderIds, keys, reprint } = labelTargets(group, labels.printedKeys)
+  if (!orderIds.length) return null
+  const print = async () => {
+    if (labels.labelPrintLoading) return
+    const ok = await labels.printOrderLabels(orderIds)
+    if (ok) labels.markPrinted(keys)
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${pt('printLabelHint')}: ${group.name}`}
+      accessibilityState={{ busy: Boolean(labels.labelPrintLoading) }}
+      onPress={print}
+      style={[styles.secondaryButton, labels.labelPrintLoading && styles.disabled]}
+    >
+      <Text style={styles.secondaryButtonText}>{`🖨 ${reprint ? pt('printedAgain') : pt('printLabel')}${orderIds.length > 1 ? ` (${orderIds.length})` : ''}`}</Text>
+    </Pressable>
+  )
+}
+
 /**
- * Detail of a list row (ui-ppc#188): large photo, quantities, stock and price. Read only — the quantity
- * screen (`onOpenQuantity`) is behind its own button. A scan closes it and follows the usual path.
+ * Detail of a list row (ui-ppc#188): large photo, quantities, stock and price. The list cards only show
+ * information; every action lives here: pick one, label, recheck (or "já saiu") and the quantity screen
+ * (`onOpenQuantity`). A scan closes it and follows the usual path.
  */
-const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuantity, onScan, onRecheck = null }) => {
+const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuantity, onScan, onRecheck = null, labels = null, onPickOne = null, saving = false }) => {
   const { width } = useWindowDimensions()
   const record = useProductRecord(normalizeProductId(detail.productId))
   const stock = usePickingStock({ companyId, group: { product_id: detail.productId, variation_id: detail.variationId } })
@@ -92,6 +117,19 @@ const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuant
                 <Text style={styles.alertText}>{description}</Text>
               </View>
             ) : null}
+            {onPickOne && detail.group && !detail.group.complete ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${pt('pickOneHint')}: ${detail.name}`}
+                disabled={saving}
+                onPress={() => onPickOne(detail.group)}
+                style={[styles.pickButton, saving && styles.disabled]}
+              >
+                <Text style={styles.pickButtonText}>{`✓ ${pt('pickOne')}`}</Text>
+              </Pressable>
+            ) : null}
+            <LabelAction group={detail.labelGroup} labels={labels} styles={styles} />
+            {detail.left ? <Text style={styles.doneLabel}>{pt('packedLeft')}</Text> : null}
             {onRecheck ? (
               <Pressable accessibilityRole="button" onPress={onRecheck} style={styles.secondaryButton}>
                 <Text style={styles.secondaryButtonText}>{`↺ ${pt('recheck')}`}</Text>
