@@ -65,6 +65,17 @@ describe('itemDetail', () => {
     expect(itemDetail(selection, { packed, now })).toMatchObject({ picked: 3, today: null })
   })
 
+  it('carries the actions of the card to the detail: label target and "já saiu"', () => {
+    const product = { orderId: 1, productId: 7, name: 'Cabo', quantity: 1 }
+    const base = { key: 's1', orderId: 1, orderIds: [1, 2], channel: 'mercadolivre', mode: 'Flex', products: [product] }
+    const selection = { packageKey: 's1', index: 0 }
+    expect(itemDetail(selection, { packed: [base], now }))
+      .toMatchObject({ left: false, channel: 'mercadolivre', labelGroup: { name: 'Cabo', order_ids: [1, 2] } })
+    expect(itemDetail(selection, { packed: [{ ...base, left: true }], now })).toMatchObject({ left: true })
+    expect(itemDetail(selection, { packed: [{ ...base, orderId: null }], now }).labelGroup).toBeNull()
+    expect(itemDetail({ key: '7:' }, { groups: [group], now }).labelGroup).toBe(group)
+  })
+
   it('counts each order once for "deliver today"', () => {
     // The list still holds the order the summary already carries, under another line id.
     const stale = { ...group, total: 3, order_ids: [1] }

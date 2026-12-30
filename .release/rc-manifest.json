@@ -1,26 +1,34 @@
 {
-  "version": "1.0.142",
+  "version": "1.0.144",
   "rc": 1,
-  "branch": "rc/1.0.142-rc.1",
-  "baseMaster": "ad16a52a4ebb7fa988a56c3eb70e17be6a14e8b6",
+  "branch": "rc/1.0.144-rc.1",
+  "baseMaster": "805c7061c5b695e332d9333fd3b89757f842fc44",
   "tasks": [
-    196
+    200,
+    203,
+    205,
+    207,
+    209
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#196"
+    "ControleOnline/ui-ppc#200",
+    "ControleOnline/ui-ppc#203",
+    "ControleOnline/ui-ppc#205",
+    "ControleOnline/ui-ppc#207",
+    "ControleOnline/ui-ppc#209"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "ad16a52a4ebb7fa988a56c3eb70e17be6a14e8b6"
+    "ControleOnline/ui-ppc": "805c7061c5b695e332d9333fd3b89757f842fc44"
   },
   "sources": {
-    "task-196": [
-      "c95848f5 (PR #197)"
+    "dev": [
+      "da0639d54697885220790fd1dcbb18a3fcb6a002 (PRs #202, #204, #206, #208, #210)"
     ]
   },
-  "validation": "master 1.0.141 + PR #197: Reconferir no cabeçalho ao lado da impressora; listas em cards 3/2/1 por linha; Já separado conta embalados; câmera liberada fora de tela; miniaturas reduzidas; listas virtualizadas; polling pausado em segundo plano. Jest verde no CI. Pedidos do Kim 29/12 17:17-17:41Z.",
+  "validation": "master 1.0.142 + tree of dev da0639d (PRs #202 Embalados Flex, #204 acoes no detalhe, #206 Entregas de hoje, #208 Separacao por evento sem polling de 30 s, #210 Display sem polling 20/30 s). Jest verde no CI de cada PR. Build unico Jagunços (Kim 29/12 22:20).",
   "force_deploy": true,
   "target": "master",
-  "baseTag": "v1.0.141"
+  "baseTag": "v1.0.143"
 }
