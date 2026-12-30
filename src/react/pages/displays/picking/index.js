@@ -92,6 +92,8 @@ const PickingDisplay = ({ display }) => {
     onPacked,
     onPackError,
     scanEnabled: false,
+    // The summary follows the realtime events too (usePickingRealtimeReload), no 60 s read here.
+    summaryRefreshMs: 0,
     ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
   })
   const interceptScan = useCallback(code => {
@@ -124,7 +126,6 @@ const PickingDisplay = ({ display }) => {
     displayId: display?.id,
     onScanResult,
     interceptScan,
-    isBackground: isAppInBackground,
     resolveUnknown: resolveLabel,
     scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
@@ -142,9 +143,11 @@ const PickingDisplay = ({ display }) => {
       picking.toast(pt(result?.timeout ? 'labelPrintTimeout' : 'labelPrintError'), 'danger')
     }
   }
-  // Lists follow the socket: an order event reloads them at once, the 30 s poll stays as fallback (ui-ppc#207).
+  // Lists follow the realtime events (Firebase / socket): an order event reloads them at once (ui-ppc#207).
+  // Only a slow safety reload remains: app back to the foreground and every 5 min.
   usePickingRealtimeReload({
     companyId: currentCompany?.id,
+    isBackground: isAppInBackground,
     reloadBoard: picking.reload,
     reloadSummary: shipments.reloadSummary,
   })
