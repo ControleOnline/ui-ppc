@@ -65,6 +65,10 @@ const listDetail = ({ group, shipments, now }) => ({
   shipBy: limitDay(group.handling_limit),
   shipping: Object.keys(group.modes || {}).join(' · '),
   externalCode: '',
+  channel: '',
+  left: false,
+  // Product whose labels the detail can print (same shape the list card used to send).
+  labelGroup: group,
 })
 
 const packedDetail = ({ item, index, groups, shipments, now }) => {
@@ -90,6 +94,12 @@ const packedDetail = ({ item, index, groups, shipments, now }) => {
     shipBy: limitDay(shipment?.handling_limit),
     shipping: item.mode || '',
     externalCode: item.externalCode || '',
+    channel: item.channel || '',
+    // A package that already left cannot be sent back to rechecking (shown as "já saiu").
+    left: Boolean(item.left),
+    labelGroup: item.orderId
+      ? { name: item.products?.[0]?.name || item.externalCode, order_ids: item.orderIds?.length ? item.orderIds : [item.orderId] }
+      : null,
   }
 }
 

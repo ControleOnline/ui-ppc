@@ -2,7 +2,7 @@
 
 /** What to check again: a package of "Embalados" (whole shipment) or a product of "Separados". */
 export const recheckTargetOfPackage = item =>
-  item?.orderId ? { orderId: item.orderId, name: item.products?.[0]?.name || item.externalCode || '' } : null
+  item?.orderId && !item.left ? { orderId: item.orderId, name: item.products?.[0]?.name || item.externalCode || '' } : null
 
 export const recheckTargetOfGroup = group =>
   group?.key && group.complete ? { key: group.key, name: group.name || '' } : null

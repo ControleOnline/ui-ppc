@@ -4,6 +4,7 @@ import { workedRows } from '../orders/marketplace/workedToday'
 export const LIST_PENDING = 'pending'
 export const LIST_PICKED = 'picked'
 export const LIST_PACKED = 'packed'
+export const LIST_DELIVERY = 'delivery'
 
 const packageKey = row => String(row?.shipment_id || row?.order_id || '')
 
@@ -25,6 +26,8 @@ const packageOf = row => ({
   externalCode: String(row?.external_code || ''),
   channel: row?.channel || '',
   mode: String(row?.mode || ''),
+  // Already left (a Flex parcel collected by the driver): the label still prints, it cannot go back to the list.
+  left: Boolean(row?.left),
   products: packedProducts(row?.products),
 })
 
@@ -45,17 +48,23 @@ export const packedPackages = (localPacked, summary, now = new Date()) => {
   ;(Array.isArray(localPacked) ? localPacked : []).forEach(entry => packages.set(entry.key, entry))
   workedRows(summary, now).forEach(row => {
     const key = packageKey(row)
-    if (key && !packages.has(key)) packages.set(key, packageOf({ ...details.get(key), ...row }))
+    if (!key) return
+    // A package scanned in this session that the API now shows as gone keeps the scan data, marked as left.
+    if (packages.has(key)) {
+      if (row?.left) packages.set(key, { ...packages.get(key), left: true })
+      return
+    }
+    packages.set(key, packageOf({ ...details.get(key), ...row }))
   })
   return [...packages.values()]
 }
 
 /**
  * An empty list is not on screen. The focus (the wide main column) goes to the first list with items:
- * A separar, then Separados, then Embalados; the others stay on the side in that same order.
+ * A separar, Separados, Embalados, then Entregas de hoje; the others stay on the side in that same order.
  */
-export const arrangeLists = ({ pending = 0, picked = 0, packed = 0 } = {}) => {
-  const filled = [[LIST_PENDING, pending], [LIST_PICKED, picked], [LIST_PACKED, packed]]
+export const arrangeLists = ({ pending = 0, picked = 0, packed = 0, delivery = 0 } = {}) => {
+  const filled = [[LIST_PENDING, pending], [LIST_PICKED, picked], [LIST_PACKED, packed], [LIST_DELIVERY, delivery]]
     .filter(([, count]) => count > 0)
     .map(([name]) => name)
   return { main: filled[0] || null, side: filled.slice(1) }
