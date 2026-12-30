@@ -25,6 +25,7 @@ import { AUTO_PRINT_FILTER_FLEX } from '../orders/conferenceAutoPrint'
 import { isDisplayAutoPrintEnabled } from '../products/autoPrint'
 import usePickingAutoPrint from './usePickingAutoPrint'
 import usePickingDelivery from './usePickingDelivery'
+import usePickingRealtimeReload from './usePickingRealtimeReload'
 import { decideScanSound, isScanSoundEnabled } from './scanSound'
 import { playScanSound } from './scanSoundPlayer'
 import ListScreen from './components/PickingListScreen'
@@ -91,6 +92,8 @@ const PickingDisplay = ({ display }) => {
     onPacked,
     onPackError,
     scanEnabled: false,
+    // The summary follows the realtime events too (usePickingRealtimeReload), no 60 s read here.
+    summaryRefreshMs: 0,
     ...(itemScan ? {} : { packingAutoCloseMs: PACKED_UNDO_MS }),
   })
   const interceptScan = useCallback(code => {
@@ -123,7 +126,6 @@ const PickingDisplay = ({ display }) => {
     displayId: display?.id,
     onScanResult,
     interceptScan,
-    isBackground: isAppInBackground,
     resolveUnknown: resolveLabel,
     scanPicksAll: isDisplayPickingScanPicksAll(currentDeviceConfig),
   })
@@ -141,6 +143,14 @@ const PickingDisplay = ({ display }) => {
       picking.toast(pt(result?.timeout ? 'labelPrintTimeout' : 'labelPrintError'), 'danger')
     }
   }
+  // Lists follow the realtime events (Firebase / socket): an order event reloads them at once (ui-ppc#207).
+  // Only a slow safety reload remains: app back to the foreground and every 5 min.
+  usePickingRealtimeReload({
+    companyId: currentCompany?.id,
+    isBackground: isAppInBackground,
+    reloadBoard: picking.reload,
+    reloadSummary: shipments.reloadSummary,
+  })
   const autoPrint = usePickingAutoPrint({
     companyId: currentCompany?.id,
     enabled: isDisplayAutoPrintEnabled(currentDeviceConfig),

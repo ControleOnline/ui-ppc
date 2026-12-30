@@ -79,7 +79,8 @@ export const REPEAT_SCAN_DISMISS_MS = 8000
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
 // `countEnabled`: the screen shows the pending count in its header (product conference, ui-ppc#72), so the
 // summary is read even when this device does not print labels.
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null, onLabelPrintQueued = null, onPacked = null, onPackError = null }) => {
+// `summaryRefreshMs` 0: no periodic read; the screen reloads the summary on realtime events (picking, ui-ppc#207).
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, summaryRefreshMs = SUMMARY_REFRESH_MS, onLabelPrintResult = null, onLabelPrintQueued = null, onPacked = null, onPackError = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [summaryStatus, setSummaryStatus] = useState(SUMMARY_STATUS_LOADING)
   const [printOptions, setPrintOptions] = useState({
@@ -166,11 +167,12 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   useEffect(() => {
     if (!active) return undefined
     void reloadSummary(false).then(() => reloadSummary(true))
+    if (!summaryRefreshMs) return undefined
     const interval = setInterval(() => {
       if (AppState.currentState !== 'background') void reloadSummary(false)
-    }, SUMMARY_REFRESH_MS)
+    }, summaryRefreshMs)
     return () => clearInterval(interval)
-  }, [active, reloadSummary])
+  }, [active, reloadSummary, summaryRefreshMs])
 
   const updatePacking = useCallback(next => {
     packingRef.current = next
