@@ -3,11 +3,13 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 
 import { searchGroups } from '../pickingRules'
 import { pt } from '../pickingTexts'
+import useModalInsetPadding from '@controleonline/ui-ppc/src/react/utils/useModalInsetPadding'
 
 // Manual search by SKU or name (magnifier next to the camera, ui-ppc#71).
 const SearchModal = ({ picking, styles }) => {
   const [query, setQuery] = useState('')
   const open = Boolean(picking.search)
+  const insetPadding = useModalInsetPadding()
   const results = useMemo(() => searchGroups(picking.board.groups, query).slice(0, 8), [picking.board.groups, query])
   useEffect(() => {
     if (!open) setQuery('')
@@ -17,7 +19,7 @@ const SearchModal = ({ picking, styles }) => {
 
   return (
     <Modal animationType="fade" transparent visible onRequestClose={picking.closeSearch}>
-      <View style={styles.modalBackdrop}>
+      <View style={[styles.modalBackdrop, insetPadding]}>
         <Pressable accessibilityLabel={pt('back')} onPress={picking.closeSearch} style={styles.modalDismissArea} />
         <View accessibilityViewIsModal style={styles.searchCard}>
           <Text style={styles.sectionTitle}>{pt('searchLabel')}</Text>

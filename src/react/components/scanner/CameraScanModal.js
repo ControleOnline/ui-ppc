@@ -10,6 +10,7 @@ import CameraErrorBoundary from './CameraErrorBoundary'
 import CameraTrouble from './CameraTrouble'
 import { deliverScanSafely } from './cameraGuard'
 import { holdCamera } from './cameraBusy'
+import useModalInsetPadding from '@controleonline/ui-ppc/src/react/utils/useModalInsetPadding'
 
 // Camera reading of product codes and marketplace labels (app-community#2057). In the app it is
 // expo-camera (every barcode type); on the web WebBarcodeCamera (BarcodeDetector, or ZXing where the
@@ -76,6 +77,7 @@ const ExpoCameraReader = ({ visible, onCode, onTrouble, facing }) => {
 const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'back' }) => {
   const { ppcColors } = useDisplayTheme()
   const styles = useMemo(() => createStyles(ppcColors), [ppcColors])
+  const insetPadding = useModalInsetPadding()
   const [error, setError] = useState(null)
   const [facing, setFacing] = useState(initialFacing)
   const [webReady, setWebReady] = useState(false)
@@ -157,7 +159,7 @@ const CameraScanModal = ({ visible, onClose, onScan, facing: initialFacing = 'ba
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} visible={visible}>
-      <View style={styles.container}>
+      <View style={[styles.container, insetPadding]}>
         <Text style={styles.title}>{scannerText('title', 'scanWithCamera')}</Text>
         <Text style={styles.hint}>{scannerText('message', 'pointCamera')}</Text>
         <View style={styles.frame}>{visible ? renderReader() : null}</View>
