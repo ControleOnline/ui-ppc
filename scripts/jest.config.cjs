@@ -41,6 +41,7 @@ module.exports = {
     '<rootDir>/src/tests/react/pages/displays/orders/operationalInsights.utils.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/orderVisibility.test.js',
     '<rootDir>/src/tests/react/pages/displays/orders/ordersTopCounter.test.js',
+    '<rootDir>/src/tests/react/pages/displays/orders/ordersRealtimeRefresh.test.js',
     '<rootDir>/src/tests/react/pages/displays/picking/pickingPolling.test.js',
     '<rootDir>/src/tests/react/pages/displays/picking/pickingRecheck.test.js',
     '<rootDir>/src/tests/react/pages/displays/picking/pickingLists.test.js',

@@ -48,6 +48,10 @@ import {
   hasMoreOrdersPages,
   mergeOrdersPage,
 } from './ordersPagination'
+import {
+  ORDERS_SAFETY_REFRESH_MS,
+  shouldSyncOnRealtimeReconnect,
+} from './ordersRealtimeRefresh'
 import { resolveOrdersTopCounterValue } from './ordersTopCounter'
 import createStyles from './index.styles'
 import { resolveDisplayPresentation } from '@controleonline/ui-ppc/src/react/utils/displayPresentation'
@@ -179,10 +183,6 @@ const translateRefreshDebugToken = value => {
       return global.t?.t('display', 'label', 'screenFocus')
     case 'interval':
       return global.t?.t('display', 'label', 'interval')
-    case 'connected-poll':
-      return global.t?.t('display', 'label', 'connectedPoll')
-    case 'fallback-poll':
-      return global.t?.t('display', 'label', 'fallbackPoll')
     default:
       return value
   }
@@ -597,16 +597,34 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
       return undefined
     }
 
-    const refreshIntervalMs = websocketConnected ? 30000 : 20000
-
+    // Events refresh the list; this is only a slow safety recheck (no 20/30 s polling).
     const interval = setInterval(() => {
-      refreshOrders(
-        'interval',
-        websocketConnected ? 'connected-poll' : 'fallback-poll',
-      )
-    }, refreshIntervalMs)
+      refreshOrders('interval', 'safety-recheck')
+    }, ORDERS_SAFETY_REFRESH_MS)
 
     return () => clearInterval(interval)
+  }, [
+    currentCompany?.id,
+    isFocused,
+    refreshOrders,
+    selectedDisplayId,
+  ])
+
+  const previousRealtimeConnectedRef = useRef(websocketConnected)
+  useEffect(() => {
+    const wasConnected = previousRealtimeConnectedRef.current
+    previousRealtimeConnectedRef.current = websocketConnected
+
+    if (
+      !shouldSyncOnRealtimeReconnect(wasConnected, websocketConnected) ||
+      !isFocused ||
+      !currentCompany?.id ||
+      !selectedDisplayId
+    ) {
+      return
+    }
+
+    refreshOrders('socket', 'reconnected-sync')
   }, [
     currentCompany?.id,
     isFocused,
