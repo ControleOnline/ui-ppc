@@ -524,6 +524,11 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     (source = 'manual', detail = '') => loadOrdersPage(1, source, detail),
     [loadOrdersPage],
   )
+  const realtimeRefreshTimeoutRef = useRef(null)
+  const refreshOrdersRef = useRef(refreshOrders)
+  refreshOrdersRef.current = refreshOrders
+  useEffect(() => () => clearTimeout(realtimeRefreshTimeoutRef.current), [])
+
   const refreshOrdersOnVisibility = useCallback(
     () => refreshOrders('visibility', 'browser-focus'),
     [refreshOrders],
@@ -822,11 +827,14 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
       hasOrderRefreshMessage ? 'orders' : '',
     ].filter(Boolean)
 
-    const refreshTimeout = setTimeout(() => {
-      refreshOrders('socket', refreshSources.join('+'))
+    // Consuming the messages re-runs this effect: a cleanup here would cancel the reload it just scheduled.
+    if (realtimeRefreshTimeoutRef.current) {
+      clearTimeout(realtimeRefreshTimeoutRef.current)
+    }
+    realtimeRefreshTimeoutRef.current = setTimeout(() => {
+      realtimeRefreshTimeoutRef.current = null
+      refreshOrdersRef.current('socket', refreshSources.join('+'))
     }, 220)
-
-    return () => clearTimeout(refreshTimeout)
   }, [
     actions,
     currentCompany?.id,
@@ -835,7 +843,6 @@ const Orders = ({ display = {}, isTvDisplay = false }) => {
     ordersActions,
     ordersMessages,
     queueMessages,
-    refreshOrders,
   ])
 
   const renderOrderCard = useCallback(
