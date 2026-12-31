@@ -10,6 +10,7 @@ import { pt } from '../pickingTexts'
 import usePickingStock from '../usePickingStock'
 import useProductRecord from '../useProductRecord'
 import { ScreenBar, StockCard, Thumb, Variations } from './PickingParts'
+import useModalInsetPadding from '@controleonline/ui-ppc/src/react/utils/useModalInsetPadding'
 
 const COMPACT_WIDTH = 600
 const CONDITIONS = { new: 'conditionNew', used: 'conditionUsed' }
@@ -62,6 +63,7 @@ const LabelAction = ({ group, labels, styles }) => {
  */
 const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuantity, onScan, onRecheck = null, labels = null, onPickOne = null, saving = false }) => {
   const { width } = useWindowDimensions()
+  const insetPadding = useModalInsetPadding()
   const record = useProductRecord(normalizeProductId(detail.productId))
   const stock = usePickingStock({ companyId, group: { product_id: detail.productId, variation_id: detail.variationId } })
   const photo = coverUrl || (record ? resolveProductCoverUrl(record) : null)
@@ -71,7 +73,7 @@ const DetailModal = ({ detail, coverUrl, companyId, styles, onClose, onOpenQuant
 
   return (
     <Modal animationType="fade" transparent visible onRequestClose={onClose}>
-      <View style={styles.modalBackdrop}>
+      <View style={[styles.modalBackdrop, insetPadding]}>
         <HiddenScannerInput onScan={onScan} />
         <Pressable accessibilityLabel={pt('closeScreen')} onPress={onClose} style={styles.modalDismissArea} />
         <View accessibilityViewIsModal style={styles.detailCard}>

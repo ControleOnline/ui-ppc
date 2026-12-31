@@ -50,6 +50,7 @@ module.exports = {
     '<rootDir>/src/tests/react/pages/displays/picking/scanSound.test.js',
     '<rootDir>/src/tests/react/pages/displays/products/autoPrint.test.js',
     '<rootDir>/src/tests/react/utils/displayPresentation.test.js',
+    '<rootDir>/src/tests/react/utils/modalInsets.test.js',
     '<rootDir>/src/tests/react/utils/orderProductMerge.test.js',
     '<rootDir>/src/tests/react/utils/productionItemPolicy.test.js',
   ],

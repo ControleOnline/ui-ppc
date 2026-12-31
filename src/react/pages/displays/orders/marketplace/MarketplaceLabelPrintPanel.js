@@ -18,6 +18,7 @@ import { labelPanelText as t } from './labelPanelTexts'
 import { resolveLabelPanelState } from './labelPanelState'
 import PrintQueueList from './PrintQueueList'
 import { resolveChannelCaption } from './workedToday'
+import useModalInsetPadding from '@controleonline/ui-ppc/src/react/utils/useModalInsetPadding'
 
 const SELECTION_LABEL_KEYS = {
   [LABEL_SELECTION_UNPRINTED]: 'unprintedLabels',
@@ -161,6 +162,7 @@ const toThermalQueue = shipments => Boolean(shipments.queuePrinterDevice)
 const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
   const visible = Boolean(shipments.canPrint && shipments.printPanelOpen)
   const { summary, printOptions, printState, setPrintOptions } = shipments
+  const insetPadding = useModalInsetPadding()
   // The operator only picks a printer when the company allows it in the Manager (label-print-allow-printer-change,
   // default off, ui-ppc#114): otherwise the labels go straight to the device printer, no question asked. DANFE is
   // a Manager setting and is not shown here. That lock never blocks reprinting (ui-ppc#146).
@@ -194,7 +196,7 @@ const MarketplaceLabelPrintPanel = ({ shipments, styles, ppcColors }) => {
 
   return (
     <Modal animationType="fade" onRequestClose={shipments.closePrintPanel} transparent visible>
-      <View style={styles.modalBackdrop}>
+      <View style={[styles.modalBackdrop, insetPadding]}>
         <Pressable
           accessibilityLabel={t('button', 'cancel')}
           onPress={shipments.closePrintPanel}
