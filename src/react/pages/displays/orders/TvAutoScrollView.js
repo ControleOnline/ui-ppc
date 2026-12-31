@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, ScrollView } from 'react-native'
+import { Animated, AppState, Easing, ScrollView } from 'react-native'
+import { useIsFocused } from '@react-navigation/native'
 
 const TOP_HOLD_MS = 1200
 const BOTTOM_HOLD_MS = 1200
@@ -28,8 +29,17 @@ const TvAutoScrollView = ({
   const listenerIdRef = useRef(null)
   const [viewportHeight, setViewportHeight] = useState(0)
   const [contentHeight, setContentHeight] = useState(0)
+  // The animation runs on the JS thread every frame: only while the screen is visible (ui-ppc#196).
+  const focused = useIsFocused()
+  const [foreground, setForeground] = useState(() => AppState.currentState !== 'background')
+  const running = enabled && focused && foreground
 
   const overflow = Math.max(0, Math.round(contentHeight - viewportHeight))
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => setForeground(state !== 'background'))
+    return () => subscription?.remove?.()
+  }, [])
 
   useEffect(() => {
     listenerIdRef.current = scrollY.addListener(({ value }) => {
@@ -59,7 +69,7 @@ const TvAutoScrollView = ({
     scrollY.setValue(0)
     scrollRef.current?.scrollTo({ y: 0, animated: false })
 
-    if (!enabled || overflow <= 0) {
+    if (!running || overflow <= 0) {
       return undefined
     }
 
@@ -91,7 +101,7 @@ const TvAutoScrollView = ({
       animationRef.current = null
       scrollY.stopAnimation()
     }
-  }, [enabled, overflow, scrollY])
+  }, [overflow, running, scrollY])
 
   return (
     <ScrollView
