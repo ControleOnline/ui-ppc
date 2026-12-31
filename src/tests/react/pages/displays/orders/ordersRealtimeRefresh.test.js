@@ -19,7 +19,15 @@ describe('orders display refresh policy (ui-ppc#209, WebSocket shutdown)', () =>
     expect(source).not.toMatch(/websocketConnected \? 30000 : 20000/)
     expect(source).not.toContain('connected-poll')
     expect(source).not.toContain('fallback-poll')
-    expect(source).toContain("refreshOrders('socket', refreshSources.join('+'))")
+    expect(source).toContain("refreshOrdersRef.current('socket', refreshSources.join('+'))")
+  })
+
+  it('keeps the scheduled reload when consuming the messages re-runs the effect', () => {
+    const start = source.indexOf('if (!hasQueueRefreshMessage && !hasOrderRefreshMessage)')
+    const effect = source.slice(start, source.indexOf('])', source.indexOf('}, 220)', start)))
+    expect(effect).toContain('realtimeRefreshTimeoutRef.current = setTimeout(')
+    expect(effect).not.toMatch(/return \(\) =>/)
+    expect(source).toContain('useEffect(() => () => clearTimeout(realtimeRefreshTimeoutRef.current), [])')
   })
 
   it('syncs once when realtime (Firebase or socket) comes back online', () => {
