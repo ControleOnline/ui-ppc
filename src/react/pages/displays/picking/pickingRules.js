@@ -22,6 +22,17 @@ export const formatQuantity = value => {
   return Number.isInteger(quantity) ? String(quantity) : quantity.toLocaleString('pt-BR')
 }
 
+/** "R$ 10,00"; "—" when there is no price. */
+export const formatMoney = value => {
+  const amount = Number(value)
+  return Number.isFinite(amount) && amount > 0
+    ? amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    : '—'
+}
+
+/** Quantity of an item on the lists: more than one unit is highlighted in red (ui-ppc#188). */
+export const quantityTone = quantity => (Number(quantity) > 1 ? 'alert' : 'normal')
+
 /** Groups whose name, SKU or variation contain every word typed. */
 export const searchGroups = (groups, query) => {
   const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean)
@@ -63,19 +74,46 @@ const recount = groups => ({
   pickedGroups: groups.filter(group => group.complete).length,
 })
 
+const sameText = (a, b) => String(a || '').trim() === String(b || '').trim() && String(a || '').trim() !== ''
+
+export const isProductOfGroup = (product, group) =>
+  String(product?.variation || '').trim() === String(group?.variation || '').trim()
+  && (Number(product?.productId) === Number(group?.product_id) || sameText(product?.sku, group?.sku) || sameText(product?.name, group?.name))
+
 /**
- * Board without the shipments already packed (label scanned, ui-ppc#85): their lines leave every group
- * (the units leave total and picked), and a group left without lines disappears.
- * Groups that carry no line data are kept: the next board reload from the API settles them.
+ * The API board groups carry only `order_ids`: a group whose orders were all packed leaves; in a shared group
+ * the packed products (from the label scan) leave the totals. Returns the same group, the adjusted one or null.
  */
-export const removeShipmentsFromBoard = (board, orderIds = []) => {
+const removeOrdersFromGroup = (group, gone, products) => {
+  const orderIds = (Array.isArray(group?.order_ids) ? group.order_ids : []).map(Number)
+  const leaving = orderIds.filter(id => gone.has(id))
+  if (!leaving.length) return group
+  const kept = orderIds.filter(id => !gone.has(id))
+  if (!kept.length) return null
+  const packed = (Array.isArray(products) ? products : [])
+    .filter(product => leaving.includes(Number(product?.orderId)) && isProductOfGroup(product, group))
+  const sum = field => packed.reduce((total, product) => total + Number(product?.[field] || 0), 0)
+  const total = Math.max(0, Number(group.total || 0) - sum('quantity'))
+  const picked = Math.min(total, Math.max(0, Number(group.picked || 0) - sum('picked')))
+  if (total <= 0) return null
+  return { ...group, order_ids: kept, orders: kept.length, total, picked, remaining: total - picked, complete: picked >= total }
+}
+
+/**
+ * Board without the shipments already packed (label scanned, ui-ppc#85): their units leave every group, and a
+ * group left without orders disappears. It works on the screen at once, before the API reload.
+ */
+export const removeShipmentsFromBoard = (board, orderIds = [], products = []) => {
   const gone = new Set((Array.isArray(orderIds) ? orderIds : []).map(Number).filter(Boolean))
   if (!gone.size || !board?.groups?.length) return board
   const groups = []
+  let changed = false
   board.groups.forEach(group => {
     const key = LINE_KEYS.find(name => Array.isArray(group?.[name]) && group[name].length)
     if (!key) {
-      groups.push(group)
+      const next = removeOrdersFromGroup(group, gone, products)
+      changed = changed || next !== group
+      if (next) groups.push(next)
       return
     }
     const lines = group[key]
@@ -84,6 +122,7 @@ export const removeShipmentsFromBoard = (board, orderIds = []) => {
       groups.push(group)
       return
     }
+    changed = true
     if (!kept.length) return
     const removed = lines
       .filter(line => !kept.includes(line))
@@ -100,34 +139,7 @@ export const removeShipmentsFromBoard = (board, orderIds = []) => {
       orders: groupShipments({ [key]: kept }).length || kept.length,
     })
   })
-  return { ...board, groups, totals: { ...board.totals, ...recount(groups) } }
-}
-
-/**
- * Separated products stay on the right column while the operator scans the rest, and the list stays on screen
- * at the end (Kim, 28/12: two separated products vanished and the screen said "Nada para separar agora").
- * A packed shipment leaves the board (removeShipmentsFromBoard, and the API drops it on the next load), so the
- * groups seen complete are remembered here: `seen` is key → group, `done` is what the column shows.
- * A group that is on the board again but not complete (a pick undone) is forgotten.
- *
- * @returns {{seen: Map<string, object>, done: object[]}}
- */
-export const rememberPicked = (seen, groups) => {
-  const list = Array.isArray(groups) ? groups : []
-  const onBoard = new Map(list.map(group => [group?.key, group]))
-  const next = new Map()
-  ;(seen instanceof Map ? seen : new Map()).forEach((group, key) => {
-    const current = onBoard.get(key)
-    if (!current) next.set(key, group)
-  })
-  list.forEach(group => {
-    if (group?.complete) next.set(group.key, group)
-  })
-  const done = [
-    ...list.filter(group => group?.complete),
-    ...[...next.values()].filter(group => !onBoard.has(group.key)),
-  ]
-  return { seen: next, done }
+  return changed ? { ...board, groups, totals: { ...board.totals, ...recount(groups) } } : board
 }
 
 // Packing view (ui-ppc#97): shipment products as read-only rows shaped like picking groups

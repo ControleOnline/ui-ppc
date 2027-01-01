@@ -42,12 +42,9 @@ import { findProductByCode, pendingProducts } from './productConference'
 import { normalizeOrderIds } from './labelOrderIds'
 import { isCompanyPrinterChangeAllowed } from './labelPrintSetting'
 import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } from './shipmentCounter'
+import useSummaryRefresh, { SUMMARY_REFRESH_MS } from './useSummaryRefresh'
 
-// The label count is read again every minute (ui-ppc#72): it used to load once, so the badge kept
-// counting shipments that had already left until one of them was scanned.
-export const SUMMARY_REFRESH_MS = 60000
-
-const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null }
+const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null, deliveryToday: null }
 
 const normalizeSummary = response => ({
   total: Number(response?.total || 0),
@@ -57,6 +54,8 @@ const normalizeSummary = response => ({
   shipments: Array.isArray(response?.shipments) ? response.shipments : [],
   // Everything packed today, even what already left (ui-ppc#22); null with an API that does not send it.
   workedToday: Array.isArray(response?.worked_today) ? response.worked_today : null,
+  // "Entregas de hoje" (ui-ppc#205); null with an API that does not send it.
+  deliveryToday: Array.isArray(response?.delivery_today) ? response.delivery_today : null,
 })
 
 const countPacked = (summary, packingOrderId) =>
@@ -77,7 +76,8 @@ export const REPEAT_SCAN_DISMISS_MS = 8000
 // `scanEnabled` false: the screen routes the scans itself (the picking display, ui-ppc#85).
 // `countEnabled`: the screen shows the pending count in its header (product conference, ui-ppc#72), so the
 // summary is read even when this device does not print labels.
-const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, onLabelPrintResult = null, onLabelPrintQueued = null }) => {
+// `summaryRefreshMs` 0: no periodic read; the screen reloads the summary on realtime events (picking, ui-ppc#207).
+const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false, countEnabled = false, scanEnabled = true, packingAutoCloseMs = PACKING_AUTO_CLOSE_MS, summaryRefreshMs = SUMMARY_REFRESH_MS, onLabelPrintResult = null, onLabelPrintQueued = null, onPacked = null, onPackError = null }) => {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [summaryStatus, setSummaryStatus] = useState(SUMMARY_STATUS_LOADING)
   const [printOptions, setPrintOptions] = useState({
@@ -115,6 +115,9 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
   const packingRef = useRef(null)
   const checkedRef = useRef([])
   const scanQueueRef = useRef(Promise.resolve())
+  // Callbacks of the screen, read at call time so `finishPacking` stays stable.
+  const packedCallbacksRef = useRef({})
+  packedCallbacksRef.current = { onPacked, onPackError }
   const labelQueueRef = useRef(null)
   if (!labelQueueRef.current) labelQueueRef.current = createLabelRequestQueue({ repeatGuardMs: LABEL_REPEAT_GUARD_MS })
 
@@ -157,13 +160,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     void reloadSummary(true)
   }, [reloadSummary])
 
-  // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
-  useEffect(() => {
-    if (!active) return undefined
-    void reloadSummary(false).then(() => reloadSummary(true))
-    const interval = setInterval(() => { void reloadSummary(false) }, SUMMARY_REFRESH_MS)
-    return () => clearInterval(interval)
-  }, [active, reloadSummary])
+  useSummaryRefresh({ active, reloadSummary, refreshMs: summaryRefreshMs })
 
   const updatePacking = useCallback(next => {
     packingRef.current = next
@@ -177,10 +174,12 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     if (!current?.order_id) return
     updatePacking(null)
     if (current.packed) return
+    packedCallbacksRef.current.onPacked?.(current)
     try {
       await markShipmentPacked(companyId, current.order_id)
     } catch {
       // The shipment stays unpacked and shows up again on the next scan of its label.
+      packedCallbacksRef.current.onPackError?.(current)
     }
   }, [companyId, updatePacking])
 
@@ -455,6 +454,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     summary,
     summaryStatus,
     retrySummary,
+    reloadSummary,
     packedCount: countPacked(summary, packing?.order_id),
     printPanelOpen,
     openPrintPanel: () => {

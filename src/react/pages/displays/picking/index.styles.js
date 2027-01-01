@@ -30,7 +30,17 @@ const createStyles = ppcColors => {
 
     body: { flexDirection: 'row', gap: 20, padding: 20, flexWrap: 'wrap', width: '100%', maxWidth: '100%' },
     pendingColumn: { flexGrow: 3, flexShrink: 1, flexBasis: 560, minWidth: 0, maxWidth: '100%', gap: 10 },
-    pickedColumn: { flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0, maxWidth: '100%', gap: 10 },
+    // Card grid of the three lists: one virtualised list, `columns` cards per row.
+    listContent: { padding: 16, gap: 12 },
+    cardRow: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+    cardCell: { flex: 1, minWidth: 0 },
+    card: { flex: 1, flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', justifyContent: 'space-between' },
+    cardMain: { flexBasis: 'auto', flexGrow: 0 },
+    cardFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    headerRecheck: {
+      height: 36, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: ppcColors.border,
+      backgroundColor: ppcColors.cardBg, alignItems: 'center', justifyContent: 'center',
+    },
     sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 4, columnGap: 12, minWidth: 0 },
     sectionTitle: { fontSize: 18, fontWeight: '800', color: text, flexShrink: 1 },
     sectionHint: { fontSize: 14, color: muted, flexShrink: 1, minWidth: 0 },
@@ -62,6 +72,14 @@ const createStyles = ppcColors => {
     },
     thumbImage: { width: '100%', height: '100%' },
     thumbInitial: { fontSize: 26, fontWeight: '800', color: accent },
+    rowMain: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, flexBasis: 320, minWidth: 0 },
+    qtyBadge: {
+      minWidth: 64, height: 64, borderRadius: 10, borderWidth: 1, borderColor: ppcColors.border,
+      alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
+    },
+    qtyBadgeAlert: { backgroundColor: tint(danger, 0.12), borderWidth: 3, borderColor: danger },
+    qtyText: { fontSize: 36, fontWeight: '700', color: text },
+    qtyTextAlert: { fontWeight: '900', color: danger },
     rowInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 6 },
     rowName: { fontSize: 18, fontWeight: '700', color: text, flexShrink: 1, minWidth: 0 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
@@ -84,21 +102,23 @@ const createStyles = ppcColors => {
     rowCountNumber: { fontSize: 34, fontWeight: '800', color: accent, lineHeight: 38 },
 
     doneRow: {
-      flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12,
+      flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12,
       backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: tint(success, 0.3), minWidth: 0, maxWidth: '100%',
     },
-    doneIcon: {
-      width: 40, height: 40, borderRadius: 8, backgroundColor: tint(success, 0.12),
-      alignItems: 'center', justifyContent: 'center',
+    doneMain: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0 },
+    doneInfo: { flex: 1, minWidth: 0, gap: 4 },
+    packedCard: {
+      gap: 10, padding: 10, borderRadius: 12, backgroundColor: ppcColors.cardBg, borderWidth: 1,
+      borderColor: tint(success, 0.3), minWidth: 0, maxWidth: '100%',
     },
-    doneIconText: { fontSize: 20, fontWeight: '800', color: success },
+    packedLine: { flexBasis: 'auto', flexGrow: 0 },
+    packedFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+    packedMeta: { flexGrow: 1 },
     doneName: { fontSize: 15, fontWeight: '700', color: text, flexShrink: 1, minWidth: 0 },
     doneLabel: { fontSize: 13, fontWeight: '700', color: success },
 
     banner: { padding: 24, borderRadius: 12, gap: 10, alignItems: 'flex-start', minWidth: 0, maxWidth: '100%' },
-    bannerSuccess: { backgroundColor: tint(success, 0.12) },
     bannerNeutral: { backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border },
-    bannerTitle: { fontSize: 26, fontWeight: '800', color: success },
     bannerTitleNeutral: { fontSize: 22, fontWeight: '800', color: text },
     bannerText: { fontSize: 16, color: text, flexShrink: 1 },
 
@@ -218,6 +238,16 @@ const createStyles = ppcColors => {
     // Search modal of the magnifier (ui-ppc#71): fits a 360 px phone.
     modalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: ppcColors.overlay || tint(ppcColors.appBg, 0.85) },
     modalDismissArea: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    detailCard: {
+      width: '100%', maxWidth: 900, maxHeight: '94%', borderRadius: 16, overflow: 'hidden',
+      backgroundColor: ppcColors.appBg, borderWidth: 1, borderColor: ppcColors.border,
+    },
+    detailScroll: { flexGrow: 0, flexShrink: 1 },
+    detailPhoto: { flexGrow: 0, flexBasis: 'auto', width: '100%', maxWidth: '100%', minHeight: 0, height: 300 },
+    detailPhotoCompact: { height: 200 },
+    detailStat: { flexBasis: 120 },
+    detailMoney: { fontSize: 19 },
+    detailValue: { fontSize: 16, fontWeight: '600', color: text, flexShrink: 1, textAlign: 'right' },
     searchCard: {
       width: '100%', maxWidth: 620, maxHeight: '90%', padding: 20, borderRadius: 16, gap: 12,
       backgroundColor: ppcColors.cardBg, borderWidth: 1, borderColor: ppcColors.border,

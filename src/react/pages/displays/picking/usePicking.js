@@ -10,10 +10,8 @@ import {
   scanPickingCode,
 } from './pickingApi'
 import { looksLikeCode, normalizeBoard, parseQuantity } from './pickingRules'
-import { createBoardPoller } from './pickingPolling'
 import { pt } from './pickingTexts'
 
-export const BOARD_REFRESH_MS = 30000
 export const ALERT_AUTO_CLOSE_MS = 15000
 export const ALREADY_PICKED_AUTO_CLOSE_MS = 6000
 export const TOAST_MS = 3000
@@ -51,8 +49,7 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
   // handleScan is declared before savePicked; the ref lets a scan record the whole quantity (scanPicksAll).
   const savePickedRef = useRef(null)
 
-  // The display arrives after the company: the poll reads the latest ids when it fires (ui-ppc#91), it
-  // used to keep the first render's `displayId` and ask for `display_id=` empty every 30 s.
+  // The display arrives after the company: `reload` reads the latest ids when it fires (ui-ppc#91).
   const boardArgsRef = useRef({ companyId, displayId })
   boardArgsRef.current = { companyId, displayId }
 
@@ -69,11 +66,11 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
 
   const reload = useCallback(() => loadBoard(boardArgsRef.current.companyId, boardArgsRef.current.displayId), [loadBoard])
 
+  // Loaded once here; after that the list follows the realtime events (usePickingRealtimeReload, ui-ppc#207).
+  // No 30 s poll any more (Kim 29/12: the events come by Firebase, the server must not be flooded).
   useEffect(() => {
-    if (!companyId) return undefined
+    if (!companyId) return
     void loadBoard(companyId, displayId)
-    const poller = createBoardPoller({ getArgs: () => boardArgsRef.current, load: loadBoard, intervalMs: BOARD_REFRESH_MS })
-    return poller.stop
   }, [companyId, displayId, loadBoard])
 
   const clearTimer = useCallback(() => {
@@ -267,6 +264,7 @@ const usePicking = ({ companyId, deviceId, displayId, interceptScan = null, reso
     message,
     toast,
     openGroup,
+    reload,
     backToList,
     handleScan,
     submitQuantity,
