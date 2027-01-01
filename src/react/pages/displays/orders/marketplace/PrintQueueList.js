@@ -40,10 +40,12 @@ const PrintQueueList = ({ printerDevice, sent = [], version = 0, styles }) => {
   }, [printerDevice, version])
 
   if (!printerDevice) return null
+  // Rendered in the column-direction modal card: without printModalSummary, flexBasis 260 becomes a
+  // height and leaves a blank gap under the title (ui-ppc#170 Design/UX, same as ui-ppc#116).
   // Jobs just sent appear at once, before the API answers (app-community#2349).
   const rows = mergePrintQueueRows(queue, sent, syncedAt)
   return (
-    <View accessibilityLabel={t('label', 'printQueue')} style={styles.printSummary}>
+    <View accessibilityLabel={t('label', 'printQueue')} style={[styles.printSummary, styles.printModalSummary]}>
       <Text style={styles.title}>{`${t('label', 'printQueue')} (${rows.length})`}</Text>
       {rows.length === 0 ? (
         queue === null ? null :

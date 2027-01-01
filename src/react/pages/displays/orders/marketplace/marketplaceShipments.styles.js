@@ -179,8 +179,10 @@ const createMarketplaceStyles = ppcColors =>
       fontWeight: '700',
       fontSize: 14,
     },
+    // The modal card is a column: flexBasis '100%' became the full card height and pushed the
+    // success message past the card bottom (ui-ppc#170 Design/UX). alignItems stretch keeps full width.
     statusBox: {
-      flexBasis: '100%',
+      flexBasis: 'auto',
       borderRadius: 8,
       padding: 10,
       backgroundColor: tint(ppcColors.success, 0.12),
