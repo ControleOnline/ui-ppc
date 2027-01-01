@@ -44,7 +44,6 @@ import { isCompanyPrinterChangeAllowed } from './labelPrintSetting'
 import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } from './shipmentCounter'
 import useSummaryRefresh, { SUMMARY_REFRESH_MS } from './useSummaryRefresh'
 
-
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null, deliveryToday: null }
 
 const normalizeSummary = response => ({
