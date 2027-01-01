@@ -15,6 +15,8 @@ const files = [
   path.join(root, 'pages/displays/picking/usePickingRecheck.js'),
   path.join(root, 'pages/displays/picking/usePickingRealtimeReload.js'),
   path.join(root, 'pages/displays/orders/marketplace/MarketplaceLabelPrintPanel.js'),
+  path.join(root, 'pages/displays/orders/marketplace/useMarketplaceShipments.js'),
+  path.join(root, 'pages/displays/orders/marketplace/useSummaryRefresh.js'),
 ]
 
 const read = file => fs.readFileSync(file, 'utf8')
@@ -66,5 +68,14 @@ describe('picking screens (source contract)', () => {
   it('keeps the price on one line on a phone card (ui-ppc#147 Design/UX)', () => {
     const consult = read(path.join(root, 'pages/displays/picking/components/PickingConsultScreen.js'))
     expect(consult).toMatch(/styles\.statValueMoney\][^>]*numberOfLines=\{1\}[^>]*>\{formatMoney\(product\.price\)\}/)
+  })
+
+  it('picking reads the summary on realtime events only, the hook stays under 500 lines (ui-ppc#207)', () => {
+    const refresh = read(path.join(root, 'pages/displays/orders/marketplace/useSummaryRefresh.js'))
+    expect(refresh).toContain('if (!refreshMs) return undefined')
+    const hook = read(path.join(root, 'pages/displays/orders/marketplace/useMarketplaceShipments.js'))
+    expect(hook).toContain('useSummaryRefresh({ active, reloadSummary, refreshMs: summaryRefreshMs })')
+    expect(hook.split('\n').length).toBeLessThanOrEqual(500)
+    expect(read(path.join(root, 'pages/displays/picking/index.js'))).toContain('summaryRefreshMs: 0')
   })
 })
