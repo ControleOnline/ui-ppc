@@ -1,34 +1,27 @@
 {
-  "version": "1.0.144",
+  "version": "1.0.150",
   "rc": 1,
-  "branch": "rc/1.0.144-rc.1",
-  "baseMaster": "805c7061c5b695e332d9333fd3b89757f842fc44",
+  "branch": "rc/1.0.150-rc.1",
+  "baseMaster": "9899a742621d0b04e3fdfad7a55889abdd2b90b0",
   "tasks": [
-    200,
-    203,
-    205,
-    207,
-    209
+    207
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#200",
-    "ControleOnline/ui-ppc#203",
-    "ControleOnline/ui-ppc#205",
-    "ControleOnline/ui-ppc#207",
-    "ControleOnline/ui-ppc#209"
+    "ControleOnline/ui-ppc#207"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "805c7061c5b695e332d9333fd3b89757f842fc44"
+    "ControleOnline/ui-ppc": "9899a742621d0b04e3fdfad7a55889abdd2b90b0"
   },
   "sources": {
-    "dev": [
-      "da0639d54697885220790fd1dcbb18a3fcb6a002 (PRs #202, #204, #206, #208, #210)"
+    "task-207": [
+      "18b29f60027a68565626510074386f812e83f456 (PR #218, refactor useSummaryRefresh)",
+      "5a834a6f3b905cad674bd9503f465897b08559e4 (PR #219, blank line only; version bump replaced by 1.0.150)"
     ]
   },
-  "validation": "master 1.0.142 + tree of dev da0639d (PRs #202 Embalados Flex, #204 acoes no detalhe, #206 Entregas de hoje, #208 Separacao por evento sem polling de 30 s, #210 Display sem polling 20/30 s). Jest verde no CI de cada PR. Build unico Jagunços (Kim 29/12 22:20).",
+  "validation": "master 1.0.144 (already carries #207 first delivery PR #208) + cherry-pick -x of the QA-fix commits. useMarketplaceShipments.js and useSummaryRefresh.js blob-identical to dev 5b601ef8 (npm 1.0.149, QA/Security/Design-UX accepted). 1.0.145-1.0.149 taken by dev publishes, so RC is 1.0.150.",
   "force_deploy": true,
   "target": "master",
-  "baseTag": "v1.0.143"
+  "baseTag": "v1.0.144"
 }
