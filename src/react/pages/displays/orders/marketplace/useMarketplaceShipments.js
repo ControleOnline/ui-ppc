@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Platform } from 'react-native'
+import { Platform } from 'react-native'
 
 import { useStore } from '@store'
 import { resolvePrinterOptions, resolveConfiguredPrinterValue } from '@controleonline/ui-common/src/react/print/selection'
@@ -42,10 +42,8 @@ import { findProductByCode, pendingProducts } from './productConference'
 import { normalizeOrderIds } from './labelOrderIds'
 import { isCompanyPrinterChangeAllowed } from './labelPrintSetting'
 import { SUMMARY_STATUS_ERROR, SUMMARY_STATUS_LOADING, SUMMARY_STATUS_READY } from './shipmentCounter'
+import useSummaryRefresh, { SUMMARY_REFRESH_MS } from './useSummaryRefresh'
 
-// The label count is read again every minute (ui-ppc#72): it used to load once, so the badge kept
-// counting shipments that had already left until one of them was scanned.
-export const SUMMARY_REFRESH_MS = 60000
 
 const EMPTY_SUMMARY = { total: 0, unprinted: 0, waiting: {}, printDanfe: null, shipments: [], workedToday: null, deliveryToday: null }
 
@@ -163,16 +161,7 @@ const useMarketplaceShipments = ({ companyId, enabled, labelPrintEnabled = false
     void reloadSummary(true)
   }, [reloadSummary])
 
-  // What is already stored shows up at once; the sync with Mercado Livre (slower) refreshes it next.
-  useEffect(() => {
-    if (!active) return undefined
-    void reloadSummary(false).then(() => reloadSummary(true))
-    if (!summaryRefreshMs) return undefined
-    const interval = setInterval(() => {
-      if (AppState.currentState !== 'background') void reloadSummary(false)
-    }, summaryRefreshMs)
-    return () => clearInterval(interval)
-  }, [active, reloadSummary, summaryRefreshMs])
+  useSummaryRefresh({ active, reloadSummary, refreshMs: summaryRefreshMs })
 
   const updatePacking = useCallback(next => {
     packingRef.current = next

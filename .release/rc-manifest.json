@@ -1,25 +1,34 @@
 {
-  "version": "1.0.134",
+  "version": "1.0.144",
   "rc": 1,
-  "branch": "rc/1.0.134-rc.1",
-  "baseMaster": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd",
+  "branch": "rc/1.0.144-rc.1",
+  "baseMaster": "805c7061c5b695e332d9333fd3b89757f842fc44",
   "tasks": [
-    22
+    200,
+    203,
+    205,
+    207,
+    209
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#22"
+    "ControleOnline/ui-ppc#200",
+    "ControleOnline/ui-ppc#203",
+    "ControleOnline/ui-ppc#205",
+    "ControleOnline/ui-ppc#207",
+    "ControleOnline/ui-ppc#209"
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-ppc": "b24447cfc6a0cba63e442703c36aa0fc04bb0cfd"
+    "ControleOnline/ui-ppc": "805c7061c5b695e332d9333fd3b89757f842fc44"
   },
   "sources": {
-    "ui-ppc#175": [
-      "ab774d5dcc79cec7406ac635580cff658a3bce68",
-      "ebbea5115283af77832e09a2e8de02d38bdc5a3d"
+    "dev": [
+      "da0639d54697885220790fd1dcbb18a3fcb6a002 (PRs #202, #204, #206, #208, #210)"
     ]
   },
-  "validation": "Resto do #175: tela de bipar (etiqueta à direita, 'Trabalhados hoje' por canal e tipo, acordeão). Dono autorizou publicar e aprovar o visual depois no tablet (28/12 19:14). workedToday.test incluído no jest.",
-  "force_deploy": true
+  "validation": "master 1.0.142 + tree of dev da0639d (PRs #202 Embalados Flex, #204 acoes no detalhe, #206 Entregas de hoje, #208 Separacao por evento sem polling de 30 s, #210 Display sem polling 20/30 s). Jest verde no CI de cada PR. Build unico Jagunços (Kim 29/12 22:20).",
+  "force_deploy": true,
+  "target": "master",
+  "baseTag": "v1.0.143"
 }
