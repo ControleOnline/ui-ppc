@@ -37,3 +37,15 @@ describe('print queue reacts to the print button (app-community#2349)', () => {
     expect(list).toContain("if (job.status === 'error') return t('label', 'printQueueError')")
   })
 })
+
+describe('print modal layout (ui-ppc#170 Design/UX)', () => {
+  it('keeps the queue summary at content height inside the column modal card', () => {
+    expect(read('PrintQueueList.js')).toContain('style={[styles.printSummary, styles.printModalSummary]}')
+  })
+
+  it('does not stretch the status box to the card height', () => {
+    const styles = read('marketplaceShipments.styles.js')
+    const statusBox = styles.slice(styles.indexOf('statusBox: {'), styles.indexOf('}', styles.indexOf('statusBox: {')))
+    expect(statusBox).not.toContain("flexBasis: '100%'")
+  })
+})
